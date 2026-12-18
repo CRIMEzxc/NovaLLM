@@ -841,8 +841,8 @@ gate();goBtn();if(LOCAL){const t=new URLSearchParams(location.hash.slice(1)).get
 const FILES={win:{id:'1qJAsbGzvg1Y7fhupVVYKyK5Ch4c2Pi_q',sha:'41c1dcb2c8e17822a2e794efe8e84960b92312d457f96d3ccf74424cdb919ccc'},mac:{id:'1UwiVlPEPBjCELiisHQWLqifLaPdR7ZlA',sha:'438b5ef005328f9887f43f1ae23ec2b2ad999fad1aeeaceca63c8a410c489ff3'}};
 const GH_REPO='CRIMEzxc/NovaLLM';       // GitHub repó, pl. 'felhasznalo/NovaLLM'. Ha be van írva, a gombok a legfrissebb GitHub Release-ből töltenek, közvetlenül
 const STORE_URL='';     // a Microsoft Store-os oldal címe, ha már fent van (pl. https://apps.microsoft.com/detail/9...)
-const FILE_NAMES={win:'NovaLLM-Setup.msi',mac:GH_REPO?'NovaLLM-Mac.dmg':'NovaLLM-Mac.zip'};
-const dlURL=k=>GH_REPO?`https://github.com/${GH_REPO}/releases/latest/download/${FILE_NAMES[k]}`:`https://drive.usercontent.google.com/download?id=${FILES[k].id}&export=download&confirm=t`;
+const FILE_NAMES={win:'NovaLLM-Setup.msi',mac:'NovaLLM-Mac.dmg'};
+const dlURL=k=>`https://drive.usercontent.google.com/download?id=${FILES[k].id}&export=download&confirm=t`;
 const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLSfpSF1JIs9FiTYZLYiNpnwPl3Qlb64G1IsoQ7mDhBm6ZsHK0g/',name:'entry.95660056',contact:'entry.1652302507',role:'entry.879882296',about:'entry.891819274'};
 const RELEASES=[
 {v:'3.2.0',soon:1,d:'In testing',t:'Plugins: the model can now use tools, and you can add your own.',n:[['New','Tools: the model checks the date and time, and calculates exactly instead of guessing'],['New','Plugins: add your own tools with one small plugin.json file. A tool can call a web address or run a program, such as a Python script'],['New','Ready-made examples: weather, Wikipedia, word counter and Home Assistant'],['New','NovaLLM asks you before a tool runs a program or changes something, with an Always allow option'],['Improved','Every tool the model used shows under its answer, with the result when you point at it'],['Improved','Models that cannot use tools simply answer as before']]},
@@ -1409,6 +1409,8 @@ if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,
  const num=v=>/^\d/.test(v)?v.split('.').map(x=>parseInt(x)||0):null,cmp=(a,b)=>{const x=num(a.v),y=num(b.v);if(!x)return 1;if(!y)return -1;for(let i=0;i<3;i++)if(x[i]!==y[i])return y[i]-x[i];return 0};
  const have=new Set(got.map(x=>x.v)),soon=RELEASES.filter(x=>x.soon&&!have.has(x.v)&&cmp(x,got[0])<0),old=RELEASES.filter(x=>!x.soon&&!have.has(x.v));
  RELEASES.splice(0,RELEASES.length,...soon,...[...got,...old].sort(cmp));
+ /* van kiadás a GitHubon: innen a legújabb telepítő töltődik, közvetlenül */
+ document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${FILE_NAMES[a.dataset.file]}`);
  const L=RELEASES.find(x=>!x.soon);rels();document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=L.v);
  if(L.sums)document.querySelectorAll('[data-sum]').forEach(d=>{const s=L.sums[FILE_NAMES[d.dataset.sum]];if(!s)return;d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});
 }).catch(()=>{});
