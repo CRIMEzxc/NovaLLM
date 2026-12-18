@@ -62,8 +62,8 @@ jobs:
           done
       - name: Make NovaLLM.app and the .dmg
         run: |
-          python3 -m pip install --quiet pillow
-          python3 installer/make-mac.py out/mac rt-arm64 rt-x64 rt-arm64/LICENSE.txt NovaLLM-Mac.zip "$VERSION"
+          python3 -m venv .venv && .venv/bin/pip install --quiet pillow
+          .venv/bin/python installer/make-mac.py out/mac rt-arm64 rt-x64 rt-arm64/LICENSE.txt NovaLLM-Mac.zip "$VERSION"
           bash installer/make-dmg.sh NovaLLM-Mac.zip NovaLLM-Mac.dmg
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: NovaLLM-Mac.dmg }
