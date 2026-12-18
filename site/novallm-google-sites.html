@@ -1404,15 +1404,17 @@ if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,
    if(m=l.match(/^\s*[-*]\s*(New|Improved|Fixed)\s*:\s*(.+)$/i))n.push([m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(),m[2].trim()]);
    else if(m=l.match(/SHA-256\s+(\S+?):\s*`?([0-9a-f]{64})/i))sums[m[1]]=m[2];
    else if(!t&&l.trim()&&!/^\s*[#>-]/.test(l))t=l.trim()}
-  got.push({v,d:new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),t:t||r.name||v,n:n.length?n:[['New','See the release notes on GitHub']],sums})}
+  for(const a of r.assets||[])if(/^sha256:[0-9a-f]{64}$/.test(a.digest||'')&&!sums[a.name])sums[a.name]=a.digest.slice(7);
+  got.push({assets:(r.assets||[]).map(a=>a.name),v,d:new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),t:t||r.name||v,n:n.length?n:[['New','See the release notes on GitHub']],sums})}
  if(!got.length)return;
  const num=v=>/^\d/.test(v)?v.split('.').map(x=>parseInt(x)||0):null,cmp=(a,b)=>{const x=num(a.v),y=num(b.v);if(!x)return 1;if(!y)return -1;for(let i=0;i<3;i++)if(x[i]!==y[i])return y[i]-x[i];return 0};
  const have=new Set(got.map(x=>x.v)),soon=RELEASES.filter(x=>x.soon&&!have.has(x.v)&&cmp(x,got[0])<0),old=RELEASES.filter(x=>!x.soon&&!have.has(x.v));
  RELEASES.splice(0,RELEASES.length,...soon,...[...got,...old].sort(cmp));
  /* van kiadás a GitHubon: innen a legújabb telepítő töltődik, közvetlenül */
- document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${FILE_NAMES[a.dataset.file]}`);
+ const names={win:'NovaLLM-Setup.msi',mac:got[0].assets.includes('NovaLLM-Mac.dmg')?'NovaLLM-Mac.dmg':'NovaLLM-Mac.zip'};
+ document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${names[a.dataset.file]}`);
  const L=RELEASES.find(x=>!x.soon);rels();document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=L.v);
- if(L.sums)document.querySelectorAll('[data-sum]').forEach(d=>{const s=L.sums[FILE_NAMES[d.dataset.sum]];if(!s)return;d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});
+ if(L.sums)document.querySelectorAll('[data-sum]').forEach(d=>{const s=L.sums[names[d.dataset.sum]];if(!s){d.innerHTML='';return}d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});
 }).catch(()=>{});
 
 /* ---------- funkciók: kis videók ---------- */

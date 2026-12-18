@@ -43,8 +43,8 @@ jobs:
         with: { name: windows, path: NovaLLM-Setup.msi }
 
   mac:
-    name: Mac app (.dmg)
-    runs-on: macos-latest
+    name: Mac app (.zip)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -60,13 +60,12 @@ jobs:
           for a in arm64 x64; do
             bash dotnet-install.sh --channel 11.0 --runtime aspnetcore --os osx --architecture $a --install-dir rt-$a --no-path
           done
-      - name: Make NovaLLM.app and the .dmg
+      - name: Make NovaLLM.app
         run: |
           python3 -m venv .venv && .venv/bin/pip install --quiet pillow
           .venv/bin/python installer/make-mac.py out/mac rt-arm64 rt-x64 rt-arm64/LICENSE.txt NovaLLM-Mac.zip "$VERSION"
-          bash installer/make-dmg.sh NovaLLM-Mac.zip NovaLLM-Mac.dmg
       - uses: actions/upload-artifact@v4
-        with: { name: mac, path: NovaLLM-Mac.dmg }
+        with: { name: mac, path: NovaLLM-Mac.zip }
 
   release:
     name: Publish the release
@@ -90,4 +89,24 @@ jobs:
           make_latest: true
           files: |
             files/NovaLLM-Setup.msi
-            files/NovaLLM-Mac.dmg
+            files/NovaLLM-Mac.zip
+
+  # A .dmg csak Macen készülhet. Ha a GitHub Mac-gépei épp foglaltak, a kiadás nem vár rá:
+  # a .dmg utólag kerül hozzá, a weboldal pedig onnantól azt adja.
+  dmg:
+    name: Mac disk image (.dmg)
+    needs: [release]
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac }
+      - name: Make and attach the .dmg
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ inputs.version || github.ref_name }}"; VERSION="${VERSION#v}"
+          bash installer/make-dmg.sh NovaLLM-Mac.zip NovaLLM-Mac.dmg
+          shasum -a 256 NovaLLM-Mac.dmg
+          gh release upload "v$VERSION" NovaLLM-Mac.dmg --clobber --repo "$GITHUB_REPOSITORY"
