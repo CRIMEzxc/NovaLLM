@@ -1,0 +1,252 @@
+<Window x:Class="Nova.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:c="clr-namespace:Nova.Controls"
+        xmlns:m="clr-namespace:Nova.Models"
+        xmlns:v="clr-namespace:Nova.Views"
+        mc:Ignorable="d"
+        Title="NovaLLM" Icon="/Assets/icon.ico" Width="1240" Height="800" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal"
+        Background="{DynamicResource SideBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource UiFont}" FontSize="{DynamicResource UiFontSize}"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid x:Name="Root">
+        <c:SpaceBackground />
+
+        <!-- ==================== A PROGRAM ==================== -->
+        <Grid x:Name="Shell">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ==================== OLDALSÁV ==================== -->
+            <Border x:Name="Sidebar" Width="280" BorderThickness="0,0,1,0" ClipToBounds="True" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SideBrush}">
+                <Grid Width="256" HorizontalAlignment="Right" Margin="12,14,11,12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Logó és név -->
+                    <StackPanel Orientation="Horizontal" Margin="4,0,0,14">
+                        <Image Source="/Assets/icon.png" Width="36" Height="36" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock Text="NovaLLM" FontFamily="{DynamicResource TitleFont}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,0" />
+                    </StackPanel>
+
+                    <Button x:Name="NewChatButton" Grid.Row="1" Style="{StaticResource PrimaryButton}" Click="NewChat_Click" ToolTip="Ctrl+N">
+                        <StackPanel Orientation="Horizontal">
+                            <c:Icon Data="{StaticResource IconPlus}" Margin="0,0,8,0" />
+                            <TextBlock Text="New chat" />
+                        </StackPanel>
+                    </Button>
+
+                    <TextBox x:Name="SearchBox" Grid.Row="2" Tag="Search chats" Margin="0,10" Style="{StaticResource FieldBox}" TextChanged="SearchBox_TextChanged" />
+
+                    <!-- Beszélgetések. Egy sor kinézete: Views/ChatListItem.xaml -->
+                    <ListBox x:Name="ChatList" Grid.Row="3" Style="{StaticResource ChatListBox}" SelectionChanged="ChatList_SelectionChanged" d:ItemsSource="{x:Static m:DesignData.Chats}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate><v:ChatListItem /></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="NoChatsText" Grid.Row="3" Text="Your chats will be listed here." Margin="10" Style="{StaticResource Hint}" VerticalAlignment="Top" Visibility="Collapsed" />
+
+                    <!-- Motor állapota -->
+                    <Border Grid.Row="4" CornerRadius="16" Padding="13,12" Margin="0,10,0,6" Background="{DynamicResource PanelBrush}">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Grid Margin="1,0,12,0" VerticalAlignment="Center">
+                                        <Ellipse x:Name="EngineHalo" Width="10" Height="10" RenderTransformOrigin="0.5,0.5" Opacity="0" Fill="{DynamicResource GreenBrush}">
+                                            <Ellipse.RenderTransform><ScaleTransform x:Name="HaloScale" /></Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="EngineDot" Width="10" Height="10" Fill="{DynamicResource RedBrush}" />
+                                    </Grid>
+                                    <StackPanel>
+                                        <TextBlock x:Name="EngineTitle" Text="Checking engine..." FontSize="14" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="EngineSub" Text="" d:Text="4 models ready" FontSize="12.5" Foreground="{DynamicResource DimBrush}" TextTrimming="CharacterEllipsis" MaxWidth="190" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                            <Button x:Name="EngineButton" Content="Start engine" Margin="0,10,0,0" Style="{StaticResource SoftButton}" Click="EngineButton_Click" Visibility="Collapsed" d:Visibility="Visible" />
+                        </StackPanel>
+                    </Border>
+
+                    <UniformGrid Grid.Row="5" Rows="1">
+                        <Button x:Name="SettingsButton" Style="{StaticResource GhostButton}" Padding="12,9" Click="Settings_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{StaticResource IconGear}" Margin="0,0,10,0" />
+                                <TextBlock Text="Settings" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="SystemButton" Style="{StaticResource GhostButton}" Padding="12,9" Click="System_Click" ToolTip="Processor, memory, graphics card and storage (Ctrl+P)">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{StaticResource IconPulse}" Margin="0,0,10,0" />
+                                <TextBlock Text="This PC" />
+                            </StackPanel>
+                        </Button>
+                    </UniformGrid>
+                </Grid>
+            </Border>
+
+            <!-- ==================== FŐ RÉSZ ==================== -->
+            <Grid x:Name="MainPart" Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Fejléc -->
+                <Grid Margin="14,10">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="MenuButton" Style="{StaticResource IconButton}" Height="38" Width="38" ToolTip="Sidebar (Ctrl+B)" Click="Menu_Click"><c:Icon Data="{StaticResource IconMenu}" /></Button>
+                        <ComboBox x:Name="ModelBox" Width="240" Margin="8,0" SelectionChanged="ModelBox_SelectionChanged" d:ItemsSource="{x:Static m:DesignData.Models}" d:SelectedIndex="0" />
+                        <Button x:Name="LibraryButton" Style="{StaticResource SoftButton}" Padding="14,0" Height="38" ToolTip="Download and manage models (Ctrl+M)" Click="Library_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon Data="{StaticResource IconBox}" Margin="0,0,8,0" />
+                                <TextBlock x:Name="LibraryText" Text="Get models" />
+                            </StackPanel>
+                        </Button>
+                        <ToggleButton x:Name="ThinkToggle" Content="Think first" Style="{StaticResource PillToggle}" Margin="8,0,0,0" Height="38"
+                                      ToolTip="The model reasons before it answers. Slower, but better at hard questions." Click="ThinkToggle_Click" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="ExportButton" Style="{StaticResource IconButton}" Height="38" Width="38" ToolTip="Save this chat as a file (Ctrl+S)" Click="Export_Click"><c:Icon Data="{StaticResource IconSave}" /></Button>
+                        <Button x:Name="ConnectButton" Style="{StaticResource SoftButton}" Padding="14,0" Height="38" Margin="4,0,0,0" ToolTip="Use NovaLLM from another device (Ctrl+D)" Click="Connect_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <c:Icon x:Name="ConnectIcon" Data="{StaticResource IconLink}" Margin="0,0,8,0" />
+                                <TextBlock Text="Connect" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Üzenetek. Kinézetük: Views/UserMessage.xaml és Views/BotMessage.xaml -->
+                <ScrollViewer x:Name="MessageScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False"
+                              PreviewMouseWheel="MessageScroll_PreviewMouseWheel" ScrollChanged="MessageScroll_ScrollChanged">
+                    <ItemsControl x:Name="MessageList" MaxWidth="840" Padding="20,10,20,30" Focusable="False" d:ItemsSource="{Binding Messages, Source={x:Static m:DesignData.Chat}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ContentControl x:Name="Holder" Content="{Binding}" Focusable="False">
+                                    <ContentControl.ContentTemplate>
+                                        <DataTemplate><v:BotMessage /></DataTemplate>
+                                    </ContentControl.ContentTemplate>
+                                </ContentControl>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsUser}" Value="True">
+                                        <Setter TargetName="Holder" Property="ContentTemplate">
+                                            <Setter.Value>
+                                                <DataTemplate><v:UserMessage /></DataTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Kezdőképernyő (külön fájl: Views/WelcomeView.xaml). A tervezőben rejtve, hogy ne takarja az üzeneteket. -->
+                <v:WelcomeView x:Name="Welcome" Grid.Row="1" d:Visibility="Collapsed" />
+
+                <!-- Ugrás az aljára -->
+                <Button x:Name="DownButton" Grid.Row="1" Style="{StaticResource SoftButton}" Width="38" Height="38" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                        Visibility="Collapsed" Click="Down_Click" ToolTip="Jump to the latest" c:Motion.Enter="Up">
+                    <c:Icon Data="{StaticResource IconDown}" />
+                </Button>
+
+                <!-- Beviteli mező -->
+                <StackPanel Grid.Row="2" MaxWidth="880" Margin="20,0,20,14">
+                    <Border x:Name="Composer" CornerRadius="26" BorderThickness="1" Padding="8" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}">
+                        <StackPanel>
+                            <!-- Csatolt képek és fájlok -->
+                            <ItemsControl x:Name="AttachmentList" Focusable="False" Margin="8,2,8,0">
+                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="12" Margin="0,2,8,6" Padding="8,5,4,5" Background="{DynamicResource Panel2Brush}" c:Motion.Enter="Grow">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Image Source="{Binding Thumb}" MaxHeight="34" MaxWidth="60" Margin="0,0,8,0" />
+                                                <TextBlock Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                                                <Button Style="{StaticResource IconButton}" Width="26" Height="26" Margin="4,0,0,0" ToolTip="Remove" Click="RemoveAttachment_Click"><c:Icon Data="{StaticResource IconClose}" Width="12" /></Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="AttachButton" Style="{StaticResource IconButton}" Width="42" Height="42" VerticalAlignment="Bottom" ToolTip="Add a picture or text file. You can also drop or paste one." Click="Attach_Click"><c:Icon Data="{StaticResource IconClip}" Width="19" /></Button>
+                                <TextBox x:Name="InputBox" Grid.Column="1" Tag="Message NovaLLM" Style="{StaticResource PlainBox}" MaxHeight="220" Margin="4,0" FontSize="15.5"
+                                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" VerticalAlignment="Center"
+                                         PreviewKeyDown="InputBox_PreviewKeyDown" TextChanged="InputBox_TextChanged" />
+                                <Button x:Name="SendButton" Grid.Column="2" Style="{StaticResource RoundButton}" VerticalAlignment="Bottom" ToolTip="Send" Click="Send_Click">
+                                    <c:Icon x:Name="SendIcon" Data="{StaticResource IconSend}" Width="19" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="FootText" Text="Runs on this PC. Answers can be wrong." FontSize="12.5" HorizontalAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource DimBrush}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!-- ==================== FELÚSZÓ LAP (beállítások, modellek, eszközök) ==================== -->
+        <Grid x:Name="SheetLayer" Visibility="Collapsed">
+            <Border x:Name="Scrim" Background="#B3060310" MouseLeftButtonDown="Scrim_MouseDown" />
+            <Border x:Name="Sheet" CornerRadius="28" Margin="28" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    Background="{DynamicResource BackBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                <Grid>
+                    <ScrollViewer x:Name="SheetScroll" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,12,6,12">
+                        <ContentControl x:Name="SheetContent" Margin="28,16,22,18" Focusable="False" />
+                    </ScrollViewer>
+                    <Button x:Name="SheetClose" Style="{StaticResource IconButton}" Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,22,0" ToolTip="Close (Esc)" Click="SheetClose_Click"><c:Icon Data="{StaticResource IconClose}" /></Button>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ==================== ENGEDÉLYKÉRÉS: új eszköz csatlakozna ==================== -->
+        <Grid x:Name="AskLayer" Visibility="Collapsed" Background="#CC060310">
+            <Border x:Name="AskBox" Width="440" CornerRadius="26" Padding="28" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PanelBrush}">
+                <StackPanel>
+                    <c:NovaStar x:Name="AskStar" Width="110" Margin="0,-12,0,0" />
+                    <TextBlock x:Name="AskTitle" Text="Let this device in?" Style="{StaticResource Title}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock x:Name="AskText" Text="Chrome on Windows" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,0" TextWrapping="Wrap" TextAlignment="Center" />
+                    <TextBlock x:Name="AskHint" Style="{StaticResource Hint}" TextAlignment="Center" Margin="0,8,0,20" TextWrapping="Wrap"
+                               Text="It will be able to read all your chats and use your models. Only allow it if you just typed the code there yourself." />
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <Button x:Name="AskNo" Content="Don't allow" Style="{StaticResource SoftButton}" Click="AskNo_Click" />
+                        <Button x:Name="AskYes" Grid.Column="2" Content="Allow" Style="{StaticResource PrimaryButton}" Click="AskYes_Click" />
+                    </Grid>
+                    <Button x:Name="AskAlways" Content="Always allow this tool" Style="{StaticResource GhostButton}" HorizontalAlignment="Center"
+                            Margin="0,10,0,0" Padding="12,5" FontSize="13" Visibility="Collapsed" Click="AskAlways_Click" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Felugró kis üzenet -->
+        <Border x:Name="Toast" Opacity="0" IsHitTestVisible="False" CornerRadius="20" Padding="18,10" Margin="0,0,0,120"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" BorderThickness="1" MaxWidth="620"
+                Background="{DynamicResource Panel2Brush}" BorderBrush="{DynamicResource LineBrush}">
+            <Border.RenderTransform><TranslateTransform x:Name="ToastMove" /></Border.RenderTransform>
+            <TextBlock x:Name="ToastText" FontSize="14" TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Boot animáció (Views/BootView.xaml) ide kerül induláskor -->
+        <Grid x:Name="BootLayer" />
+        <!-- Témaváltáskor ide kerül a régi kép, és elhalványul -->
+        <Image x:Name="FadeImage" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
+    </Grid>
+</Window>

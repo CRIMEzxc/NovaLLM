@@ -1,0 +1,57 @@
+<!-- Egy modellcsalád sora a könyvtárban: név, képességek, méretek -->
+<UserControl x:Class="Nova.Views.ModelRow"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="clr-namespace:Nova.Controls"
+             xmlns:m="clr-namespace:Nova.Models"
+             mc:Ignorable="d" d:DesignWidth="760" d:DataContext="{x:Static m:DesignData.CatalogItem}">
+    <UserControl.Resources>
+        <Style x:Key="Cap" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Foreground" Value="{DynamicResource DimBrush}" />
+        </Style>
+    </UserControl.Resources>
+    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource LineBrush}" Padding="2,13">
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" MaxWidth="560" /></Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,14,0">
+                <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                <WrapPanel Margin="0,4,0,0">
+                    <TextBlock Text="Vision" Style="{StaticResource Cap}" Foreground="{DynamicResource Accent1Brush}" Visibility="{Binding Vision, Converter={StaticResource BoolToVis}}" ToolTip="Understands pictures" />
+                    <TextBlock Text="Reasoning" Style="{StaticResource Cap}" Foreground="{DynamicResource Accent2Brush}" Visibility="{Binding Reasoning, Converter={StaticResource BoolToVis}}" ToolTip="Can think before it answers" />
+                    <TextBlock Text="Tools" Style="{StaticResource Cap}" Visibility="{Binding Tools, Converter={StaticResource BoolToVis}}" ToolTip="Trained to use tools" />
+                    <TextBlock Text="Audio" Style="{StaticResource Cap}" Visibility="{Binding Audio, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Text="{Binding Popularity}" Style="{StaticResource Cap}" />
+                </WrapPanel>
+            </StackPanel>
+            <!-- Méretek: egy kattintás letölti. A pötty mutatja, elfér-e a gépeden. -->
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding Sizes}" Focusable="False" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Right" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource SoftButton}" Padding="11,6" Margin="5,3,0,3" FontSize="13" ToolTip="{Binding Hint}" Click="Size_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource RedBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Fit}" Value="-1"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding Fit}" Value="0"><Setter Property="Fill" Value="{DynamicResource GreenBrush}" /></DataTrigger>
+                                                <DataTrigger Binding="{Binding Fit}" Value="1"><Setter Property="Fill" Value="{DynamicResource AmberBrush}" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding Text}" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Grid>
+    </Border>
+</UserControl>

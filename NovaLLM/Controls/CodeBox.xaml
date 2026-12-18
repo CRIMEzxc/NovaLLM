@@ -1,0 +1,28 @@
+<!-- Kódblokk a válaszokban: fejléc a nyelvvel és Copy gombbal, alatta a kód -->
+<UserControl x:Class="Nova.Controls.CodeBox" x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="140">
+    <Border CornerRadius="14" BorderThickness="1" Background="{DynamicResource CodeBrush}" BorderBrush="{DynamicResource LineBrush}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border CornerRadius="13,13,0,0" Background="{DynamicResource PanelBrush}" Padding="14,4,6,4">
+                <Grid>
+                    <TextBlock Text="{Binding CodeLanguage, ElementName=Root}" d:Text="python" FontSize="12"
+                               Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center" />
+                    <Button x:Name="CopyButton" Content="Copy" Click="Copy_Click" Style="{StaticResource GhostButton}"
+                            Padding="10,4" FontSize="12" FontWeight="Normal" HorizontalAlignment="Right" />
+                </Grid>
+            </Border>
+            <TextBox Grid.Row="1" Text="{Binding Code, ElementName=Root, Mode=OneWay}" d:Text="print('Szia!')"
+                     IsReadOnly="True" Style="{StaticResource PlainBox}" Padding="11,10"
+                     FontFamily="{DynamicResource MonoFont}" FontSize="13"
+                     HorizontalScrollBarVisibility="Auto" AcceptsReturn="True" />
+        </Grid>
+    </Border>
+</UserControl>

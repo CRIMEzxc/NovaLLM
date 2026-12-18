@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Nova</RootNamespace>
+    <AssemblyName>NovaLLM</AssemblyName>
+    <Version>3.2.0</Version>
+    <Company>NOVALabs</Company>
+    <Authors>NOVALabs</Authors>
+    <Product>NovaLLM</Product>
+    <Copyright>© 2026 NOVALabs</Copyright>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A csatlakozó weboldalhoz kell a beépített webszerver. A .NET SDK része, nem kell külön telepíteni. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Resource Include="Assets\icon.ico;Assets\icon.png;Assets\Fonts\*.ttf" />
+    <EmbeddedResource Include="Assets\*.txt" LogicalName="assets/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web\index.html" LogicalName="web/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

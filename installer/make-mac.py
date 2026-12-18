@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Mac-alkalmazás (NovaLLM.app, zip) készítése Linuxon vagy Macen.
+
+Használat: make-mac.py <a Mac-projekt publish mappája> <.NET mappa arm64> <.NET mappa x64> <licenc.txt> <kimenet.zip> <verzió>
+Mindkét processzorhoz (Apple Silicon, Intel) benne van a futtatókörnyezet, ezért nem kell .NET-et telepíteni.
+"""
+import os, plistlib, shutil, subprocess, sys, tempfile
+from PIL import Image
+
+publish, arm, intel, licence, out, version = [os.path.abspath(a) for a in sys.argv[1:6]] + [sys.argv[6]]
+icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icon.png')
+LAUNCH = '''#!/bin/bash
+# Elindítja a NovaLLM-et a háttérben. Ha már fut, csak megnyitja az oldalát.
+here="$(cd "$(dirname "$0")/.." && pwd)/Resources"
+cpu=x64; [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && cpu=arm64
+log="$HOME/Library/Logs/NovaLLM.log"; mkdir -p "$HOME/Library/Logs"
+export DOTNET_ROOT="$here/runtime-$cpu" DOTNET_CLI_TELEMETRY_OPTOUT=1
+[ -f "$log" ] && [ "$(wc -c <"$log" 2>/dev/null || echo 0)" -gt 1000000 ] && rm -f "$log"
+set -m # saját folyamatcsoport, hogy az indító bezárása után is fusson
+(cd "$HOME" && umask 077 && nohup "$DOTNET_ROOT/dotnet" "$here/app/NovaLLM.dll" >>"$log" 2>&1 </dev/null) &
+disown
+sleep 2
+'''
+with tempfile.TemporaryDirectory() as t:
+    c = os.path.join(t, 'NovaLLM.app', 'Contents'); r = os.path.join(c, 'Resources')
+    os.makedirs(os.path.join(c, 'MacOS')); os.makedirs(r)
+    shutil.copytree(publish, os.path.join(r, 'app'), ignore=shutil.ignore_patterns('*.pdb'))
+    for name, path in (('runtime-arm64', arm), ('runtime-x64', intel)):
+        os.makedirs(os.path.join(r, name))
+        for part in ('host', 'shared'): shutil.copytree(os.path.join(path, part), os.path.join(r, name, part))
+        shutil.copy2(os.path.join(path, 'dotnet'), os.path.join(r, name, 'dotnet')); os.chmod(os.path.join(r, name, 'dotnet'), 0o755)
+        shutil.copy(licence, os.path.join(r, name, 'LICENSE.txt'))
+    Image.open(icon).convert('RGBA').resize((1024, 1024), Image.LANCZOS).save(os.path.join(r, 'NovaLLM.icns'))
+    exe = os.path.join(c, 'MacOS', 'NovaLLM'); open(exe, 'w').write(LAUNCH); os.chmod(exe, 0o755)
+    plistlib.dump({
+        'CFBundleName': 'NovaLLM', 'CFBundleDisplayName': 'NovaLLM', 'CFBundleIdentifier': 'app.novallm.desktop',
+        'CFBundleExecutable': 'NovaLLM', 'CFBundleIconFile': 'NovaLLM', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
+        'CFBundleShortVersionString': version, 'CFBundleVersion': version, 'LSMinimumSystemVersion': '14.0',
+        'LSArchitecturePriority': ['arm64', 'x86_64'], 'LSUIElement': True,
+        'NSHumanReadableCopyright': '© 2026 NOVALabs',
+        'NSLocalNetworkUsageDescription': 'Lets your phone or another computer on the same Wi-Fi connect to NovaLLM with a code.',
+    }, open(os.path.join(c, 'Info.plist'), 'wb'))
+    if os.path.exists(out): os.remove(out)
+    subprocess.run(['zip', '-qry9', out, 'NovaLLM.app'], cwd=t, check=True)
+print(out, os.path.getsize(out) // 1_000_000, 'MB')

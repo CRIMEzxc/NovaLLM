@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mac-változat: a Windowsos program motorját használja, a felülete a website-src weboldala. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Nova</RootNamespace>
+    <AssemblyName>NovaLLM</AssemblyName>
+    <Version>3.2.0</Version>
+    <Company>NOVALabs</Company>
+    <Authors>NOVALabs</Authors>
+    <Product>NovaLLM</Product>
+    <Copyright>© 2026 NOVALabs</Copyright>
+    <UseAppHost>false</UseAppHost>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Compile Include="..\NovaLLM\Remote\*.cs" LinkBase="Remote" />
+    <Compile Include="..\NovaLLM\Models\AppState.cs;..\NovaLLM\Models\Chat.cs" LinkBase="Models" />
+    <Compile Include="..\NovaLLM\Services\StateStore.cs;..\NovaLLM\Services\LlmProvider.cs;..\NovaLLM\Services\OllamaProvider.cs;..\NovaLLM\Services\OpenAiProvider.cs;..\NovaLLM\Services\ModelCatalog.cs;..\NovaLLM\Services\ChatEngine.cs;..\NovaLLM\Services\Downloader.cs;..\NovaLLM\Services\Memory.cs" LinkBase="Services" />
+    <Compile Include="..\NovaLLM\Services\Tools\*.cs" LinkBase="Services\Tools" />
+    <EmbeddedResource Include="..\NovaLLM\Assets\*.txt" LogicalName="assets/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\NovaLLM\Web\index.html" LogicalName="web/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

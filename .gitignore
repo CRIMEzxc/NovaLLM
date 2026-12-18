@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+dist/
+*.user
+_regi*/
+_claude_tmp/
+*.msi
+*.dmg
+*.zip

@@ -1,0 +1,84 @@
+using System.Diagnostics;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Shapes;
+using Nova.Models;
+using Nova.Services;
+
+namespace Nova.Views;
+
+public partial class SetupView : UserControl
+{
+    private readonly AppSettings _settings;
+    private readonly TaskCompletionSource<bool> _done = new();
+    private readonly Dictionary<string, EngineStatus> _found = [];
+
+    public SetupView() : this(new AppSettings()) { }
+
+    public SetupView(AppSettings settings)
+    {
+        _settings = settings;
+        InitializeComponent();
+        UrlBox.Text = settings.CustomUrl;
+        KeyBox.Password = StateStore.UnprotectText(settings.CustomKey);
+        (settings.Provider switch { "lmstudio" => LmStudioCard, "custom" => CustomCard, _ => OllamaCard }).IsChecked = true;
+        Loaded += async (_, _) => await Task.WhenAll(Look(new OllamaProvider(), OllamaDot, OllamaState), Look(new LmStudioProvider(), LmStudioDot, LmStudioState));
+    }
+
+    /// <summary>Igaz, ha választottál; hamis, ha bezártad.</summary>
+    public Task<bool> Result => _done.Task;
+    public void Cancel() => _done.TrySetResult(false);
+
+    private string Picked => OllamaCard.IsChecked == true ? "ollama" : LmStudioCard.IsChecked == true ? "lmstudio" : "custom";
+
+    /// <summary>Megnézi, fut-e vagy telepítve van-e a motor ezen a gépen.</summary>
+    private async Task Look(LlmProvider p, Ellipse dot, TextBlock state)
+    {
+        var s = await p.StatusAsync();
+        _found[p.Id] = s;
+        dot.SetResourceReference(Shape.FillProperty, s.Running ? "GreenBrush" : s.Installed ? "AmberBrush" : "RedBrush");
+        state.Text = s.Running ? $"Running, {s.Models.Length} model{(s.Models.Length == 1 ? "" : "s")}" : s.Installed ? "Installed, not running" : "Not found on this PC";
+        // Ha csak az egyik van meg, azt ajánljuk fel.
+        if (_settings.Provider.Length == 0 && _found.Count == 2 && !_found["ollama"].Installed && _found["lmstudio"].Installed) LmStudioCard.IsChecked = true;
+        ShowPick();
+    }
+
+    private void Card_Checked(object sender, RoutedEventArgs e) => ShowPick();
+
+    private void ShowPick()
+    {
+        if (GoButton is null || GetButton is null || Note is null) return; // még töltődik az ablak
+        var name = Picked switch { "ollama" => "Ollama", "lmstudio" => "LM Studio", _ => "this server" };
+        CustomPanel.Visibility = Picked == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        GoButton.Content = "Use " + name;
+        bool missing = _found.TryGetValue(Picked, out var s) && !s.Installed;
+        GetButton.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+        GetButton.Content = "Download " + name;
+        Note.Text = missing ? $"{name} is free. Install it, then come back here: NovaLLM will find it."
+            : Picked == "custom" ? "With an online service your messages leave this PC. With an address on your own network they don't." : "";
+    }
+
+    private void Get_Click(object sender, RoutedEventArgs e)
+    {
+        LlmProvider p = Picked == "lmstudio" ? new LmStudioProvider() : new OllamaProvider();
+        Process.Start(new ProcessStartInfo(p.InstallUrl) { UseShellExecute = true });
+    }
+
+    private void Go_Click(object sender, RoutedEventArgs e)
+    {
+        if (Picked == "custom")
+        {
+            var url = UrlBox.Text.Trim();
+            if (!Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+            {
+                Note.Text = "This address doesn't look right. Example: http://127.0.0.1:8080";
+                return;
+            }
+            _settings.CustomUrl = url;
+            _settings.CustomKey = KeyBox.Password.Length > 0 ? StateStore.Protect(Encoding.UTF8.GetBytes(KeyBox.Password.Trim())) : "";
+        }
+        _settings.Provider = Picked;
+        _done.TrySetResult(true);
+    }
+}

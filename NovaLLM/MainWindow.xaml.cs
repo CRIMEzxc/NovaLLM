@@ -1,0 +1,666 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Nova.Controls;
+using Nova.Models;
+using Nova.Remote;
+using Nova.Services;
+using Nova.Themes;
+using Nova.Views;
+
+namespace Nova;
+
+/// <summary>Csatolmány a beviteli mezőben, küldés előtt.</summary>
+public record Attachment(string Name, BitmapSource? Thumb, byte[]? Jpeg, string? Text);
+
+public partial class MainWindow : Window
+{
+    public AppState State { get; }
+    public ChatEngine Engine { get; }
+    public RemoteHub Hub { get; }
+    public Downloader Downloads { get; }
+
+    private readonly RemoteApi _api;
+    private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private readonly DispatcherTimer _engineTimer = new() { Interval = TimeSpan.FromSeconds(4) };
+    private readonly ObservableCollection<Attachment> _attachments = [];
+    private bool _stickToBottom = true;
+    private bool _filling;                // igaz, amíg mi töltjük a listákat (nem a felhasználó kattint)
+    private bool _haloOn, _sheetLocked;
+    private Chat? _deleteArmed;
+    private TaskCompletionSource<bool?>? _ask;
+    private readonly SemaphoreSlim _askTurn = new(1, 1);
+
+    private Chat? Current => Engine.Find(State.Active);
+
+    public MainWindow()
+    {
+        State = StateStore.Load();
+        ThemeManager.Apply(State.Settings.Theme);
+        Motion.Enabled = State.Settings.Motion;
+        Engine = new ChatEngine(State);
+        Downloads = new Downloader(Engine);
+        _api = new RemoteApi(Engine, Dispatcher);
+        Hub = new RemoteHub(_api) { Approve = (name, kind) => Dispatcher.InvokeAsync(() => AskDevice(name)).Task.Unwrap() };
+        InitializeComponent();
+        AttachmentList.ItemsSource = _attachments;
+
+        _saveTimer.Tick += (_, _) => SaveNow();
+        _engineTimer.Tick += async (_, _) => await Engine.Refresh();
+        SourceInitialized += (_, _) => TitleBar.Style(this);
+
+        Engine.ListChanged += ShowChatList;
+        Engine.ChatChanged += chat => { if (chat == Current || Current is null) ShowChat(); };
+        Engine.StatusChanged += ShowEngine;
+        Engine.SaveNeeded += SaveSoon;
+        Engine.Remembered += fact => ShowToast("I'll remember: " + fact);
+        Engine.AskTool = (tool, step) => Dispatcher.InvokeAsync(() => AskTool(tool, step)).Task.Unwrap();
+        _api.SettingsEdited += () => { ShowThinking(); ShowEngine(); SaveSoon(); };
+        Hub.Changed += () => Dispatcher.InvokeAsync(ShowConnect);
+        Downloads.PropertyChanged += (_, _) => ShowLibraryButton();
+        Downloads.Finished += (name, problem) => ShowToast(problem ?? $"{name} is ready to use");
+
+        ShowThinking();
+        ShowChatList();
+        ShowChat();
+        ShowConnect();
+        // Az első képkocka előtt takarja el a boot jelenet a felületet.
+        if (State.Settings.BootAnimation && Motion.Enabled) BootLayer.Children.Add(new BootView());
+    }
+
+    // ==================== indulás ====================
+
+    protected override async void OnContentRendered(EventArgs e)
+    {
+        base.OnContentRendered(e);
+        if (BootLayer.Children.Count > 0)
+        {
+            var boot = (BootView)BootLayer.Children[0];
+            var ready = Prepare(boot);
+            await boot.Play();
+            await Task.WhenAny(ready, Task.Delay(1500));
+            await Reveal(boot);
+        }
+        else await Engine.Refresh();
+
+        _engineTimer.Start();
+        if (State.Settings.Provider.Length == 0) await ChooseProvider();
+        if (State.Settings.Remote && await Hub.Start() is { } problem) ShowToast(problem);
+        InputBox.Focus();
+        if (!Engine.Status.Running && Engine.Status.Installed && Engine.Provider.CanStart && State.Settings.Autostart) await Engine.Start();
+    }
+
+    /// <summary>Ami a boot animáció alatt tényleg történik.</summary>
+    private async Task Prepare(BootView boot)
+    {
+        boot.Status = State.Chats.Count == 0 ? "Getting ready" : $"Loaded {State.Chats.Count} chat{(State.Chats.Count == 1 ? "" : "s")}";
+        await Task.Delay(900);
+        if (State.Settings.Provider.Length == 0) return;
+        boot.Status = $"Looking for {Engine.Provider.Name}";
+        await Engine.Refresh();
+        await Task.Delay(500);
+        boot.Status = Engine.Status.Running ? $"{Engine.Provider.Name} is running, {Engine.Status.Models.Length} models ready" : $"{Engine.Provider.Name} is asleep";
+    }
+
+    private async Task Reveal(BootView boot)
+    {
+        Motion.Play(Sidebar, Entrance.Left, 120);
+        Motion.Play(MainPart, Entrance.Up, 220);
+        await boot.Leave();
+        BootLayer.Children.Clear();
+    }
+
+    /// <summary>Boot animáció újra, a Beállításokból.</summary>
+    public async Task PlayBoot()
+    {
+        if (BootLayer.Children.Count > 0) return;
+        var boot = new BootView { Status = "Just for the view" };
+        BootLayer.Children.Add(boot);
+        await boot.Play();
+        await boot.Leave();
+        BootLayer.Children.Clear();
+    }
+
+    /// <summary>Motorválasztó. Első indításkor kötelező, később bezárható.</summary>
+    public async Task ChooseProvider()
+    {
+        bool first = State.Settings.Provider.Length == 0;
+        var view = new SetupView(State.Settings);
+        ShowSheet(view, !first);
+        if (!await view.Result) return;
+        await Engine.UseProvider();
+        SaveSoon();
+        CloseSheet();
+        if (!Engine.Status.Running && Engine.Status.Installed && Engine.Provider.CanStart) await Engine.Start();
+        if (Engine.Status is { Running: true, Models.Length: 0 } && Engine.Provider.CanDownload) OpenLibrary();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        Engine.StopAll();
+        Speaker.Stop();
+        Downloads.Cancel();
+        SaveNow();
+        Hub.Stop();
+    }
+
+    // ==================== mentés ====================
+
+    /// <summary>Kis késleltetéssel ment, így gépelés közben nem ír folyton a lemezre.</summary>
+    public void SaveSoon()
+    {
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    private void SaveNow()
+    {
+        _saveTimer.Stop();
+        try { StateStore.Save(State); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ShowToast("Could not save: " + e.Message); }
+    }
+
+    // ==================== beszélgetések listája ====================
+
+    private void ShowChatList()
+    {
+        var q = SearchBox.Text.Trim();
+        // A címben és az üzenetekben is keres.
+        var items = Engine.Sorted.Where(c => q.Length == 0 || c.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+            || c.Messages.Any(m => m.Content.Contains(q, StringComparison.CurrentCultureIgnoreCase))).ToList();
+        _filling = true;
+        if (ChatList.ItemsSource is not List<Chat> old || !old.SequenceEqual(items)) ChatList.ItemsSource = items;
+        ChatList.SelectedItem = items.FirstOrDefault(c => c.Id == State.Active);
+        _filling = false;
+        NoChatsText.Text = q.Length > 0 ? "No chat mentions this." : "Your chats will be listed here.";
+        NoChatsText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ChatList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || ChatList.SelectedItem is not Chat chat) return;
+        Open(chat);
+    }
+
+    private void Open(Chat chat)
+    {
+        State.Active = chat.Id;
+        _stickToBottom = true;
+        ShowChat();
+        Motion.Play(MessageList, Entrance.Up);
+        SaveSoon();
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ShowChatList();
+
+    private void NewChat_Click(object sender, RoutedEventArgs e)
+    {
+        if (Current is not { Messages.Count: 0 }) // egy üres beszélgetés elég
+        {
+            State.Active = Engine.Create().Id;
+            ShowChatList();
+            ShowChat();
+        }
+        InputBox.Focus();
+    }
+
+    /// <summary>Törlés két kattintással: az első csak figyelmeztet.</summary>
+    public async void DeleteChat(Chat chat)
+    {
+        if (_deleteArmed != chat)
+        {
+            _deleteArmed = chat;
+            ShowToast("Click the bin again to delete this chat");
+            await Task.Delay(2500);
+            if (_deleteArmed == chat) _deleteArmed = null;
+            return;
+        }
+        _deleteArmed = null;
+        Engine.Delete(chat);
+        ShowChat();
+    }
+
+    public void DeleteAllChats()
+    {
+        foreach (var chat in State.Chats.ToList()) Engine.Delete(chat);
+        ShowChat();
+        SaveSoon();
+    }
+
+    // ==================== üzenetek ====================
+
+    private void ShowChat()
+    {
+        var chat = Current;
+        if (!ReferenceEquals(MessageList.ItemsSource, chat?.Messages)) MessageList.ItemsSource = chat?.Messages;
+        bool empty = chat is not { Messages.Count: > 0 };
+        Welcome.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
+        ExportButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
+        if (chat is not null) // az „újra” gomb csak az utolsó, már kész válasznál látszik
+            foreach (var m in chat.Messages) m.CanRedo = !chat.IsBusy && !m.IsUser && m == chat.Messages[^1];
+        if (_stickToBottom) MessageScroll.ScrollToBottom();
+        ShowSendButton();
+    }
+
+    private void MessageScroll_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.ExtentHeightChange != 0 || e.ViewportHeightChange != 0)
+        {
+            if (_stickToBottom) MessageScroll.ScrollToBottom();
+        }
+        else _stickToBottom = MessageScroll.ScrollableHeight - MessageScroll.VerticalOffset < 80;
+        DownButton.Visibility = !_stickToBottom && MessageScroll.ScrollableHeight - MessageScroll.VerticalOffset > 300 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Down_Click(object sender, RoutedEventArgs e) { _stickToBottom = true; MessageScroll.ScrollToBottom(); }
+
+    // A kódblokkok és szövegdobozok különben elnyelnék az egérgörgőt.
+    private void MessageScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        MessageScroll.ScrollToVerticalOffset(MessageScroll.VerticalOffset - e.Delta);
+        e.Handled = true;
+    }
+
+    private void Send_Click(object sender, RoutedEventArgs e)
+    {
+        if (Current is { IsBusy: true } busy) Engine.Stop(busy);
+        else SendText(InputBox.Text);
+    }
+
+    private void InputBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && PasteImage()) { e.Handled = true; return; }
+        if (e.Key != Key.Enter || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return; // Shift+Enter: új sor
+        e.Handled = true;
+        if (Current is not { IsBusy: true }) SendText(InputBox.Text);
+    }
+
+    private void InputBox_TextChanged(object sender, TextChangedEventArgs e) => ShowSendButton();
+
+    private void ShowSendButton()
+    {
+        bool busy = Current is { IsBusy: true };
+        SendButton.IsEnabled = busy || InputBox.Text.Trim().Length > 0 || _attachments.Count > 0;
+        SendButton.ToolTip = busy ? "Stop (Esc)" : "Send";
+        SendIcon.Data = (Geometry)FindResource(busy ? "IconStop" : "IconSend");
+        SendIcon.Filled = busy;
+    }
+
+    public async void SendText(string text)
+    {
+        if (text.Trim().Length == 0 && _attachments.Count == 0 || Current is { IsBusy: true }) return;
+        List<string> images;
+        try { images = [.. _attachments.Where(a => a.Jpeg is not null).Select(a => StateStore.SaveImage(a.Jpeg!))]; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ShowToast("Could not save the picture: " + e.Message); return; }
+        var files = _attachments.Where(a => a.Text is not null).Select(a => new AttachedFile(a.Name, a.Text!)).ToList();
+        if (images.Count > 0 && Engine.Provider.Id == "ollama" && ModelCatalog.Ollama.FirstOrDefault(m => m.Name == State.Settings.Model.Split(':')[0]) is { Vision: false } blind)
+            ShowToast($"{blind.Name} can't see pictures. Choose a model marked Vision for that.");
+
+        var chat = Current;
+        if (chat is null) { chat = Engine.Create(); State.Active = chat.Id; }
+        InputBox.Clear();
+        _attachments.Clear();
+        InputBox.Focus();
+        _stickToBottom = true;
+        await Engine.Send(chat, text, images, files);
+    }
+
+    public async void Regenerate() { _stickToBottom = true; if (Current is { } chat) await Engine.Regenerate(chat); }
+    public async void EditMessage(ChatMessage m, string text) { _stickToBottom = true; if (Current is { } chat) await Engine.Edit(chat, m, text); }
+    public void CopyText(string text) => ShowToast(ClipboardHelper.Copy(text) ? "Copied" : "Could not copy, try again");
+
+    // ==================== csatolmányok ====================
+
+    private void Attach_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Multiselect = true, Filter = "Pictures and text files|*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.txt;*.md;*.csv;*.json;*.xml;*.html;*.css;*.js;*.ts;*.py;*.cs;*.cpp;*.h;*.java;*.lua;*.sql;*.yaml;*.yml;*.log;*.ini;*.bat;*.ps1|All files|*.*" };
+        if (dialog.ShowDialog(this) == true) Attach(dialog.FileNames);
+        InputBox.Focus();
+    }
+
+    private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void Window_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) Attach(files);
+    }
+
+    private void Attach(IEnumerable<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            var name = Path.GetFileName(path);
+            if (_attachments.Count >= 6) { ShowToast("Six files per message at most"); break; }
+            try
+            {
+                if (Path.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif" or ".webp")
+                {
+                    using var s = File.OpenRead(path);
+                    _attachments.Add(MakeImage(name, BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad)));
+                    continue;
+                }
+                if (new FileInfo(path).Length > 300_000) { ShowToast($"{name} is too big. Text files can be up to 300 KB."); continue; }
+                var text = File.ReadAllText(path);
+                if (text.Contains('\0')) { ShowToast($"{name} is not a text file or a picture"); continue; }
+                _attachments.Add(new Attachment(name, null, null, text));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException or System.Runtime.InteropServices.COMException)
+            {
+                ShowToast($"Could not open {name}");
+            }
+        }
+        ShowSendButton();
+    }
+
+    private bool PasteImage()
+    {
+        try
+        {
+            if (!Clipboard.ContainsImage() || Clipboard.GetImage() is not { } image) return false;
+            _attachments.Add(MakeImage("Pasted picture", image));
+            ShowSendButton();
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException) { return false; }
+    }
+
+    /// <summary>Legfeljebb 1280 képpontos JPEG: ennyi elég a modellnek, és gyorsabb.</summary>
+    private static Attachment MakeImage(string name, BitmapSource image)
+    {
+        double k = Math.Min(1, 1280.0 / Math.Max(image.PixelWidth, image.PixelHeight));
+        BitmapSource small = k < 1 ? new TransformedBitmap(image, new ScaleTransform(k, k)) : image;
+        var jpeg = new JpegBitmapEncoder { QualityLevel = 86 };
+        jpeg.Frames.Add(BitmapFrame.Create(new FormatConvertedBitmap(small, PixelFormats.Bgr24, null, 0)));
+        using var ms = new MemoryStream();
+        jpeg.Save(ms);
+        return new Attachment(name, small, ms.ToArray(), null);
+    }
+
+    private void RemoveAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: Attachment a }) _attachments.Remove(a);
+        ShowSendButton();
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (Current is not { Messages.Count: > 0 } chat) return;
+        var name = string.Concat(chat.Title.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? ' ' : c)).Trim();
+        var dialog = new SaveFileDialog { FileName = name + ".md", Filter = "Markdown|*.md|Text|*.txt" };
+        if (dialog.ShowDialog(this) != true) return;
+        try { File.WriteAllText(dialog.FileName, ChatEngine.ToMarkdown(chat)); ShowToast("Chat saved"); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowToast("Could not save: " + ex.Message); }
+    }
+
+    // ==================== motor és modellek ====================
+
+    private async void EngineButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (Engine.Provider.Id == "custom") { await ChooseProvider(); return; }
+        if (await Engine.Start() is { } problem) ShowToast(problem);
+    }
+
+    private void ShowEngine()
+    {
+        var s = Engine.Status;
+        var name = Engine.Provider.Name;
+        bool starting = Engine.IsStarting && !s.Running;
+        EngineDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, s.Running ? "GreenBrush" : starting ? "AmberBrush" : "RedBrush");
+        EngineTitle.Text = s.Running ? name + " is running" : starting ? "Starting " + name : name + " is off";
+        EngineSub.Text = s.Running ? $"{s.Models.Length} model{(s.Models.Length == 1 ? "" : "s")} ready"
+            : s.Problem ?? (starting ? "This takes a few seconds" : s.Installed ? Engine.Provider.BaseUrl : "Not found on this PC");
+        EngineSub.ToolTip = s.Problem;
+        EngineButton.Visibility = s.Running ? Visibility.Collapsed : Visibility.Visible;
+        EngineButton.IsEnabled = !starting;
+        EngineButton.Content = Engine.Provider.Id == "custom" ? "Check address" : "Start engine";
+        Halo(s.Running);
+
+        _filling = true;
+        var ids = Engine.ModelIds;
+        if (ids.Length == 0)
+        {
+            ModelBox.ItemsSource = new[] { s.Running ? "No model yet" : "Model" };
+            ModelBox.SelectedIndex = 0;
+        }
+        else
+        {
+            // Csak változáskor cseréljük, különben becsukná a nyitott listát.
+            if (ModelBox.ItemsSource is not string[] old || !old.SequenceEqual(ids)) ModelBox.ItemsSource = ids;
+            ModelBox.SelectedItem = State.Settings.Model;
+        }
+        _filling = false;
+        Welcome.Sub = !s.Running ? $"{name} is off. Your first message will start it."
+            : ids.Length == 0 ? "First get a model: press Get models above." : $"{State.Settings.Model} is listening.";
+        FootText.Text = Engine.Provider.IsLocal ? "Runs on your own hardware. Answers can be wrong." : $"Messages are sent to {Engine.Provider.BaseUrl}. Answers can be wrong.";
+        ShowLibraryButton();
+    }
+
+    /// <summary>Lassú „szívverés” a zöld pötty körül, amíg fut a motor.</summary>
+    private void Halo(bool on)
+    {
+        on &= Motion.Enabled;
+        if (on == _haloOn) return;
+        _haloOn = on;
+        if (!on) { EngineHalo.BeginAnimation(OpacityProperty, null); HaloScale.BeginAnimation(ScaleTransform.ScaleXProperty, null); HaloScale.BeginAnimation(ScaleTransform.ScaleYProperty, null); return; }
+        DoubleAnimation Beat(double from, double to)
+        {
+            var a = new DoubleAnimation(from, to, TimeSpan.FromSeconds(2.4)) { RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new CubicEase() };
+            Timeline.SetDesiredFrameRate(a, 24);
+            return a;
+        }
+        EngineHalo.BeginAnimation(OpacityProperty, Beat(.6, 0));
+        HaloScale.BeginAnimation(ScaleTransform.ScaleXProperty, Beat(1, 2.8));
+        HaloScale.BeginAnimation(ScaleTransform.ScaleYProperty, Beat(1, 2.8));
+    }
+
+    private void ShowLibraryButton() =>
+        LibraryText.Text = Downloads.Active ? $"Downloading {Downloads.Percent:0}%" : "Get models";
+
+    private void ModelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_filling || Engine.Status.Models.Length == 0 || ModelBox.SelectedItem is not string model) return;
+        UseModel(model);
+    }
+
+    public void UseModel(string id)
+    {
+        State.Settings.Model = id;
+        ShowEngine();
+        SaveSoon();
+        if (SheetLayer.IsVisible) { CloseSheet(); ShowToast("Now using " + id); }
+    }
+
+    public async void Download(string model)
+    {
+        if (Downloads.Active) { ShowToast("One download at a time. Wait for this one or stop it."); return; }
+        await Downloads.Start(model);
+    }
+
+    private void Library_Click(object sender, RoutedEventArgs e) => OpenLibrary();
+    private void OpenLibrary() => ShowSheet(new ModelsView(this));
+    private void Settings_Click(object sender, RoutedEventArgs e) => ShowSheet(new SettingsView(this));
+    private void System_Click(object sender, RoutedEventArgs e) => ShowSheet(new SystemView(this));
+    private void Connect_Click(object sender, RoutedEventArgs e) => ShowSheet(new DevicesView(this));
+
+    private void ThinkToggle_Click(object sender, RoutedEventArgs e)
+    {
+        State.Settings.Think = ThinkToggle.IsChecked == true;
+        SaveSoon();
+    }
+
+    private void ShowThinking() => ThinkToggle.IsChecked = State.Settings.Think;
+
+    // ==================== távoli elérés ====================
+
+    public async Task SetRemote(bool on)
+    {
+        State.Settings.Remote = on;
+        SaveSoon();
+        if (!on) Hub.Stop();
+        else if (await Hub.Start() is { } problem) ShowToast(problem);
+    }
+
+    private void ShowConnect() => ConnectIcon.SetResourceReference(Nova.Controls.Icon.ForegroundProperty, Hub.Enabled ? "GreenBrush" : "TextBrush");
+
+    /// <summary>Megkérdezi, beengeded-e az új eszközt. Egy perc után magától elutasítja.</summary>
+    private async Task<bool> AskDevice(string name) => await Ask("Let this device in?", name,
+        "It will be able to read all your chats and use your models. Only allow it if you just typed the code there yourself.", false) is true;
+
+    /// <summary>Megkérdezi, lefuthat-e egy tool, amit a modell használni akar. A „Mindig engedd” után többet nem kérdez.</summary>
+    private async Task<bool> AskTool(Services.Tools.Tool tool, ToolStep step)
+    {
+        var what = tool is Services.Tools.PluginTool { Kind: "command" } ? "It runs a program on this PC" : "It sends a request to the internet or your network";
+        var answer = await Ask($"Use {tool.Title}?", step.Detail.Length > 0 ? step.Detail : tool.Title,
+            $"{what}. It comes from: {tool.Source}. Only allow it if you trust it and you asked for this.", true);
+        if (answer is null) { Engine.Tools.Trust(tool); SaveSoon(); return true; }
+        return answer is true;
+    }
+
+    /// <summary>Igen: true, nem: false, „mindig engedd”: null.</summary>
+    private async Task<bool?> Ask(string title, string text, string hint, bool canAlways)
+    {
+        await _askTurn.WaitAsync();
+        try
+        {
+            _ask = new TaskCompletionSource<bool?>();
+            AskTitle.Text = title;
+            AskText.Text = text;
+            AskHint.Text = hint;
+            AskAlways.Visibility = canAlways ? Visibility.Visible : Visibility.Collapsed;
+            AskLayer.Visibility = Visibility.Visible;
+            AskStar.Live = true;
+            Motion.Play(AskLayer, Entrance.Fade);
+            Motion.Play(AskBox, Entrance.Grow);
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+            AskNo.Focus(); // egy véletlen Enter ne engedjen be semmit
+            var done = await Task.WhenAny(_ask.Task, Task.Delay(TimeSpan.FromSeconds(60)));
+            return done == _ask.Task ? _ask.Task.Result : false;
+        }
+        finally
+        {
+            AskLayer.Visibility = Visibility.Collapsed;
+            AskStar.Live = false;
+            _ask = null;
+            _askTurn.Release();
+        }
+    }
+
+    private void AskYes_Click(object sender, RoutedEventArgs e) => _ask?.TrySetResult(true);
+    private void AskNo_Click(object sender, RoutedEventArgs e) => _ask?.TrySetResult(false);
+    private void AskAlways_Click(object sender, RoutedEventArgs e) => _ask?.TrySetResult(null);
+
+    // ==================== felúszó lap ====================
+
+    public void ShowSheet(UserControl view, bool canClose = true)
+    {
+        (SheetContent.Content as SetupView)?.Cancel();
+        bool wasOpen = SheetLayer.IsVisible;
+        SheetContent.Content = view;
+        // A modellkönyvtár maga görget, a többi lapot mi görgetjük.
+        SheetScroll.VerticalScrollBarVisibility = view is ModelsView ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        SheetScroll.ScrollToTop();
+        _sheetLocked = !canClose;
+        SheetClose.Visibility = canClose ? Visibility.Visible : Visibility.Collapsed;
+        SheetLayer.BeginAnimation(OpacityProperty, null);
+        SheetLayer.Visibility = Visibility.Visible;
+        if (!wasOpen) Motion.Play(Scrim, Entrance.Fade);
+        Motion.Play(Sheet, Entrance.Up);
+    }
+
+    public void CloseSheet()
+    {
+        if (!SheetLayer.IsVisible) return;
+        (SheetContent.Content as SetupView)?.Cancel();
+        void Hide() { SheetLayer.Visibility = Visibility.Collapsed; SheetLayer.BeginAnimation(OpacityProperty, null); SheetContent.Content = null; InputBox.Focus(); }
+        if (!Motion.Enabled) { Hide(); return; }
+        var closing = SheetContent.Content;
+        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(170));
+        fade.Completed += (_, _) => { if (SheetContent.Content == closing) Hide(); }; // közben nyílhatott egy másik lap
+        SheetLayer.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void SheetClose_Click(object sender, RoutedEventArgs e) => CloseSheet();
+    private void Scrim_MouseDown(object sender, MouseButtonEventArgs e) { if (!_sheetLocked) CloseSheet(); }
+
+    // ==================== fejléc, téma, gyorsbillentyűk ====================
+
+    private void Menu_Click(object sender, RoutedEventArgs e)
+    {
+        double to = Sidebar.Width > 100 ? 0 : 280;
+        if (!Motion.Enabled) { Sidebar.BeginAnimation(WidthProperty, null); Sidebar.Width = to; return; }
+        var slide = new DoubleAnimation(to, TimeSpan.FromMilliseconds(320)) { EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut } };
+        Sidebar.BeginAnimation(WidthProperty, slide);
+    }
+
+    /// <summary>A régi képről átúszik az új színekre.</summary>
+    public void ChangeTheme(string name)
+    {
+        if (Motion.Enabled && Root.ActualWidth > 0)
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var shot = new RenderTargetBitmap((int)(Root.ActualWidth * dpi.DpiScaleX), (int)(Root.ActualHeight * dpi.DpiScaleY), 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
+            shot.Render(Root);
+            FadeImage.Source = shot;
+            FadeImage.Visibility = Visibility.Visible;
+            var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(520));
+            fade.Completed += (_, _) => { if (FadeImage.Source == shot) { FadeImage.Visibility = Visibility.Collapsed; FadeImage.Source = null; } };
+            FadeImage.BeginAnimation(OpacityProperty, fade);
+        }
+        ThemeManager.Apply(name);
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (BootLayer.Children.Count > 0) return;
+        if (e.Key == Key.Escape)
+        {
+            if (AskLayer.IsVisible) _ask?.TrySetResult(false);
+            else if (SheetLayer.IsVisible) { if (!_sheetLocked) CloseSheet(); }
+            else if (Current is { IsBusy: true } busy && InputBox.IsKeyboardFocused) Engine.Stop(busy);
+            else return;
+            e.Handled = true;
+            return;
+        }
+        if (Keyboard.Modifiers != ModifierKeys.Control || AskLayer.IsVisible || _sheetLocked && SheetLayer.IsVisible) return;
+        switch (e.Key)
+        {
+            case Key.N: CloseSheet(); NewChat_Click(sender, e); break;
+            case Key.K: CloseSheet(); if (Sidebar.Width < 100) Menu_Click(sender, e); SearchBox.Focus(); SearchBox.SelectAll(); break;
+            case Key.M: OpenLibrary(); break;
+            case Key.D: Connect_Click(sender, e); break;
+            case Key.P: System_Click(sender, e); break;
+            case Key.B: Menu_Click(sender, e); break;
+            case Key.S: Export_Click(sender, e); break;
+            case Key.OemComma: Settings_Click(sender, e); break;
+            default: return;
+        }
+        e.Handled = true;
+    }
+
+    public void ShowToast(string text)
+    {
+        ToastText.Text = text;
+        double stay = Math.Clamp(1400 + text.Length * 45, 2200, 6000);
+        var fade = new DoubleAnimationUsingKeyFrames();
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(1, TimeSpan.FromMilliseconds(180)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(1, TimeSpan.FromMilliseconds(stay)));
+        fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, TimeSpan.FromMilliseconds(stay + 250)));
+        Toast.BeginAnimation(OpacityProperty, fade);
+        if (Motion.Enabled)
+            ToastMove.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(20, 0, TimeSpan.FromMilliseconds(420)) { EasingFunction = new BackEase { Amplitude = .5, EasingMode = EasingMode.EaseOut } });
+    }
+}

@@ -1,0 +1,180 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Nova.Services.Tools;
+
+/// <summary>
+/// Egy plugin: egy mappa a plugins mappában, benne egy plugin.json. Egy plugin több toolt is hozhat.
+/// Egy tool kétféle lehet:
+///   "http":    egy webcímet hív meg (pl. időjárás, saját szerver, Home Assistant),
+///   "command": egy programot vagy szkriptet futtat (pl. python, powershell), a plugin mappájában.
+/// A szöveg {nev} helyére a modell által adott érték kerül.
+/// </summary>
+public class Plugin
+{
+    public string Name { get; init; } = "";
+    public string Description { get; init; } = "";
+    public string Version { get; init; } = "";
+    public string Folder { get; init; } = "";
+    public List<PluginTool> Tools { get; } = [];
+    /// <summary>Ha a plugin.json hibás, itt a hiba szövege.</summary>
+    public string? Problem { get; init; }
+}
+
+public partial class PluginTool : Tool
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
+    private readonly string _name, _title, _description;
+    private readonly JsonObject _parameters;
+    private readonly bool _confirm;
+    private readonly Plugin _plugin;
+    private readonly JsonObject? _http, _command;
+
+    public override string Name => _name;
+    public override string Title => _title;
+    public override string Description => _description;
+    public override JsonObject Parameters => _parameters;
+    public override bool Confirm => _confirm;
+    public override string Source => _plugin.Name;
+    public override bool OnByDefault => false;
+    public string Kind => _command is not null ? "command" : "http";
+
+    private PluginTool(Plugin plugin, JsonObject o)
+    {
+        _plugin = plugin;
+        _name = (string?)o["name"] ?? "";
+        if (!ValidName().IsMatch(_name)) throw new ToolException($"Tool name \"{_name}\" may only use a-z, 0-9 and _ (at most 60 characters).");
+        _title = (string?)o["title"] ?? _name.Replace('_', ' ');
+        _description = (string?)o["description"] ?? "";
+        if (_description.Trim().Length == 0) throw new ToolException($"Tool \"{_name}\" needs a description, so the model knows when to use it.");
+        _parameters = o["parameters"] as JsonObject ?? new JsonObject { ["type"] = "object", ["properties"] = new JsonObject() };
+        _http = o["http"] as JsonObject;
+        _command = o["command"] as JsonObject;
+        if (_http is null == (_command is null)) throw new ToolException($"Tool \"{_name}\" needs exactly one of \"http\" or \"command\".");
+        // Program futtatása előtt alapból mindig kérdez. Webes hívásnál csak akkor, ha a plugin kéri, vagy nem GET.
+        var method = ((string?)_http?["method"] ?? "GET").ToUpperInvariant();
+        _confirm = (bool?)o["confirm"] ?? (_command is not null || method != "GET");
+        if (_command is not null && (bool?)o["confirm"] == false) _confirm = true; // programot csak engedéllyel
+    }
+
+    [GeneratedRegex("^[a-z][a-z0-9_]{0,59}$")]
+    private static partial Regex ValidName();
+
+    [GeneratedRegex(@"\{([a-zA-Z0-9_]+)\}")]
+    private static partial Regex Slot();
+
+    // ==================== betöltés ====================
+
+    public static Plugin Load(string folder)
+    {
+        var file = Path.Combine(folder, "plugin.json");
+        try
+        {
+            var o = JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject
+                    ?? throw new ToolException("plugin.json must be a JSON object.");
+            var plugin = new Plugin
+            {
+                Name = (string?)o["name"] ?? Path.GetFileName(folder),
+                Description = (string?)o["description"] ?? "",
+                Version = (string?)o["version"] ?? "",
+                Folder = folder
+            };
+            foreach (var t in o["tools"] as JsonArray ?? throw new ToolException("plugin.json needs a \"tools\" list."))
+                plugin.Tools.Add(new PluginTool(plugin, t as JsonObject ?? throw new ToolException("Every tool must be a JSON object.")));
+            if (plugin.Tools.Count == 0) throw new ToolException("The \"tools\" list is empty.");
+            return plugin;
+        }
+        catch (Exception e) when (e is JsonException or ToolException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return new Plugin { Name = Path.GetFileName(folder), Folder = folder, Problem = e.Message };
+        }
+    }
+
+    // ==================== futtatás ====================
+
+    public override async Task<string> RunAsync(JsonObject args, CancellationToken ct)
+    {
+        foreach (var r in (_parameters["required"] as JsonArray ?? []).Select(n => (string?)n))
+            if (r is not null && Str(args, r).Length == 0) throw new ToolException($"\"{r}\" is missing.");
+        return _http is not null ? await RunHttp(args, ct) : await RunCommand(args, ct);
+    }
+
+    private enum As { Url, Json, Text }
+
+    /// <summary>A {nev} helyekre beírja az értékeket: címben kódolva, JSON-ban idézőjelezve, máshol szó szerint, sortörés nélkül.</summary>
+    private string Fill(string template, JsonObject args, As mode) => Slot().Replace(template, m =>
+    {
+        var key = m.Groups[1].Value;
+        // {env_HA_TOKEN}: környezeti változó, hogy a titok ne a plugin.json-ban legyen
+        var v = key.StartsWith("env_", StringComparison.Ordinal) ? Environment.GetEnvironmentVariable(key[4..]) ?? "" : Str(args, key);
+        return mode switch
+        {
+            As.Url => Uri.EscapeDataString(v),
+            As.Json => JsonSerializer.Serialize(v)[1..^1],
+            _ => v.ReplaceLineEndings(" ")
+        };
+    });
+
+    private async Task<string> RunHttp(JsonObject args, CancellationToken ct)
+    {
+        var method = new HttpMethod(((string?)_http!["method"] ?? "GET").ToUpperInvariant());
+        var url = Fill((string?)_http["url"] ?? "", args, As.Url);
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+            throw new ToolException($"The plugin's address is not valid: {url}");
+        using var req = new HttpRequestMessage(method, uri);
+        foreach (var h in _http["headers"] as JsonObject ?? [])
+            req.Headers.TryAddWithoutValidation(h.Key, Fill((string?)h.Value ?? "", args, As.Text));
+        if (method != HttpMethod.Get)
+        {
+            var body = _http["body"] is JsonValue tv && tv.TryGetValue(out string? template) ? Fill(template, args, As.Json) : args.ToJsonString();
+            req.Content = new StringContent(body, Encoding.UTF8, (string?)_http["contentType"] ?? "application/json");
+        }
+        using var resp = await Http.SendAsync(req, ct);
+        var text = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode) throw new ToolException($"The server answered {(int)resp.StatusCode}: {Trim(text, 400)}");
+        return Trim(text, 12000);
+    }
+
+    private async Task<string> RunCommand(JsonObject args, CancellationToken ct)
+    {
+        var run = (string?)_command!["run"] ?? throw new ToolException("\"command\" needs \"run\": the program to start.");
+        var info = new ProcessStartInfo(run)
+        {
+            WorkingDirectory = _plugin.Folder,
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+        };
+        // Minden argumentum külön megy át, parancsértelmező nélkül: a modell nem tud „belecsempészni” egy második parancsot.
+        foreach (var a in _command["args"] as JsonArray ?? []) info.ArgumentList.Add(Fill((string?)a ?? "", args, As.Text));
+        info.Environment["NOVA_ARGS"] = args.ToJsonString();
+        var seconds = Math.Clamp((int?)_command["timeout"] ?? 30, 1, 600);
+
+        using var p = new Process { StartInfo = info };
+        try { p.Start(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        { throw new ToolException($"Could not start \"{run}\": {e.Message}. Is it installed and on the PATH?"); }
+        await p.StandardInput.WriteAsync(args.ToJsonString());
+        p.StandardInput.Close();
+        var outTask = p.StandardOutput.ReadToEndAsync(ct);
+        var errTask = p.StandardError.ReadToEndAsync(ct);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(seconds));
+        try { await p.WaitForExitAsync(limit.Token); }
+        catch (OperationCanceledException)
+        {
+            try { p.Kill(true); } catch (InvalidOperationException) { }
+            if (ct.IsCancellationRequested) throw;
+            throw new ToolException($"It ran longer than {seconds} seconds, so I stopped it.");
+        }
+        var output = (await outTask).Trim();
+        var error = (await errTask).Trim();
+        if (p.ExitCode != 0) return Trim($"It stopped with exit code {p.ExitCode}.\n{error}\n{output}".Trim(), 8000);
+        return Trim(output.Length > 0 ? output : error.Length > 0 ? error : "(no output)", 12000);
+    }
+}

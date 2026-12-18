@@ -1,0 +1,18 @@
+# identifier|download size in GB|capabilities      source: lmstudio.ai/models, 2026-12-17
+google/gemma-4-e2b|4.2|vr
+google/gemma-4-e4b|5.9|vr
+google/gemma-4-12b|7.4|vr
+google/gemma-4-26b-a4b|15.6|vr
+google/gemma-4-31b|19|vr
+google/gemma-4-12b-qat|7.4|vr
+google/gemma-4-26b-a4b-qat|15.6|vr
+qwen/qwen3.5-2b|2|vtr
+qwen/qwen3.5-4b|3.75|vtr
+qwen/qwen3.5-9b|7|vtr
+qwen/qwen3.5-27b|17|vtr
+qwen/qwen3.5-35b-a3b|21|vtr
+qwen/qwen3.6-27b||vtr
+openai/gpt-oss-20b||tr
+ibm/granite-4-micro|2.28|t
+google/functiongemma-270m|0.54|t
+google/gemma-3-1b||

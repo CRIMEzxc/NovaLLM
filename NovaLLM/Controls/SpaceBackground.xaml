@@ -1,0 +1,31 @@
+<!-- A program háttere: csillagok és lassan sodródó ködfelhők. A színeket a téma adja. -->
+<UserControl x:Class="Nova.Controls.SpaceBackground"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="clr-namespace:Nova.Controls"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="780" IsHitTestVisible="False" Focusable="False">
+    <UserControl.Resources>
+        <!-- Lassú sodródás. A Duration egy irány ideje. -->
+        <Storyboard x:Key="Drift" Timeline.DesiredFrameRate="20">
+            <DoubleAnimation Storyboard.TargetName="Move1" Storyboard.TargetProperty="X" From="-40" To="120" Duration="0:0:26" AutoReverse="True" RepeatBehavior="Forever" />
+            <DoubleAnimation Storyboard.TargetName="Move1" Storyboard.TargetProperty="Y" From="20" To="-70" Duration="0:0:19" AutoReverse="True" RepeatBehavior="Forever" />
+            <DoubleAnimation Storyboard.TargetName="Move2" Storyboard.TargetProperty="X" From="60" To="-140" Duration="0:0:31" AutoReverse="True" RepeatBehavior="Forever" />
+            <DoubleAnimation Storyboard.TargetName="Move2" Storyboard.TargetProperty="Y" From="-30" To="50" Duration="0:0:23" AutoReverse="True" RepeatBehavior="Forever" />
+            <DoubleAnimation Storyboard.TargetName="Twinkle" Storyboard.TargetProperty="Opacity" From="1" To="0.25" Duration="0:0:4" AutoReverse="True" RepeatBehavior="Forever" />
+        </Storyboard>
+    </UserControl.Resources>
+    <Grid ClipToBounds="True" Background="{DynamicResource BackBrush}">
+        <!-- Köd jobb fent -->
+        <Ellipse Width="1100" Height="820" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-460,-360,0" Opacity="0.30" Fill="{DynamicResource Cloud3Brush}">
+            <Ellipse.RenderTransform><TranslateTransform x:Name="Move1" /></Ellipse.RenderTransform>
+        </Ellipse>
+        <!-- Köd lent -->
+        <Ellipse Width="1000" Height="640" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="160,0,0,-430" Opacity="0.20" Fill="{DynamicResource Cloud2Brush}">
+            <Ellipse.RenderTransform><TranslateTransform x:Name="Move2" /></Ellipse.RenderTransform>
+        </Ellipse>
+        <c:StarField Seed="7" Count="170" Fill="{DynamicResource TextBrush}" Opacity="0.8" />
+        <c:StarField x:Name="Twinkle" Seed="19" Count="60" Fill="{DynamicResource HotBrush}" />
+    </Grid>
+</UserControl>
