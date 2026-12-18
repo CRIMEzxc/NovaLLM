@@ -1405,7 +1405,7 @@ if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,
    else if(m=l.match(/SHA-256\s+(\S+?):\s*`?([0-9a-f]{64})/i))sums[m[1]]=m[2];
    else if(!t&&l.trim()&&!/^\s*[#>-]/.test(l))t=l.trim()}
   for(const a of r.assets||[])if(/^sha256:[0-9a-f]{64}$/.test(a.digest||'')&&!sums[a.name])sums[a.name]=a.digest.slice(7);
-  got.push({assets:(r.assets||[]).map(a=>a.name),v,d:new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),t:t||r.name||v,n:n.length?n:[['New','See the release notes on GitHub']],sums})}
+  got.push({sizes:Object.fromEntries((r.assets||[]).map(a=>[a.name,Math.round(a.size/1e6)])),assets:(r.assets||[]).map(a=>a.name),v,d:new Date(r.published_at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),t:t||r.name||v,n:n.length?n:[['New','See the release notes on GitHub']],sums})}
  if(!got.length)return;
  const num=v=>/^\d/.test(v)?v.split('.').map(x=>parseInt(x)||0):null,cmp=(a,b)=>{const x=num(a.v),y=num(b.v);if(!x)return 1;if(!y)return -1;for(let i=0;i<3;i++)if(x[i]!==y[i])return y[i]-x[i];return 0};
  const have=new Set(got.map(x=>x.v)),soon=RELEASES.filter(x=>x.soon&&!have.has(x.v)&&cmp(x,got[0])<0),old=RELEASES.filter(x=>!x.soon&&!have.has(x.v));
@@ -1413,6 +1413,7 @@ if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,
  /* van kiadás a GitHubon: innen a legújabb telepítő töltődik, közvetlenül */
  const names={win:'NovaLLM-Setup.msi',mac:got[0].assets.includes('NovaLLM-Mac.dmg')?'NovaLLM-Mac.dmg':'NovaLLM-Mac.zip'};
  document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${names[a.dataset.file]}`);
+ const mb=got[0].sizes||{};if(mb[names.win])$('[data-file="win"]').textContent=`Direct download (.msi), ${mb[names.win]} MB`;if(mb[names.mac])$('[data-file="mac"]').textContent=`Download the app (${names.mac.split('.').pop()}), ${mb[names.mac]} MB`;
  const L=RELEASES.find(x=>!x.soon);rels();document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=L.v);
  if(L.sums)document.querySelectorAll('[data-sum]').forEach(d=>{const s=L.sums[names[d.dataset.sum]];if(!s){d.innerHTML='';return}d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});
 }).catch(()=>{});
