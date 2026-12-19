@@ -1,7 +1,6 @@
 # Website update: after every release (and when the website files change)
 #  1. the release list (site/releases.js, site/neocities/releases.json) is refreshed from GitHub Releases,
-#  2. the site goes to GitHub Pages (if it is turned on in the repository settings),
-#  3. if the NEOCITIES_API_KEY secret is set, the Neocities site is updated too.
+#  2. if the NEOCITIES_API_KEY secret is set, the Neocities site is updated too.
 name: Website
 
 on:
@@ -15,8 +14,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: website
@@ -44,24 +41,6 @@ jobs:
           git push
       - name: Refresh the copy on jsDelivr (the Neocities page reads it from there)
         run: curl -fsS "https://purge.jsdelivr.net/gh/$GITHUB_REPOSITORY@main/site/releases.js" || true
-
-  pages:
-    name: Connect page on GitHub Pages
-    needs: data
-    runs-on: ubuntu-latest
-    # If GitHub Pages is not turned on yet (Settings → Pages → Source: GitHub Actions), this step is skipped.
-    continue-on-error: true
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site/pages }
-      - id: deploy
-        uses: actions/deploy-pages@v4
 
   neocities:
     name: Upload to Neocities

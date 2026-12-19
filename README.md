@@ -66,7 +66,7 @@ The source is in `website-src` (the page built into the apps) and `site/` (the p
 
 | Path | What it is |
 |---|---|
-| `site/pages/` | the website for **GitHub Pages**. Turn it on once: **Settings → Pages → Source: GitHub Actions**. Then it is at `https://crimezxc.github.io/NovaLLM/`, and the **Website** workflow updates it after every change |
+| `site/web/` | the website for any static host, e.g. **Netlify**: drag the folder (or its zip) onto app.netlify.com/drop, or onto your site's Deploys page to update it |
 | `site/neocities/` | the same site for Neocities (upload these files, or add a `NEOCITIES_API_KEY` repository secret and the Website workflow uploads them) |
 | `site/novallm-google-sites.html` | the same site as embed code for Google Sites |
 | `site/releases.js` | the release list, refreshed by GitHub after every release |
@@ -84,7 +84,7 @@ After changing `website-src`, run `python website-src/build.py`. It updates the 
 The code works once and lasts 10 minutes. The website can be opened in two ways:
 
 - **On the same Wi-Fi:** at the address shown on the Connect page (for example `http://192.168.1.20:8765`). No internet needed. If the Windows firewall asks, allow "Private networks".
-- **From anywhere:** on the public website.
+- **From anywhere:** on the public website (`site/web`).
 
 ### How safe is it?
 
