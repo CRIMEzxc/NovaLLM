@@ -536,6 +536,64 @@ a,button,label,.chips button,#chap button,.tab{-webkit-user-select:none;user-sel
 @media(max-width:1010px){.has-android #p-download .dl{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.has-android #p-download .dl{grid-template-columns:1fr}}
 #os-android svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+
+/* Android-útmutató (telefon) */
+.os-bg.and{background:radial-gradient(120% 90% at 30% 20%,#2b1d48,#120d1e 60%)}
+.os-bg.and .bloom{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgb(255 120 90/.22),transparent 65%)}
+.phone{position:absolute;left:362px;top:14px;width:236px;height:512px;border-radius:36px;background:#0b0b0f;padding:9px;box-shadow:0 30px 80px rgb(0 0 0/.6),inset 0 0 0 2px #2d2d35}
+.pscr{position:relative;width:100%;height:100%;border-radius:28px;overflow:hidden;background:#f6f3fb;font:11px/1.35 Roboto,system-ui,sans-serif;color:#1c1b1f}
+.psb{position:absolute;left:0;right:0;top:0;height:22px;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:10px;font-weight:600;z-index:5}
+.psb .pr{letter-spacing:2px;font-size:8px}
+.pv{position:absolute;inset:22px 0 0}
+.purl{margin:4px 10px;padding:6px 10px;border-radius:16px;background:#e8e3ef;font-size:9.5px;color:#555;white-space:nowrap;overflow:hidden}
+.pweb{padding:10px 14px;background:#120d1e;color:#f3eefc;position:absolute;inset:34px 0 0}
+.pweb .pstar{display:block;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,#fff8ea 0 14%,#ffae57 34%,#ff5277 58%,transparent 60%);margin:4px 0 6px}
+.pweb h6{margin:0 0 4px;font:700 15px system-ui}.pweb p{margin:0 0 10px;color:#b9b0cc;font-size:10px}
+.pcard{border:1px solid #3a2f55;border-radius:12px;padding:8px 10px;margin-bottom:7px;display:flex;flex-direction:column;gap:3px}.pcard span{color:#b9b0cc;font-size:9.5px}
+.pcard.on{border-color:#ffae57;background:rgb(255 174 87/.08)}
+.pbtn{display:block;text-align:center;padding:7px;border-radius:10px;background:linear-gradient(90deg,#ffae57,#ff5277);color:#1a1020!important;font-weight:700;transition:filter .15s}
+.pbtn.hit,.pk.hit{filter:brightness(1.25)}
+.psheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;padding:16px 16px 14px;box-shadow:0 -10px 30px rgb(0 0 0/.3);z-index:6}
+.psheet b,.pdlg b{display:block;font-size:12.5px;margin-bottom:6px}.psheet p,.pdlg p{margin:0 0 12px;color:#49454f}
+.pbts{display:flex;justify-content:flex-end;gap:14px;font-weight:600;color:#6750a4}.pbts span{padding:6px 8px;border-radius:14px}
+.pbts .pk{background:#6750a4;color:#fff;padding:6px 12px}
+.psnack{position:absolute;left:8px;right:8px;bottom:10px;background:#322f35;color:#f4eff4;border-radius:10px;padding:9px 10px;display:flex;align-items:center;gap:10px;z-index:6}
+.psnack>div{flex:1;min-width:0}.psnack small{display:block;color:#cac4d0;font-size:9px}.psnack .pk{color:#d0bcff;font-weight:700;padding:4px 6px}
+.pbar{height:4px;border-radius:2px;background:#e8def8;margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:#6750a4}
+.psnack .pbar{background:#49454f}.psnack .pbar i{background:#d0bcff}
+.pdlg{position:absolute;left:14px;right:14px;top:150px;background:#ece6f0;border-radius:22px;padding:18px 16px 14px;box-shadow:0 16px 40px rgb(0 0 0/.35);z-index:8}
+.pdlg .pico{display:block;width:40px;height:40px;border-radius:12px;margin-bottom:8px;background:radial-gradient(circle,#fff8ea 0 14%,#ffae57 34%,#ff5277 58%,#1d1530 60%)}
+.pset{background:#f6f3fb;padding-top:4px}
+.phead{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;font-weight:600}.phead span{font-size:16px;padding:0 4px;border-radius:50%}
+.papp{display:flex;align-items:center;gap:10px;padding:10px 14px}.pchrome{width:26px;height:26px;border-radius:50%;background:conic-gradient(#ea4335 0 120deg,#fbbc04 0 240deg,#34a853 0);box-shadow:inset 0 0 0 7px transparent}
+.prow{display:flex;align-items:center;justify-content:space-between;margin:4px 10px;padding:12px;background:#fff;border-radius:14px}
+.tog{width:34px;height:20px;border-radius:10px;background:#79747e;position:relative;transition:background .2s}.tog i{position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.tog.on{background:#6750a4}.tog.on i{left:17px}
+.pnote{margin:8px 16px;color:#625b71;font-size:9.5px}
+.papp2{background:#120d1e;color:#f3eefc;display:flex;flex-direction:column;align-items:center;padding-top:40px}
+.asun{width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#fff8ea 0 14%,#ffae57 34%,#ff5277 58%,transparent 62%);margin-bottom:14px}
+.papp2 h6{margin:0 0 16px;font:700 15px/1.25 system-ui;text-align:center}
+.acode{display:flex;gap:3px;align-items:center}.acode i{width:20px;height:28px;border-radius:6px;border:1px solid #3a2f55;background:#1d1530;font:700 13px/26px ui-monospace,monospace;text-align:center;font-style:normal;color:#fff}
+.acode i.cur{border-color:#ffae57;box-shadow:0 0 0 2px rgb(255 174 87/.3)}.acode em{width:6px}
+.aok{position:absolute;top:128px;left:20px;right:20px;text-align:center;padding:8px;border-radius:12px;background:rgb(80 220 140/.15);color:#7ef0ad;font-weight:600}
+.achat{position:absolute;left:12px;right:12px;top:180px;display:flex;flex-direction:column;gap:8px}
+.achat .me{align-self:flex-end;background:linear-gradient(90deg,#ffae57,#ff5277);color:#1a1020;padding:7px 10px;border-radius:14px 14px 4px 14px;font-weight:600}
+.achat .bot{align-self:flex-start;background:#251b3a;padding:8px 10px;border-radius:14px 14px 14px 4px;width:80%;min-height:16px}
+.pcside{position:absolute;left:640px;top:200px;width:220px;background:#1e1e1e;color:#f5f5f7;border-radius:14px;padding:14px 16px;box-shadow:0 20px 50px rgb(0 0 0/.5);font:12px system-ui}
+.pcside .pct{color:#aaa;font-size:11px;margin-bottom:8px}.pcside p{margin:0 0 4px;color:#ccc}.pcside b{font:700 22px ui-monospace,monospace;letter-spacing:2px;color:#ffae57}
+/* érintés: kör az egérmutató helyett */
+.touch .cur svg{display:none}.touch .cur{width:26px;height:26px;margin:-11px 0 0 -10px;border-radius:50%;background:rgb(255 255 255/.55);border:2px solid #fff}
+/* Mac: a ? gomb és a súgó */
+.alert{position:absolute}.alert .q{position:absolute;right:10px;top:10px;width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid #c4c4c4;font:700 12px/18px -apple-system,system-ui;color:#444;transition:box-shadow .2s,background .2s}
+.alert .q.hot{box-shadow:0 0 0 4px rgb(47 124 246/.45)}.alert .q.hit{background:#2f7cf6;color:#fff}
+.mhelp .hb{position:absolute;inset:30px 0 0;background:#fff;padding:20px 24px;font-size:12.5px}
+.mhelp h6{margin:0 0 12px;font:700 16px -apple-system,system-ui,sans-serif}.mhelp .gl{height:9px;border-radius:5px;background:#ececec;margin:8px 0}
+.mhelp a{display:inline-block;margin-top:4px;color:#2f7cf6;font-weight:600;border-radius:6px;padding:2px 4px;transition:background .2s}.mhelp a.hot{background:rgb(47 124 246/.15)}
+.sset .box.glow{box-shadow:0 0 0 3px rgb(47 124 246/.4)}
+.alert.pw .pf{background:#fff;border-radius:7px;margin:0 0 12px;text-align:left;font-size:12px}.alert.pw .pf span{display:block;padding:6px 9px}.alert.pw .pf .un{border-bottom:1px solid #e4e4e4;color:#666}.alert.pw .dots{min-height:15px;letter-spacing:2px}
+
+/* telefonos videónál a felirat felülre kerül, hogy ne takarja az alsó ablakokat */
+#tutS.touch+.capt,#tutS.touch~.capt{top:12px;bottom:auto}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
@@ -865,7 +923,7 @@ const KB=[
 ['Is it free?','free cost price pay money subscription account sign','Yes. There is no subscription and no account. The models and the engines are separate downloads with their own licences.'],
 ['How do I install it on Windows?','install windows setup msi installer download exe','Download the installer from the [Download page](#download) and double-click it. It installs for your user only, puts a shortcut on the desktop and starts. You need 64-bit Windows 10 or 11. Nothing else has to be installed first, except an engine for the models.'],
 ['Windows says it protected my PC. What now?','smartscreen protected warning unknown publisher virus blocked danger unsafe signed signature','The installer is not signed yet, because certificates cost money, so Windows SmartScreen may warn you. Press **More info**, then **Run anyway**. If you want to be sure the file is the original, compare its SHA-256 with the one on the [Download page](#download).'],
-['How do I install it on a Mac?','mac macos apple install app gatekeeper open anyway zip unpack','You need macOS 14 or newer.\n\n1. Download the zip. Safari unpacks it by itself.\n2. Drag NovaLLM into Applications and open it.\n3. The first time, macOS stops it because it is not signed. Go to **System Settings, Privacy & Security** and press **Open Anyway**.\n\nIt runs in the background and opens in your browser. The Mac version is new and has had little testing, so tell us what you find.'],
+['How do I install it on a Mac?','mac macos apple install app gatekeeper open anyway zip unpack','1. Download the .dmg and open it.\n2. Drag NovaLLM into Applications (if it asks, choose **Replace**), then open it from Applications.\n3. The first time, macOS stops it because it is not signed yet. Click the **?** on that message, then the link to **Privacy & Security**, and press **Open Anyway**. Confirm with your password.\n\nIf it can’t start, NovaLLM now tells you why in a window.\n\nIt runs in the background and opens in your browser. The Mac version is new and has had little testing, so tell us what you find.'],
 ['Which engine should I choose?','engine ollama lmstudio studio provider custom server openai api choose difference backend','**Ollama** runs quietly in the background and is the easier start. **LM Studio** is a full app, good if you already keep models there. **Custom server** is for anything that speaks the OpenAI format, such as llama.cpp, Jan or KoboldCpp. You can change it any time in Settings.'],
 ['Which model should I start with?','model start recommend best which first beginner ram memory gb fit size small big','It depends on your memory. With 8 GB, look at models around 4 billion parameters (the sizes marked 4b). With 16 GB, 8b to 12b sizes usually fit. The [Models page](#models) works it out for you. Smaller is faster, bigger is smarter.'],
 ['How do I connect my phone?','phone connect code pair device mobile remote other computer tablet android iphone browser','1. In NovaLLM press **Connect** and turn on **Allow connections**. You get an eight-character code.\n2. Open the [Connect page](#connect) on the phone and type it in.\n3. Press **Allow** on the computer.\n\nThe code works once and lasts ten minutes.'],
@@ -902,7 +960,7 @@ document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=V);document.que
 document.querySelectorAll('[data-file]').forEach(a=>{a.href=dlURL(a.dataset.file);a.removeAttribute('target')});
 async function copy(t,say='Copied'){try{await navigator.clipboard.writeText(t)}catch(e){const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0';document.body.append(x);x.select();document.execCommand('copy');x.remove()}toast(say)}
 document.querySelectorAll('[data-sum]').forEach(d=>{const s=FILES[d.dataset.sum].sha;d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});
-const FIRST={win:['Open the downloaded file','Double-click NovaLLM-Setup.msi.','Windows may warn you','The installer is not signed yet. Press More info, then Run anyway.','Choose your engine','NovaLLM starts by itself and asks: Ollama, LM Studio or your own server.'],mac:['Move it to Applications','Safari unpacks the zip by itself. Drag NovaLLM into Applications and open it.','Let it through once','macOS stops unsigned apps. Go to System Settings, Privacy & Security, and press Open Anyway.','Choose your engine','Your browser opens with NovaLLM. Pick Ollama, LM Studio or your own server.']};
+const FIRST={win:['Open the downloaded file','Double-click NovaLLM-Setup.msi.','Windows may warn you','The installer is not signed yet. Press More info, then Run anyway.','Choose your engine','NovaLLM starts by itself and asks: Ollama, LM Studio or your own server.'],mac:['Move it to Applications','Open the .dmg and drag NovaLLM into Applications. If it asks, choose Replace. Open it from Applications.','Let it through once','macOS stops it the first time. Click the ? on the message, then Privacy & Security, and press Open Anyway.','Choose your engine','Your browser opens with NovaLLM. Pick Ollama, LM Studio or your own server.']};
 function first(o){document.querySelectorAll('#osPick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.o===o));$('#first').innerHTML=[0,2,4].map(i=>`<li><div><h3>${esc(FIRST[o][i])}</h3><span style="color:var(--dim)">${esc(FIRST[o][i+1])}</span></div></li>`).join('')}
 $('#osPick').onclick=e=>{const b=e.target.closest('button');if(b)first(b.dataset.o)};first(OS||'win');
 
@@ -1328,66 +1386,123 @@ const STORE={dur:20,
   k.get.className='get'+(t>=4.6&&t<4.9?' hit':'');k.open.className='get'+(t>=12&&t<12.3?' hit':'');
   k.tnova.style.opacity=seg(t,11.2,11.6);vis(k.app,t>=13?eo(seg(t,13,13.6)):0,10,.08)}
 };
-const MAC={dur:32,
+const MAC={dur:38,
  steps:[[0,'Click “Download for Mac”','The .dmg goes straight to your Downloads. No Drive or GitHub page opens.'],
   [5.4,'Open the .dmg','Double-click NovaLLM-Mac.dmg in Downloads. A window opens with NovaLLM in it.'],
-  [9,H('Húzd az Alkalmazások közé','Drag it to Applications'),H('Fogd meg a NovaLLM.app-ot, és engedd el az Alkalmazások mappán.','Drag NovaLLM.app onto the Applications folder.')],
-  [13.6,H('Első indítás: Kész','First start: Done'),H('Az app nincs fizetős tanúsítvánnyal aláírva, ezért a macOS elsőre letiltja. Kattints a Kész gombra.','The app isn’t signed with a paid certificate, so macOS blocks it the first time. Click Done.')],
-  [18,H('Megnyitás mindenképpen','Open Anyway'),H('Rendszerbeállítások, Adatvédelem és biztonság, lent: Megnyitás mindenképpen. Ha kéri, add meg a jelszavad.','System Settings, Privacy & Security, at the bottom: Open Anyway. Enter your password if asked.')],
-  [23.6,H('Kész, indul!','Done, it starts!'),H('A NovaLLM a háttérben fut (csillag a menüsorban), a felülete a böngészőben nyílik meg.','NovaLLM runs in the background (a star in the menu bar) and opens in your browser.')]],
+  [9,'Drag it to Applications','Drag NovaLLM.app onto the Applications folder.'],
+  [13.6,'macOS blocks it: click the ?','The app isn’t signed with a paid Apple certificate yet, so macOS stops it the first time. Don’t press Done or Move to Trash: click the question mark (?) on the message.'],
+  [18.4,'Open Privacy & Security','Apple’s help opens and explains it. Click its link to the Privacy & Security settings. (Or open System Settings, Privacy & Security yourself.)'],
+  [22.4,'Allow it: Open Anyway','Scroll down to Security. Next to “NovaLLM” was blocked, click Open Anyway.'],
+  [25.6,'Confirm with your password','macOS asks once more: enter your Mac password or use Touch ID, then Open Anyway. You only do this once.'],
+  [29.8,'Done, it starts!','NovaLLM runs in the background (a star in the menu bar) and opens in your browser.']],
  html:html`<div class="os-bg mac"></div>
- <div class="mbar"><svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:#fff;stroke:none"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg><b k="mApp">Safari</b><span>${H('Fájl','File')}</span><span>${H('Szerkesztés','Edit')}</span><span>${H('Nézet','View')}</span><div class="r"><i class="tray" k="tray"></i><span>14:55</span></div></div>
+ <div class="mbar"><svg viewBox="0 0 24 24" style="width:13px;height:13px;fill:#fff;stroke:none"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg><b k="mApp">Safari</b><span>File</span><span>Edit</span><span>View</span><div class="r"><i class="tray" k="tray"></i><span>14:55</span></div></div>
  <div class="mw" k="saf" style="left:110px;top:40px;width:740px;height:400px"><div class="mt"><i></i><i></i><i></i><span class="url">sites.google.com/view/novallm</span></div>${SITE('',' class="g" k="bmac"').replace('class="site"','class="site" style="inset:30px 0 0"')}</div>
- <div class="mw" k="fin" style="left:150px;top:66px;width:620px;height:330px"><div class="mt"><i></i><i></i><i></i><span k="finT">${H('Letöltések','Downloads')}</span></div>
-  <div class="fside"><div>AirDrop</div><div k="fApps">${H('Alkalmazások','Applications')}</div><div k="fDl" class="on">${H('Letöltések','Downloads')}</div><div>${H('Dokumentumok','Documents')}</div><div>${H('Asztal','Desktop')}</div></div>
+ <div class="mw" k="fin" style="left:150px;top:66px;width:620px;height:330px"><div class="mt"><i></i><i></i><i></i><span k="finT">Downloads</span></div>
+  <div class="fside"><div>AirDrop</div><div k="fApps">Applications</div><div k="fDl" class="on">Downloads</div><div>Documents</div><div>Desktop</div></div>
   <div class="fmain" k="dlL"><div class="ficon" k="zip"><i class="zip"></i><span>NovaLLM-Mac.dmg</span></div><div class="ficon" k="appf"><i class="appi"></i><span>NovaLLM.app</span></div></div>
-  <div class="fmain" k="apL"><div class="ficon"><i style="background:radial-gradient(circle,#fff 0 30%,#2f9bff 32%)"></i><span>Safari</span></div><div class="ficon"><i style="background:linear-gradient(135deg,#ff5f6d,#ffc371)"></i><span>${H('Zene','Music')}</span></div><div class="ficon"><i style="background:linear-gradient(#8e8e93,#636366)"></i><span>${H('Rendszerbeállítások','System Settings')}</span></div><div class="ficon" k="appA"><i class="appi"></i><span>NovaLLM</span></div></div></div>
+  <div class="fmain" k="apL"><div class="ficon"><i style="background:radial-gradient(circle,#fff 0 30%,#2f9bff 32%)"></i><span>Safari</span></div><div class="ficon"><i style="background:linear-gradient(135deg,#ff5f6d,#ffc371)"></i><span>Music</span></div><div class="ficon"><i style="background:linear-gradient(#8e8e93,#636366)"></i><span>System Settings</span></div><div class="ficon" k="appA"><i class="appi"></i><span>NovaLLM</span></div></div></div>
  <div class="dragi" k="drag"><i></i></div>
- <div class="alert" k="alert" style="left:345px;top:110px"><div class="ai2"></div><b>${H('A(z) „NovaLLM” nem lett megnyitva','“NovaLLM” Not Opened')}</b><p>${H('Az Apple nem tudta ellenőrizni, hogy a(z) „NovaLLM” mentes-e a rosszindulatú kódoktól.','Apple could not verify “NovaLLM” is free of malware that may harm your Mac.')}</p><div class="ab"><span class="k" k="done">${H('Kész','Done')}</span><span>${H('Áthelyezés a Kukába','Move to Trash')}</span></div></div>
- <div class="mw sset" k="set" style="left:110px;top:40px;width:740px;height:400px"><div class="mt"><i></i><i></i><i></i>${H('Rendszerbeállítások','System Settings')}</div>
-  <div class="ssd"><div><i></i>${H('Általános','General')}</div><div><i></i>${H('Megjelenés','Appearance')}</div><div><i></i>${H('Értesítések','Notifications')}</div><div class="on"><i></i>${H('Adatvédelem és biztonság','Privacy & Security')}</div><div><i></i>${H('Asztal és Dock','Desktop & Dock')}</div></div>
-  <div class="ssm"><h6>${H('Adatvédelem és biztonság','Privacy & Security')}</h6><div class="gl" style="width:62%"></div><div class="gl" style="width:84%"></div><div class="gl" style="width:48%"></div><p style="margin:22px 0 8px;font-weight:600">${H('Biztonság','Security')}</p>
-   <div class="box"><div>${H('A(z) „NovaLLM” le lett tiltva a Mac védelme érdekében.','“NovaLLM” was blocked to protect your Mac.')}</div><span k="openAny">${H('Megnyitás mindenképpen','Open Anyway')}</span></div></div></div>
- <div class="mw dark" k="app" style="left:150px;top:52px;width:660px;height:380px"><div class="mt"><i></i><i></i><i></i><span class="url">NovaLLM</span></div><div class="app0" style="inset:30px 0 0"><div class="sun"></div><h6>${H('Válaszd ki a motort','Pick your engine')}</h6><div class="opts"><span k="oll">Ollama</span><span>LM Studio</span><span>${H('Saját szerver','Own server')}</span></div></div></div>
+ <div class="alert" k="alert" style="left:345px;top:110px"><span class="q" k="q">?</span><div class="ai2"></div><b>“NovaLLM” Not Opened</b><p>Apple could not verify “NovaLLM” is free of malware that may harm your Mac or compromise your privacy.</p><div class="ab"><span class="k">Done</span><span>Move to Trash</span></div></div>
+ <div class="mw mhelp" k="help" style="left:220px;top:62px;width:520px;height:340px"><div class="mt"><i></i><i></i><i></i>macOS User Guide</div>
+  <div class="hb"><h6>Open an app that macOS blocked</h6><div class="gl" style="width:92%"></div><div class="gl" style="width:78%"></div><div class="gl" style="width:86%"></div>
+   <p>If you trust the app, you can allow it in Privacy & Security.</p><a k="hlink">Open Privacy & Security settings</a><div class="gl" style="width:70%;margin-top:18px"></div><div class="gl" style="width:58%"></div></div></div>
+ <div class="mw sset" k="set" style="left:110px;top:40px;width:740px;height:400px"><div class="mt"><i></i><i></i><i></i>System Settings</div>
+  <div class="ssd"><div><i></i>General</div><div><i></i>Appearance</div><div><i></i>Notifications</div><div class="on"><i></i>Privacy & Security</div><div><i></i>Desktop & Dock</div></div>
+  <div class="ssm"><h6>Privacy & Security</h6><div k="sscroll"><div class="gl" style="width:62%"></div><div class="gl" style="width:84%"></div><div class="gl" style="width:48%"></div><div class="gl" style="width:72%"></div><div class="gl" style="width:55%"></div></div><p style="margin:18px 0 8px;font-weight:600">Security</p>
+   <div class="box" k="sbox"><div>“NovaLLM” was blocked to protect your Mac.</div><span k="openAny">Open Anyway</span></div></div></div>
+ <div class="alert pw" k="conf" style="left:345px;top:92px"><div class="ai2"></div><b>Open “NovaLLM”?</b><p>Enter your password to allow this.</p><div class="pf"><span class="un">Your name</span><span class="dots" k="dots"></span></div><div class="ab"><span class="k" k="open2">Open Anyway</span><span>Cancel</span></div></div>
+ <div class="mw dark" k="app" style="left:150px;top:52px;width:660px;height:380px"><div class="mt"><i></i><i></i><i></i><span class="url">NovaLLM</span></div><div class="app0" style="inset:30px 0 0"><div class="sun"></div><h6>Pick your engine</h6><div class="opts"><span k="oll">Ollama</span><span>LM Studio</span><span>Own server</span></div></div></div>
  <div class="dock"><i class="fd"></i><i class="sf"></i><i class="st" k="dset"></i><i class="bn" k="dnova"></i><i class="dl" k="ddl"></i></div>${CUR}`,
- cursor:[[0,[700,470]],[.8,[700,470]],[2.1,'bmac'],[3,'bmac'],[5.8,[500,300]],[7,'zip'],[8.4,'zip'],[10,'appf'],[10.5,'appf'],[12.4,'fApps'],[13,'fApps'],[14.4,'appA'],[15.2,'appA'],[17.1,'done'],[17.8,'done'],[18.6,[600,470]],[21.3,'openAny'],[22.6,'openAny'],[24,[600,470]],[27,'oll'],[32,'oll']],
- clicks:[2.3,7.35,7.6,10.4,12.6,14.6,14.85,17.4,22],
- cam:[[0,480,250,.3],[2,560,260,.8],[3,480,260,.4],[6.4,420,230,.6],[9.4,330,190,.7],[12.8,330,190,.7],[13.6,480,230,.5],[15.5,480,230,.5],[17,480,260,.7],[18.6,480,240,.3],[21,640,300,.8],[22.8,640,300,.8],[23.5,480,240,.3],[32,480,240,.3]],
+ cursor:[[0,[700,470]],[.8,[700,470]],[2.1,'bmac'],[3,'bmac'],[5.8,[500,300]],[7,'zip'],[8.4,'zip'],[10,'appf'],[10.5,'appf'],[12.4,'fApps'],[13,'fApps'],[14.4,'appA'],[15.4,'appA'],[16.9,'q'],[18,'q'],[19.2,[520,330]],[20.4,'hlink'],[21.5,'hlink'],[23.2,'openAny'],[25,'openAny'],[26.2,[540,380]],[27.9,'open2'],[28.9,'open2'],[30.4,[600,470]],[33.4,'oll'],[38,'oll']],
+ clicks:[2.3,7.35,7.6,10.4,12.6,14.6,14.85,17.5,21,24.6,28.4],
+ cam:[[0,480,250,.3],[2,560,260,.8],[3,480,260,.4],[6.4,420,230,.6],[9.4,330,190,.7],[12.8,330,190,.7],[13.6,480,230,.5],[15.4,480,230,.5],[16.6,560,170,.85],[18.2,560,170,.85],[18.9,480,240,.4],[19.8,400,260,.75],[21.7,400,260,.75],[22.4,480,240,.3],[23.4,640,330,.8],[25,640,330,.8],[25.8,480,250,.6],[29.2,480,250,.6],[29.9,480,240,.3],[38,480,240,.3]],
  render(t,k){
   vis(k.saf,t<5.4?Math.min(eo(seg(t,0,.6)),1-seg(t,5,5.4)):0,20);
   const b=t>2.5&&t<4.6?Math.abs(Math.sin((t-2.5)*7))*(1-seg(t,2.5,4.6)):0;k.ddl.style.transform=`translateY(${-b*16}px)`;
-  vis(k.fin,t>=5.4&&t<18.3?Math.min(eo(seg(t,5.6,6.1)),1-seg(t,18,18.3)):0,20,.05);
-  const apps=t>=12.9;vis(k.dlL,apps?0:1,0);vis(k.apL,apps?eo(seg(t,12.9,13.3)):0,8);k.finT.textContent=apps?H('Alkalmazások','Applications'):H('Letöltések','Downloads');
+  vis(k.fin,t>=5.4&&t<19?Math.min(eo(seg(t,5.6,6.1)),1-seg(t,18.6,19)):0,20,.05);
+  const apps=t>=12.9;vis(k.dlL,apps?0:1,0);vis(k.apL,apps?eo(seg(t,12.9,13.3)):0,8);k.finT.textContent=apps?'Applications':'Downloads';
   k.fApps.className=t>=12&&t<12.9?'hot':apps?'on':'';k.fDl.className=apps?'':'on';
   vis(k.zip,1,0);const ap=seg(t,7.9,8.4);k.appf.style.opacity=ap;k.appf.style.transform=`scale(${ap?back(ap):0})`;k.appf.style.visibility=t>=10.4&&t<12.9?'hidden':'visible';
   k.zip.classList.toggle('sel',t>=7.35&&t<8.4);k.appA.classList.toggle('sel',t>=14.6&&t<15.5);
   if(t>=10.4&&t<12.7){k.drag.style.opacity=1;k.drag.style.transform=`translate(${this.cx-28}px,${this.cy-28}px)`}else k.drag.style.opacity=0;
-  vis(k.alert,t>=15.2&&t<17.8?Math.min(eo(seg(t,15.2,15.5)),1-seg(t,17.5,17.8)):0,-6,.12);
-  k.dset.style.transform=`translateY(${t>18.1&&t<19.1?-Math.abs(Math.sin((t-18.1)*6.2))*14:0}px)`;
-  vis(k.set,t>=18.6&&t<23.4?Math.min(eo(seg(t,18.6,19.2)),1-seg(t,23,23.4)):0,20,.04);k.openAny.className=t>=22?'k':'';
-  k.mApp.textContent=t>=18.6&&t<23.4?H('Rendszerbeállítások','System Settings'):t>=5.4&&t<18.6?'Finder':t>=23.6?'NovaLLM':'Safari';
-  const dn=seg(t,23.6,24.1);k.dnova.style.opacity=dn;k.dnova.style.transform=`translateY(${dn<1?-Math.sin(dn*Math.PI)*16:0}px)`;k.tray.style.opacity=seg(t,24,24.4);
-  vis(k.app,t>=24.2?eo(seg(t,24.2,24.8)):0,10,.08)}
+  vis(k.alert,t>=15.2&&t<18.3?Math.min(eo(seg(t,15.2,15.5)),1-seg(t,18,18.3)):0,-6,.12);
+  k.q.className='q'+(t>=16.2&&t<17.5?' hot':'')+(t>=17.5&&t<17.8?' hit':'');
+  vis(k.help,t>=18.3&&t<22.3?Math.min(eo(seg(t,18.3,18.8)),1-seg(t,21.9,22.3)):0,16,.04);k.hlink.className=t>=20.2&&t<21.3?'hot':'';
+  k.dset.style.transform=`translateY(${t>21.3&&t<22.3?-Math.abs(Math.sin((t-21.3)*6.2))*14:0}px)`;
+  vis(k.set,t>=22.2&&t<29.6?Math.min(eo(seg(t,22.2,22.8)),1-seg(t,29.2,29.6)):0,20,.04);
+  const sc=eio(seg(t,22.9,23.6));k.sscroll.style.height=(1-sc)*90+'px';k.sscroll.style.overflow='hidden';k.sbox.classList.toggle('glow',t>=23.4&&t<25);k.openAny.className=t>=24.6&&t<25.2?'k':'';
+  vis(k.conf,t>=25.6&&t<29.2?Math.min(eo(seg(t,25.6,25.9)),1-seg(t,28.9,29.2)):0,-6,.12);
+  const dd=Math.round(seg(t,26.4,27.6)*8);if(k.dots._n!==dd){k.dots.textContent='•'.repeat(dd);k.dots._n=dd}k.open2.style.filter=t>=28.4&&t<28.7?'brightness(1.25)':'';
+  k.mApp.textContent=t>=22.2&&t<29.8?'System Settings':t>=18.3&&t<22.2?'Tips':t>=5.4&&t<18.3?'Finder':t>=29.8?'NovaLLM':'Safari';
+  const dn=seg(t,29.8,30.3);k.dnova.style.opacity=dn;k.dnova.style.transform=`translateY(${dn<1?-Math.sin(dn*Math.PI)*16:0}px)`;k.tray.style.opacity=seg(t,30.2,30.6);
+  vis(k.app,t>=30.4?eo(seg(t,30.4,31)):0,10,.08)}
 };
-for(const s of[WIN,MAC,STORE])s.chapters=s.steps.map(x=>[x[0],x[1]]);
+const AND={dur:34,touch:1,
+ steps:[[0,'Tap “Download the app (.apk)”','On your phone, open the NovaLLM site, go to Download and tap the Android button.'],
+  [2.8,'Download it anyway','Your browser warns about every app that doesn’t come from Google Play. Tap Download anyway.'],
+  [5.6,'Open the file','When it’s done, tap Open. Or find NovaLLM-Android.apk in your Downloads.'],
+  [7.8,'Allow installs from your browser','The first time only, Android asks. Tap Settings, turn on “Allow from this source”, then go back.'],
+  [13.8,'Tap Install','If Google Play Protect asks about the app, you can let it scan it, or tap More details, then Install anyway.'],
+  [19.2,'Open it and type the code','On your PC, open NovaLLM and press Connect. Type the 8-character code it shows into the app.'],
+  [25,'Connected!','Your phone now chats through your PC: same models, same chats, encrypted end to end.']],
+ html:html`<div class="os-bg and"><div class="bloom"></div></div>
+ <div class="phone" k="ph"><div class="pscr">
+  <div class="psb"><span>14:55</span><span class="pr">▲ ▮</span></div>
+  <div class="pv" k="vWeb"><div class="purl">sites.google.com/view/novallm</div>
+   <div class="pweb"><i class="pstar"></i><h6>Download NovaLLM</h6><p>Local AI on your own PC, and a remote on your phone.</p>
+    <div class="pcard"><b>Windows</b><span>Direct download (.msi)</span></div><div class="pcard"><b>Mac</b><span>Download the app (dmg)</span></div>
+    <div class="pcard on"><b>Android</b><span class="pbtn" k="bapk">Download the app (.apk)</span></div></div>
+   <div class="psheet" k="warn"><b>File might be harmful</b><p>Do you want to keep NovaLLM-Android.apk anyway?</p><div class="pbts"><span>Cancel</span><span class="pk" k="dlany">Download anyway</span></div></div>
+   <div class="psnack" k="snack"><div><b k="snT">Downloading…</b><small>NovaLLM-Android.apk</small><div class="pbar"><i k="snB"></i></div></div><span class="pk" k="open">Open</span></div></div>
+  <div class="pdlg" k="unk"><b>Install unknown apps</b><p>For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.</p><div class="pbts"><span>Cancel</span><span class="pk" k="sett">Settings</span></div></div>
+  <div class="pv pset" k="vSet"><div class="phead"><span k="back">←</span>Install unknown apps</div><div class="papp"><i class="pchrome"></i><b>Chrome</b></div>
+   <div class="prow"><div><b>Allow from this source</b></div><span class="tog" k="tog"><i></i></span></div><p class="pnote">Your phone and personal data are more vulnerable to attack by unknown apps.</p></div>
+  <div class="pdlg" k="inst"><i class="pico"></i><b>NovaLLM</b><p k="instP">Do you want to install this app?</p><div class="pbar" k="instBar"><i k="instB"></i></div><div class="pbts" k="instBt"><span>Cancel</span><span class="pk" k="ins">Install</span></div><div class="pbts" k="doneBt"><span>Done</span><span class="pk" k="open2">Open</span></div></div>
+  <div class="pv papp2" k="vApp"><div class="asun"></div><h6 k="aH">Type the code<br>from your PC</h6>
+   <div class="acode" k="code"><i></i><i></i><i></i><i></i><em></em><i></i><i></i><i></i><i></i></div>
+   <div class="achat" k="chat"><div class="me">What can you do?</div><div class="bot" k="bot"></div></div><div class="aok" k="ok">Connected to your PC</div></div>
+ </div></div>
+ <div class="pcside" k="pc"><div class="pct">NovaLLM on your PC</div><p>Your code</p><b>K7PX 2M9Q</b></div>${CUR}`,
+ cursor:[[0,[700,500]],[1,[700,500]],[1.9,'bapk'],[2.5,'bapk'],[4,'dlany'],[4.8,'dlany'],[6.4,'open'],[7.3,'open'],[9,'sett'],[9.9,'sett'],[11,'tog'],[11.9,'tog'],[12.7,'back'],[13.4,'back'],[14.8,'ins'],[15.6,'ins'],[18.2,'open2'],[19,'open2'],[20,[640,470]],[34,[640,470]]],
+ clicks:[2.2,4.5,7,9.6,11.6,13.2,15.4,18.8],
+ cam:[[0,480,270,.3],[1.4,480,300,.5],[2.6,480,320,.5],[3.2,480,380,.5],[7.4,480,380,.5],[8,480,300,.5],[10.2,480,300,.5],[10.6,480,220,.55],[13.5,480,220,.55],[14,480,290,.5],[19.2,480,290,.5],[20,560,270,.2],[24.6,560,270,.2],[25.4,480,250,.45],[34,480,250,.4]],
+ render(t,k){
+  vis(k.ph,eo(seg(t,0,.6)),24,.04);
+  vis(k.vWeb,t<10.2?1:0,0);
+  vis(k.warn,t>=2.6&&t<4.9?Math.min(eo(seg(t,2.6,3)),1-seg(t,4.6,4.9)):0,60);
+  const dp=seg(t,5,6.3);vis(k.snack,t>=4.9&&t<7.6?Math.min(eo(seg(t,4.9,5.2)),1-seg(t,7.3,7.6)):0,30);k.snB.style.width=dp*100+'%';k.snT.textContent=dp<1?'Downloading… '+Math.round(dp*100)+'%':'Download complete';vis(k.open,dp>=1?1:0,0,.2);
+  k.bapk.classList.toggle('hit',t>=2.2&&t<2.5);k.dlany.classList.toggle('hit',t>=4.5&&t<4.8);k.open.classList.toggle('hit',t>=7&&t<7.3);
+  vis(k.unk,t>=7.7&&t<10.2?Math.min(eo(seg(t,7.7,8)),1-seg(t,9.9,10.2)):0,10,.08);k.sett.classList.toggle('hit',t>=9.6&&t<9.9);
+  vis(k.vSet,t>=10.1&&t<13.7?Math.min(eo(seg(t,10.1,10.4)),1-seg(t,13.4,13.7)):0,0,0,40);k.tog.classList.toggle('on',t>=11.7);
+  vis(k.inst,t>=13.8&&t<19.3?Math.min(eo(seg(t,13.8,14.1)),1-seg(t,19,19.3)):0,10,.08);
+  const ip=seg(t,15.7,17.6),done=t>=17.7;vis(k.instBt,t<15.7?1:0,0);vis(k.instBar,t>=15.7&&!done?1:0,0);vis(k.doneBt,done?eo(seg(t,17.7,18)):0,0);k.instB.style.width=ip*100+'%';
+  k.instP.textContent=t<15.7?'Do you want to install this app?':done?'App installed.':'Installing…';k.ins.classList.toggle('hit',t>=15.4&&t<15.7);k.open2.classList.toggle('hit',t>=18.8&&t<19.1);
+  vis(k.vApp,t>=19.2?eo(seg(t,19.2,19.7)):0,0,.04);
+  vis(k.pc,t>=20?Math.min(eo(seg(t,20,20.5)),1-seg(t,25,25.4)):0,0,0,-30);
+  const code='K7PX2M9Q',n=Math.floor(seg(t,21,24)*8.99);[...k.code.querySelectorAll('i')].forEach((b,i)=>{const v=i<n?code[i]:'';if(b.textContent!==v)b.textContent=v;b.className=i===n&&t<24.2?'cur':''});
+  vis(k.code,t<25?1:0,0);vis(k.aH,t<25?1:0,0);vis(k.ok,t>=24.6?Math.min(eo(seg(t,24.6,25)),1-seg(t,32.6,33)):0,10);
+  vis(k.chat,t>=25.6?eo(seg(t,25.6,26)):0,10);typed(k.bot,'I run on your own PC. Ask me anything: writing, code, ideas. Nothing leaves your computer.',seg(t,27,31),t>=27&&t<31.2)}
+};
+for(const s of[WIN,MAC,STORE,AND])s.chapters=s.steps.map(x=>[x[0],x[1]]);
 
 
 /* ---------- letöltési videó ---------- */
-const tutHTML=`<div class="tut" id="tut"><h3 class="rv split">Watch how to install it</h3><p class="sub">Microsoft Store, direct download or Mac: pick one and watch the short video. Tap a step to jump to it.</p>
- <div class="tabs" role="tablist"><span class="pill2"></span><button class="tab" role="tab" data-os="store" aria-selected="false"><i class="msx"></i>Store</button><button class="tab" role="tab" data-os="win" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg>Windows</button><button class="tab" role="tab" data-os="mac" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg>Mac</button></div>
+const tutHTML=`<div class="tut" id="tut"><h3 class="rv split">Watch how to install it</h3><p class="sub">Microsoft Store, direct download, Mac or Android: pick one and watch the short video. Tap a step to jump to it.</p>
+ <div class="tabs" role="tablist"><span class="pill2"></span><button class="tab" role="tab" data-os="store" aria-selected="false"><i class="msx"></i>Store</button><button class="tab" role="tab" data-os="win" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg>Windows</button><button class="tab" role="tab" data-os="mac" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg>Mac</button><button class="tab" role="tab" data-os="android" aria-selected="false"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg>Android</button></div>
  <div class="player" id="tutP"><div class="pin"><div class="screen"><div class="stage" id="tutS"></div><div class="capt"></div><div class="bigplay"><i><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i></div></div>
   <div class="ctl"><button class="pp" aria-label="Play"></button><span class="chap"></span><div class="track"><div><span class="fill"></span><span class="knob"></span></div></div><span class="time"></span></div></div></div>
  <ol class="slist" id="slist"></ol></div>`;
 $('#p-download .dl').insertAdjacentHTML('afterend',tutHTML);
 const tutP=new Player($('#tutP'),$('#tutS')),slist=$('#slist'),tabsT=[...document.querySelectorAll('#tut .tab')],pill=$('#tut .pill2');
 const movePill=()=>{const on=tabsT.find(t=>t.getAttribute('aria-selected')==='true');if(on&&on.offsetWidth){pill.style.width=on.offsetWidth+'px';pill.style.transform=`translateX(${on.offsetLeft-5}px)`}};
-function setOS(os){const sc=os==='mac'?MAC:os==='store'?STORE:WIN;tabsT.forEach(t=>t.setAttribute('aria-selected',t.dataset.os===os));requestAnimationFrame(movePill);
+function setOS(os){const sc=os==='mac'?MAC:os==='store'?STORE:os==='android'?AND:WIN;$('#tutS').classList.toggle('touch',!!sc.touch);tabsT.forEach(t=>t.setAttribute('aria-selected',t.dataset.os===os));requestAnimationFrame(movePill);
  slist.innerHTML=sc.steps.map((s,i)=>`<li data-i="${i}"><span><b>${esc(s[1])}</b>${esc(s[2])}</span></li>`).join('');
  tutP.onChap=ci=>[...slist.children].forEach((li,i)=>{li.classList.toggle('on',i===ci);li.classList.toggle('ok',i<ci)});tutP.load(sc)}
 slist.onclick=e=>{const li=e.target.closest('li');if(!li)return;tutP.seek(tutP.steps[+li.dataset.i][0]+.01);if(!tutP.on){tutP.held=false;tutP.play()}};
 tabsT.forEach(t=>t.onclick=()=>{tutP.held=false;setOS(t.dataset.os)});addEventListener('resize',movePill);
 new ResizeObserver(movePill).observe($('#tut .tabs'));
-setOS(OS==='mac'?'mac':STORE_URL?'store':'win');
+setOS(/Android/i.test(navigator.userAgent)?'android':OS==='mac'?'mac':STORE_URL?'store':'win');
 new MutationObserver(()=>{if(!PG.hidden&&tutP.vis&&!tutP.held)tutP.play()}).observe(PG,{attributes:true,attributeFilter:['hidden']});
 
 /* ---------- Windows: Microsoft Store vagy közvetlen letöltés ---------- */
@@ -1421,9 +1536,9 @@ if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,
  document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${names[a.dataset.file]}`);
  /* Android-app, ha a kiadásban van */
  if(got[0].assets.includes('NovaLLM-Android.apk')&&!$('#os-android')){const mbA=(got[0].sizes||{})['NovaLLM-Android.apk'];
-  $('#p-download .dl').insertAdjacentHTML('beforeend',`<div class="os" id="os-android"><svg viewBox="0 0 24 24"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9.500" cy="7.500" r=".6"/><circle cx="14.500" cy="7.500" r=".6"/></svg><h2>Android</h2><p>Android 7 or newer. Your phone becomes a remote for NovaLLM on your PC: same chats, encrypted, from anywhere.</p><a class="big" href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Android.apk" download>Download the app (.apk)${mbA?', '+mbA+' MB':''}</a><div class="sum" id="sumA"></div><p class="why">The first time, Android asks you to allow installs from your browser: tap Settings, allow it, go back and tap Install.</p></div>`);
+  $('#p-download .dl').insertAdjacentHTML('beforeend',`<div class="os" id="os-android"><svg viewBox="0 0 24 24"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9.500" cy="7.500" r=".6"/><circle cx="14.500" cy="7.500" r=".6"/></svg><h2>Android</h2><p>Android 7 or newer. Your phone becomes a remote for NovaLLM on your PC: same chats, encrypted, from anywhere.</p><a class="big" href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Android.apk" download>Download the app (.apk)${mbA?', '+mbA+' MB':''}</a><div class="sum" id="sumA"></div><p class="why">The first time, Android asks you to allow installs from your browser: tap Settings, allow it, go back and tap Install. <a href="#" class="andvid">Watch the video</a></p></div>`);
   const sA=(got[0].sums||{})['NovaLLM-Android.apk'];if(sA){$('#sumA').innerHTML=`<span>SHA-256</span><code title="${sA}">${sA}</code><button>Copy</button>`;$('#sumA button').onclick=()=>copy(sA)}
-  document.body.classList.add('has-android');mark($('#p-download'))}
+  document.body.classList.add('has-android');$('#os-android .andvid').onclick=e=>{e.preventDefault();tutP.held=false;setOS('android');$('#tut').scrollIntoView({behavior:'smooth',block:'start'})};mark($('#p-download'))}
  const mb=got[0].sizes||{};if(mb[names.win])$('[data-file="win"]').textContent=`Direct download (.msi), ${mb[names.win]} MB`;if(mb[names.mac])$('[data-file="mac"]').textContent=`Download the app (${names.mac.split('.').pop()}), ${mb[names.mac]} MB`;
  const L=RELEASES.find(x=>!x.soon);rels();document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=L.v);
  if(L.sums)document.querySelectorAll('[data-sum]').forEach(d=>{const s=L.sums[names[d.dataset.sum]];if(!s){d.innerHTML='';return}d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});

@@ -9,17 +9,42 @@ from PIL import Image
 
 publish, arm, intel, licence, out, version = [os.path.abspath(a) for a in sys.argv[1:6]] + [sys.argv[6]]
 icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icon.png')
-LAUNCH = '''#!/bin/bash
-# Elindítja a NovaLLM-et a háttérben. Ha már fut, csak megnyitja az oldalát.
-here="$(cd "$(dirname "$0")/.." && pwd)/Resources"
+LAUNCH = r'''#!/bin/bash
+# Elindítja a NovaLLM-et a háttérben (ha már fut, csak megnyitja az oldalát a böngészőben).
+# Ha nem sikerül, ablakban megmondja, mi a baj, és a részletek a naplóba kerülnek.
+app="$(cd "$(dirname "$0")/../.." && pwd)"; here="$app/Contents/Resources"
 cpu=x64; [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && cpu=arm64
 log="$HOME/Library/Logs/NovaLLM.log"; mkdir -p "$HOME/Library/Logs"
+[ -f "$log" ] && [ "$(wc -c <"$log" 2>/dev/null || echo 0)" -gt 1000000 ] && mv -f "$log" "$log.old"
+fail() {
+  /usr/bin/osascript -e 'on run a' -e 'display alert (item 1 of a) message (item 2 of a) as critical' -e 'end run' \
+    "NovaLLM could not start" "$1
+
+Details are in ~/Library/Logs/NovaLLM.log" >/dev/null 2>&1
+  exit 1
+}
+case "$app" in /Volumes/*) fail "You opened NovaLLM straight from the disk image. Drag it into the Applications folder first, then open it from there.";; esac
 export DOTNET_ROOT="$here/runtime-$cpu" DOTNET_CLI_TELEMETRY_OPTOUT=1
-[ -f "$log" ] && [ "$(wc -c <"$log" 2>/dev/null || echo 0)" -gt 1000000 ] && rm -f "$log"
+[ -x "$DOTNET_ROOT/dotnet" ] && [ -f "$here/app/NovaLLM.dll" ] || fail "Part of the app is missing. Download NovaLLM again from the website."
+echo "=== $(date '+%Y-%m-%d %H:%M:%S') starting NovaLLM __VERSION__ ($cpu, macOS $(/usr/bin/sw_vers -productVersion 2>/dev/null)) from $app" >>"$log"
+from=$(wc -c <"$log")
 set -m # saját folyamatcsoport, hogy az indító bezárása után is fusson
-(cd "$HOME" && umask 077 && nohup "$DOTNET_ROOT/dotnet" "$here/app/NovaLLM.dll" >>"$log" 2>&1 </dev/null) &
+(cd "$HOME" && umask 077 && exec nohup "$DOTNET_ROOT/dotnet" "$here/app/NovaLLM.dll" >>"$log" 2>&1 </dev/null) &
+pid=$!
 disown
-sleep 2
+# Megvárjuk, amíg jelez, hogy elindult (vagy hogy a már futót megnyitotta)
+for i in $(seq 1 60); do
+  sleep 0.5
+  tail -c +$((from + 1)) "$log" 2>/dev/null | grep -q '^NovaLLM: \(ready\|opened\)' && exit 0
+  if ! kill -0 "$pid" 2>/dev/null; then
+    tail -c +$((from + 1)) "$log" 2>/dev/null | grep -q '^NovaLLM: \(ready\|opened\)' && exit 0
+    why=$(tail -c +$((from + 1)) "$log" 2>/dev/null | grep -v '^\s*at ' | grep -v '^\s*$' | tail -n 4 | cut -c1-300)
+    fail "It stopped right after starting.${why:+
+
+$why}"
+  fi
+done
+exit 0
 '''
 with tempfile.TemporaryDirectory() as t:
     c = os.path.join(t, 'NovaLLM.app', 'Contents'); r = os.path.join(c, 'Resources')
@@ -31,7 +56,7 @@ with tempfile.TemporaryDirectory() as t:
         shutil.copy2(os.path.join(path, 'dotnet'), os.path.join(r, name, 'dotnet')); os.chmod(os.path.join(r, name, 'dotnet'), 0o755)
         shutil.copy(licence, os.path.join(r, name, 'LICENSE.txt'))
     Image.open(icon).convert('RGBA').resize((1024, 1024), Image.LANCZOS).save(os.path.join(r, 'NovaLLM.icns'))
-    exe = os.path.join(c, 'MacOS', 'NovaLLM'); open(exe, 'w').write(LAUNCH); os.chmod(exe, 0o755)
+    exe = os.path.join(c, 'MacOS', 'NovaLLM'); open(exe, 'w').write(LAUNCH.replace('__VERSION__', version)); os.chmod(exe, 0o755)
     plistlib.dump({
         'CFBundleName': 'NovaLLM', 'CFBundleDisplayName': 'NovaLLM', 'CFBundleIdentifier': 'app.novallm.desktop',
         'CFBundleExecutable': 'NovaLLM', 'CFBundleIconFile': 'NovaLLM', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',

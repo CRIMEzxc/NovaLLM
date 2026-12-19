@@ -29,7 +29,12 @@ public static class Program
     {
         bool quiet = args.Contains("--no-browser");
         var saved = ReadSaved();
-        if (saved is { } s && await IsAlive(s.Port, s.Token)) { if (!quiet) Open(s.Port, s.Token); return; } // már fut: csak megnyitjuk
+        if (saved is { } s && await IsAlive(s.Port, s.Token))
+        {
+            if (!quiet) Open(s.Port, s.Token);
+            Console.WriteLine($"NovaLLM: opened the running app (port {s.Port})");
+            return; // már fut: csak megnyitjuk
+        }
 
         var token = saved?.Token ?? Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
         var ui = new Dispatcher();
@@ -41,9 +46,10 @@ public static class Program
             try { await app.StartAsync(); }
             catch (IOException) { await app.DisposeAsync(); continue; } // foglalt port: jöhet a következő
             Save(port, token);
+            Console.WriteLine($"NovaLLM: ready on port {port}");
             if (quiet) Console.WriteLine($"NovaLLM: http://127.0.0.1:{port}/#t={token}");
             else Open(port, token);
-            await desk.WaitForQuit();
+            Console.WriteLine("NovaLLM: stopped (" + await desk.WaitForQuit() + ")");
             await app.StopAsync(new CancellationTokenSource(800).Token);
             return;
         }
@@ -85,8 +91,16 @@ public static class Program
     private static void Open(int port, string token)
     {
         var url = $"http://127.0.0.1:{port}/#t={token}";
-        try { using var p = Process.Start(new ProcessStartInfo(OperatingSystem.IsMacOS() ? "/usr/bin/open" : "xdg-open", [url])); }
-        catch (System.ComponentModel.Win32Exception) { Console.WriteLine("Open this address: " + url); }
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(OperatingSystem.IsMacOS() ? "/usr/bin/open" : "xdg-open", [url]));
+            if (p is not null && p.WaitForExit(10_000) && p.ExitCode != 0)
+            {
+                Console.WriteLine($"NovaLLM: the browser didn't open (exit code {p.ExitCode}), trying again");
+                if (OperatingSystem.IsMacOS()) Process.Start(new ProcessStartInfo("/usr/bin/osascript", ["-e", $"open location \"{url}\""]))?.Dispose();
+            }
+        }
+        catch (System.ComponentModel.Win32Exception) { Console.WriteLine($"NovaLLM: couldn't open the browser. Open http://127.0.0.1:{port}/ yourself."); }
     }
 
     private static WebApplication Build(Desk desk, string token, int port)

@@ -4,6 +4,13 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.2.2
+Mac: if NovaLLM can't start, it now tells you why.
+- Fixed: On Mac, NovaLLM no longer fails silently. If it can't start, a window says why, and every start is written to the log
+- Fixed: On Mac, if the browser doesn't open by itself, NovaLLM tries a second way
+- Improved: Opening NovaLLM straight from the disk image now tells you to drag it into Applications first
+- Improved: New install videos on the website for Android, and the Mac video shows the ? button and Open Anyway step by step
+
 ## 3.2.1
 Easier start, and NovaLLM is now on Android.
 - New: Android app: your phone becomes a remote for NovaLLM on your PC, with the same chats, encrypted, from anywhere

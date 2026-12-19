@@ -19,7 +19,7 @@ public sealed class Desk
     private readonly RemoteHub _hub;
     private readonly Downloader _pull;
     private readonly List<Action<JsonObject>> _pages = [];
-    private readonly TaskCompletionSource _quit = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<string> _quit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource<bool>? _ask;
     private string _asking = "", _pullResult = "", _installing = "";
     private DateTime _lastPage = DateTime.Now;
@@ -55,17 +55,18 @@ public sealed class Desk
         if (_dirty) { _dirty = false; StateStore.Save(_state); }
         if (_pages.Count > 0 || _engine.AnyBusy || _pull.Active || _hub.Enabled) _lastPage = DateTime.Now;
         // Ha senki nem nézi és nincs dolga, öt perc után magától kilép.
-        if (DateTime.Now - _lastPage > TimeSpan.FromMinutes(5)) _quit.TrySetResult();
+        if (DateTime.Now - _lastPage > TimeSpan.FromMinutes(5)) _quit.TrySetResult("nobody used it for 5 minutes");
     }
 
-    public async Task WaitForQuit()
+    public async Task<string> WaitForQuit()
     {
-        using var term = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, c => { c.Cancel = true; _quit.TrySetResult(); });
-        using var stop = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGINT, c => { c.Cancel = true; _quit.TrySetResult(); });
-        await _quit.Task;
+        using var term = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, c => { c.Cancel = true; _quit.TrySetResult("asked to stop"); });
+        using var stop = System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGINT, c => { c.Cancel = true; _quit.TrySetResult("asked to stop"); });
+        var why = await _quit.Task;
         await _ui.InvokeAsync(() => { _engine.StopAll(); _pull.Cancel(); return true; }).Task;
         await Task.Delay(200);
         await _ui.InvokeAsync(() => { StateStore.Save(_state); _hub.Stop(); return true; }).Task;
+        return why;
     }
 
     // ==================== események az oldalnak ====================
@@ -154,7 +155,7 @@ public sealed class Desk
             case "my.codeend": _hub.EndPairing(); break;
             case "my.answer": _ask?.TrySetResult(on); break;
             case "my.remove": if (_hub.Devices.FirstOrDefault(d => d.Id == Text("id")) is { } device) _hub.RemoveDevice(device); break;
-            case "my.quit": _quit.TrySetResult(); return true;
+            case "my.quit": _quit.TrySetResult("Quit was pressed"); return true;
             default: throw new LlmException("Unknown request.");
         }
         return Setup();
