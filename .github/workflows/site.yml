@@ -1,0 +1,80 @@
+# A weboldal frissítése: minden kiadás után (és ha a weboldal fájljai változnak)
+#  1. a kiadáslista (site/releases.js, site/neocities/releases.json) a GitHub Releases-ből frissül,
+#  2. a csatlakozós oldal kikerül a GitHub Pages-re (ha a repó beállításaiban be van kapcsolva),
+#  3. ha a NEOCITIES_API_KEY titok be van állítva, a Neocities-oldal is magától frissül.
+name: Website
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+jobs:
+  data:
+    name: Release list for the website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Read the releases from GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" > /tmp/releases.json
+          python3 installer/site-releases.py /tmp/releases.json .
+      - name: Save it in the repository
+        run: |
+          if git diff --quiet -- site/releases.js site/neocities/releases.json; then echo "No change"; exit 0; fi
+          git config user.name "NOVALabs"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/releases.js site/neocities/releases.json
+          git commit -m "Website: release list updated"
+          git push
+      - name: Refresh the copy on jsDelivr (the Neocities page reads it from there)
+        run: curl -fsS "https://purge.jsdelivr.net/gh/$GITHUB_REPOSITORY@main/site/releases.js" || true
+
+  pages:
+    name: Connect page on GitHub Pages
+    needs: data
+    runs-on: ubuntu-latest
+    # Ha a GitHub Pages még nincs bekapcsolva (Settings → Pages → Source: GitHub Actions), ez a lépés kimarad.
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site/pages }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  neocities:
+    name: Upload to Neocities
+    needs: data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Upload the site
+        env:
+          KEY: ${{ secrets.NEOCITIES_API_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "No NEOCITIES_API_KEY secret: upload the files in site/neocities by hand."; exit 0; fi
+          cd site/neocities
+          args=(); for f in *; do args+=(-F "$f=@$f"); done
+          curl -fsS -H "Authorization: Bearer $KEY" "${args[@]}" https://neocities.org/api/upload

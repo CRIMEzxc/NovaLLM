@@ -124,3 +124,20 @@ Dupla kattintás a `build.bat`-ra, az eredmény a `dist\NovaLLM.exe`. Másik gé
 A telepítőkben benne van a Microsoft .NET futtatókörnyezete (MIT licenc, a szövege a `runtime` mappában).
 
 A betűtípusok (Onest, Unbounded) a SIL Open Font License alatt használhatók, a szövegük az `Assets/Fonts` mappában van.
+
+## Weboldal a Neocities-en
+
+A `site/neocities` mappa a teljes weboldal a Neocities-hez. Ezeket a fájlokat kell feltölteni a Neocities-oldalra
+(Dashboard → Upload, vagy húzd rá őket): `index.html`, `releases.json`, és a rövid címekhez a többi `.html`
+(így működik pl. a `/blog`, `/download`, `/releases`, `/help`).
+
+Az ingyenes Neocities-oldal nem kérhet le adatot más oldalakról, ezért:
+- a kiadások listáját a `site/releases.js`-ből olvassa (a jsDelivr-en keresztül); ezt minden kiadás után a GitHub magától frissíti,
+  így a Releases lap és a letöltőgombok újrafeltöltés nélkül is naprakészek;
+- a **Connect** lap a GitHub Pages-en futó példányt mutatja beágyazva. Ehhez egyszer be kell kapcsolni:
+  a repóban **Settings → Pages → Source: GitHub Actions**;
+- a **Join the team** űrlap a kitöltött Google-űrlapot nyitja meg, ott kell a Submit gombot megnyomni.
+
+Ha azt szeretnéd, hogy a Neocities-oldal is magától frissüljön: a Neocities-en **Settings → API Key** alatt
+készíts kulcsot, és a GitHub-repóban **Settings → Secrets and variables → Actions → New repository secret**
+névvel `NEOCITIES_API_KEY` add hozzá. Onnantól minden változás után a Website workflow tölti fel.

@@ -594,6 +594,13 @@ a,button,label,.chips button,#chap button,.tab{-webkit-user-select:none;user-sel
 
 /* telefonos videónál a felirat felülre kerül, hogy ne takarja az alsó ablakokat */
 #tutS.touch+.capt,#tutS.touch~.capt{top:12px;bottom:auto}
+
+/* Neocities: a csatlakozás beágyazott ablakban */
+.neo #connect #gate{display:none}
+.neo #connect .neof{position:absolute;inset:0;display:flex;flex-direction:column;background:#120d1e;z-index:5}
+.neo #connect .neof iframe{flex:1;width:100%;border:0;background:#120d1e}
+.neo #connect .neoalt{align-self:center;margin:6px 0 10px;color:var(--dim,#b9b0cc);font-size:13px}
+.framed #top{display:none!important}.framed #connect{inset:0!important}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
@@ -1241,6 +1248,14 @@ show(location.hash.slice(1)||'home',true);
 const PG=$('#pages'),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),eo=k=>1-(1-k)**3,eio=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2,back=k=>{const c=1.7;return 1+(c+1)*(k-1)**3+c*(k-1)**2};
 const hu=false,H=(a,b)=>b,html=String.raw,L={min:'min read',read:'Read the post'},tx=k=>L[k]||k;
 const noIO=calm||!('IntersectionObserver'in window);if(noIO)document.body.classList.add('noanim');
+const NEO=!!window.NOVA_NEO||/\.neocities\.org$/i.test(location.hostname),FRAMED=/[?&]frame=1\b/.test(location.search)&&window.top!==window;
+const CONNECT_URL='https://crimezxc.github.io/NovaLLM/?frame=1#connect';
+/* A Neocities ingyenes oldala nem nyithat kapcsolatot más szerverrel, ezért a csatlakozás egy beágyazott ablakban fut
+   (ugyanez az oldal a GitHub Pages-en). A keretből a többi lapra mutató linkek a fő oldalt léptetik. */
+if(FRAMED){document.body.classList.add('framed');document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const h=a.getAttribute('href');if(h==='#connect'||h==='#')return;e.preventDefault();e.stopPropagation();parent.postMessage({nova:'go',hash:h},'*')},true)}
+if(NEO){document.body.classList.add('neo');const box=$('#connect');box.insertAdjacentHTML('beforeend',`<div class="neof"><iframe title="Connect to your PC" allow="clipboard-read; clipboard-write" referrerpolicy="no-referrer"></iframe><a class="neoalt" href="${CONNECT_URL.replace('?frame=1','')}" target="_blank" rel="noopener">Doesn’t load? Open it in a new tab</a></div>`);
+ const fr=box.querySelector('iframe'),show=()=>{if(location.hash.replace('#','').split(/[&?]/)[0]==='connect'&&!fr.src)fr.src=CONNECT_URL};show();addEventListener('hashchange',show);
+ addEventListener('message',e=>{if(e.origin==='https://crimezxc.github.io'&&e.data&&e.data.nova==='go'&&/^#[a-z-]+$/.test(e.data.hash))location.hash=e.data.hash})}
 
 /* ---------- szavankénti címek ---------- */
 const split=(el,grad)=>{if(!el||el.children.length||el.dataset.sp)return false;const w=el.textContent.trim().split(/\s+/);el.dataset.sp=1;el.innerHTML=w.map((x,k)=>`<span class="w"><i style="--k:${k}"${grad&&k>=w.length-grad?' class="grad"':''}>${esc(x)}</i></span>`).join(' ');return true};
@@ -1518,7 +1533,15 @@ document.querySelectorAll('[data-file]').forEach(a=>{a.removeAttribute('target')
  toast('Your download has started. Here is how to install it.');setOS(os);setTimeout(()=>{const t=$('#tut');if(t)glide(center(t.querySelector('.player')),1300);tutP.held=false;tutP.seek(0);tutP.play()},1100)})});
 
 /* ---------- kiadások a GitHubról: minden új verzió magától megjelenik a Releases lapon ---------- */
-if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(list=>{
+/* Neocities (ingyenes fiók): a böngésző csak a saját oldalról kérhet le adatot, ezért a kiadások listája
+   egy jsDelivr-ről betöltött scriptből (site/releases.js) vagy a mellette lévő releases.json-ból jön. */
+const ghList=()=>new Promise((ok,no)=>{
+ const api=()=>fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,{headers:{Accept:'application/vnd.github+json'}}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(ok,no);
+ if(!NEO)return api();
+ const local=()=>fetch('releases.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(ok,no);
+ const sc=document.createElement('script');sc.src=`https://cdn.jsdelivr.net/gh/${GH_REPO}@main/site/releases.js`;
+ sc.onload=()=>Array.isArray(window.NOVA_RELEASES)?ok(window.NOVA_RELEASES):local();sc.onerror=local;document.head.append(sc)});
+if(GH_REPO)ghList().then(list=>{
  const got=[];
  for(const r of list){if(r.draft||r.prerelease)continue;const v=String(r.tag_name||'').replace(/^v/,'');let t='';const n=[],sums={};
   for(const l of String(r.body||'').split(/\r?\n/)){let m;
