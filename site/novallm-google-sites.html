@@ -530,6 +530,12 @@ a,button,label,.chips button,#chap button,.tab{-webkit-user-select:none;user-sel
 .words .x{opacity:0;filter:blur(5px);transition:opacity .6s,filter .6s;transition-delay:calc(var(--d,0s) + .12s + var(--k)*16ms)}
 .words.vis .x{opacity:1;filter:none}
 .noanim .words .x{opacity:1;filter:none}
+
+/* három letöltési kártya (Windows, Mac, Android) */
+.has-android #p-download .dl{grid-template-columns:repeat(3,1fr)}
+@media(max-width:1010px){.has-android #p-download .dl{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.has-android #p-download .dl{grid-template-columns:1fr}}
+#os-android svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
@@ -563,7 +569,7 @@ a,button,label,.chips button,#chap button,.tab{-webkit-user-select:none;user-sel
  <div class="dl"><div class="os" id="os-win"><svg viewBox="0 0 24 24"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg><h2>Windows</h2><p>Windows 10 or 11, 64-bit. Installs for you only, so it needs no administrator.</p><a class="big" data-file="win" download>Download the installer, 97 MB</a><div class="sum" data-sum="win"></div></div>
   <div class="os" id="os-mac"><svg viewBox="0 0 24 24"><path d="M4.500 4h15A1.500 1.500 0 0 1 21 5.500V16H3V5.500A1.500 1.500 0 0 1 4.500 4zM1 17.500h22l-1.300 2.200a1 1 0 0 1-.9.500H3.200a1 1 0 0 1-.9-.5z"/></svg><h2>Mac</h2><p>macOS 14 or newer, Apple silicon and Intel. Runs in the background and opens in your browser.</p><a class="big" data-file="mac" download>Download the app, 97 MB</a><div class="sum" data-sum="mac"></div></div></div>
  <div class="gap two"><div><h2 class="sec">First start</h2><div class="chips" id="osPick"><button data-o="win">Windows</button><button data-o="mac">Mac</button></div><ol class="steps" id="first"></ol></div>
-  <div class="txt"><h2 class="sec">You also need an engine</h2><p style="color:var(--dim)">NovaLLM is the part you see. One of these does the thinking. Both are free to download.</p><ol class="steps" style="counter-reset:none"><li style="display:block;counter-increment:none" class="nob"><h3><a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a></h3><span style="color:var(--dim)">Runs quietly in the background. The easier start.</span></li><li style="display:block" class="nob"><h3><a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a></h3><span style="color:var(--dim)">A full app of its own. Good if you already keep models there.</span></li></ol><p style="color:var(--dim)">How much memory you have decides which models run well. <a href="#models">Check yours</a>.</p></div></div>
+  <div class="txt"><h2 class="sec">You also need an engine</h2><p style="color:var(--dim)">NovaLLM is the part you see. One of these does the thinking. Both are free to download. NovaLLM can install Ollama for you: it shows one command to paste, or does it all with one click.</p><ol class="steps" style="counter-reset:none"><li style="display:block;counter-increment:none" class="nob"><h3><a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a></h3><span style="color:var(--dim)">Runs quietly in the background. The easier start.</span></li><li style="display:block" class="nob"><h3><a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a></h3><span style="color:var(--dim)">A full app of its own. Good if you already keep models there.</span></li></ol><p style="color:var(--dim)">How much memory you have decides which models run well. <a href="#models">Check yours</a>.</p></div></div>
 </div></section>
 
 <section class="page" id="p-releases"><div class="wrap"><div class="head"><h1>Releases</h1><p>Everything that changed, newest first.</p></div><div class="chips" id="relPick" style="margin-bottom:26px"></div><div id="rels"></div>
@@ -1413,6 +1419,11 @@ if(GH_REPO)fetch(`https://api.github.com/repos/${GH_REPO}/releases?per_page=30`,
  /* van kiadás a GitHubon: innen a legújabb telepítő töltődik, közvetlenül */
  const names={win:'NovaLLM-Setup.msi',mac:got[0].assets.includes('NovaLLM-Mac.dmg')?'NovaLLM-Mac.dmg':'NovaLLM-Mac.zip'};
  document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${names[a.dataset.file]}`);
+ /* Android-app, ha a kiadásban van */
+ if(got[0].assets.includes('NovaLLM-Android.apk')&&!$('#os-android')){const mbA=(got[0].sizes||{})['NovaLLM-Android.apk'];
+  $('#p-download .dl').insertAdjacentHTML('beforeend',`<div class="os" id="os-android"><svg viewBox="0 0 24 24"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9.500" cy="7.500" r=".6"/><circle cx="14.500" cy="7.500" r=".6"/></svg><h2>Android</h2><p>Android 7 or newer. Your phone becomes a remote for NovaLLM on your PC: same chats, encrypted, from anywhere.</p><a class="big" href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Android.apk" download>Download the app (.apk)${mbA?', '+mbA+' MB':''}</a><div class="sum" id="sumA"></div><p class="why">The first time, Android asks you to allow installs from your browser: tap Settings, allow it, go back and tap Install.</p></div>`);
+  const sA=(got[0].sums||{})['NovaLLM-Android.apk'];if(sA){$('#sumA').innerHTML=`<span>SHA-256</span><code title="${sA}">${sA}</code><button>Copy</button>`;$('#sumA button').onclick=()=>copy(sA)}
+  document.body.classList.add('has-android');mark($('#p-download'))}
  const mb=got[0].sizes||{};if(mb[names.win])$('[data-file="win"]').textContent=`Direct download (.msi), ${mb[names.win]} MB`;if(mb[names.mac])$('[data-file="mac"]').textContent=`Download the app (${names.mac.split('.').pop()}), ${mb[names.mac]} MB`;
  const L=RELEASES.find(x=>!x.soon);rels();document.querySelectorAll('[data-ver]').forEach(e=>e.textContent=L.v);
  if(L.sums)document.querySelectorAll('[data-sum]').forEach(d=>{const s=L.sums[names[d.dataset.sum]];if(!s){d.innerHTML='';return}d.innerHTML=`<span>SHA-256</span><code title="${s}">${s}</code><button>Copy</button>`;d.querySelector('button').onclick=()=>copy(s)});

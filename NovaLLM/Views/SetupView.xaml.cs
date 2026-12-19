@@ -1,8 +1,11 @@
 using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using Nova.Models;
 using Nova.Services;
 
@@ -13,6 +16,8 @@ public partial class SetupView : UserControl
     private readonly AppSettings _settings;
     private readonly TaskCompletionSource<bool> _done = new();
     private readonly Dictionary<string, EngineStatus> _found = [];
+    private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromSeconds(3) };
+    private bool _installing;
 
     public SetupView() : this(new AppSettings()) { }
 
@@ -23,7 +28,11 @@ public partial class SetupView : UserControl
         UrlBox.Text = settings.CustomUrl;
         KeyBox.Password = StateStore.UnprotectText(settings.CustomKey);
         (settings.Provider switch { "lmstudio" => LmStudioCard, "custom" => CustomCard, _ => OllamaCard }).IsChecked = true;
-        Loaded += async (_, _) => await Task.WhenAll(Look(new OllamaProvider(), OllamaDot, OllamaState), Look(new LmStudioProvider(), LmStudioDot, LmStudioState));
+        CommandText.Text = EngineInstaller.Command("ollama");
+        // Amíg a telepítési segéd látszik, hárommásodpercenként megnézi, megjelent-e már az Ollama.
+        _watch.Tick += async (_, _) => { if (InstallPanel.Visibility == Visibility.Visible) await Look(new OllamaProvider(), OllamaDot, OllamaState); };
+        Loaded += async (_, _) => { await Task.WhenAll(Look(new OllamaProvider(), OllamaDot, OllamaState), Look(new LmStudioProvider(), LmStudioDot, LmStudioState)); _watch.Start(); };
+        Unloaded += (_, _) => _watch.Stop();
     }
 
     /// <summary>Igaz, ha választottál; hamis, ha bezártad.</summary>
@@ -46,6 +55,47 @@ public partial class SetupView : UserControl
 
     private void Card_Checked(object sender, RoutedEventArgs e) => ShowPick();
 
+    // ==================== telepítési segéd ====================
+
+    private async void Install_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installing) return;
+        _installing = true;
+        InstallButton.IsEnabled = false;
+        InstallBar.Visibility = Visibility.Visible;
+        InstallState.Text = "Downloading the official installer from ollama.com...";
+        var progress = new Progress<(double Percent, string Detail)>(x =>
+        {
+            InstallFill.Width = Math.Max(6, InstallBar.ActualWidth * x.Percent / 100);
+            InstallState.Text = x.Detail;
+        });
+        try
+        {
+            await EngineInstaller.Install("ollama", progress, CancellationToken.None);
+            InstallState.Text = "The Ollama installer is open. Click Install there. NovaLLM will notice when it's done.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or System.ComponentModel.Win32Exception or TaskCanceledException)
+        {
+            InstallState.Text = "Could not download it (" + ex.Message + "). Try the command on the right instead.";
+            InstallButton.IsEnabled = true;
+            InstallBar.Visibility = Visibility.Collapsed;
+        }
+        _installing = false;
+    }
+
+    private void CopyCommand_Click(object sender, RoutedEventArgs e)
+    {
+        if (!ClipboardHelper.Copy(CommandText.Text)) return;
+        CopyButton.Content = "Copied";
+        _ = Task.Delay(1600).ContinueWith(_ => Dispatcher.Invoke(() => CopyButton.Content = "Copy"));
+    }
+
+    private void OpenShell_Click(object sender, RoutedEventArgs e)
+    {
+        try { EngineInstaller.OpenShell(); }
+        catch (System.ComponentModel.Win32Exception) { InstallState.Text = "Could not open PowerShell. Press the Windows key, type PowerShell and press Enter."; }
+    }
+
     private void ShowPick()
     {
         if (GoButton is null || GetButton is null || Note is null) return; // még töltődik az ablak
@@ -53,9 +103,13 @@ public partial class SetupView : UserControl
         CustomPanel.Visibility = Picked == "custom" ? Visibility.Visible : Visibility.Collapsed;
         GoButton.Content = "Use " + name;
         bool missing = _found.TryGetValue(Picked, out var s) && !s.Installed;
-        GetButton.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+        bool assist = missing && Picked == "ollama";
+        if (InstallPanel.Visibility == Visibility.Visible && !assist && Picked == "ollama" && s is { Installed: true })
+            InstallState.Text = ""; // közben feltelepült
+        InstallPanel.Visibility = assist ? Visibility.Visible : Visibility.Collapsed;
+        GetButton.Visibility = missing && !assist ? Visibility.Visible : Visibility.Collapsed;
         GetButton.Content = "Download " + name;
-        Note.Text = missing ? $"{name} is free. Install it, then come back here: NovaLLM will find it."
+        Note.Text = assist ? "" : missing ? $"{name} is free. Install it, then come back here: NovaLLM will find it."
             : Picked == "custom" ? "With an online service your messages leave this PC. With an address on your own network they don't." : "";
     }
 

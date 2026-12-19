@@ -6,8 +6,16 @@ const DOWNLOADS=window.NOVA_DOWNLOADS||{
  mac:'downloads/NovaLLM-Mac.zip'
 };
 (()=>{
-const G=$('#gate'),bare=LAN||LOCAL,html=String.raw;
+const G=$('#gate'),APP=!!window.NOVA_APP,bare=LAN||LOCAL||APP,html=String.raw;
 if(bare)document.body.classList.add('bare');
+if(APP){$('#get').hidden=true;document.body.classList.add('app');const k=$('.keep span');if(k)k.textContent=hu?'Emlékezzen erre a gépre az app':'Remember this PC in the app'}
+/* Az Android-app vissza gombja: előbb azt zárja be, ami nyitva van. Igaz, ha bezárt valamit. */
+window.novaBack=()=>{
+ if($('#reader')?.classList.contains('open')){closePost();return true}
+ if(G.classList.contains('menu-open')){menu(false);return true}
+ if(!$('#panel').hidden&&typeof shut==='function'){try{shut()}catch(e){}return true}
+ if(!$('#app').classList.contains('away')&&!$('#app').classList.contains('noside')&&innerWidth<=820){$('#app').classList.add('noside');return true}
+ return false};
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),eo=k=>1-(1-k)**3,eio=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2,back=k=>{const c=1.7;return 1+(c+1)*(k-1)**3+c*(k-1)**2};
 
 /* ---------- szövegek ---------- */

@@ -67,9 +67,36 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: NovaLLM-Mac.zip }
 
+  android:
+    name: Android app (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: echo "VERSION=${{ inputs.version || github.ref_name }}" | sed 's/=v/=/' >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: The app's page (the same as the website, built for the app)
+        run: python3 website-src/build.py
+      - name: Signing key (if it is set in the repository's secrets)
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > android/release.jks; else echo "No ANDROID_KEYSTORE secret yet, signing with a temporary key"; fi
+      - name: Build the .apk
+        env:
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android && gradle assembleRelease -PnovaVersion=$VERSION --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../NovaLLM-Android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: NovaLLM-Android.apk }
+
   release:
     name: Publish the release
-    needs: [windows, mac]
+    needs: [windows, mac, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,6 +117,7 @@ jobs:
           files: |
             files/NovaLLM-Setup.msi
             files/NovaLLM-Mac.zip
+            files/NovaLLM-Android.apk
 
   # A .dmg csak Macen készülhet. Ha a GitHub Mac-gépei épp foglaltak, a kiadás nem vár rá:
   # a .dmg utólag kerül hozzá, a weboldal pedig onnantól azt adja.

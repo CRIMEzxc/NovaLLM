@@ -8,3 +8,9 @@ _claude_tmp/
 *.msi
 *.dmg
 *.zip
+android/.gradle/
+android/build/
+android/app/build/
+android/release.jks
+*.apk
+*.jks

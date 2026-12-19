@@ -13,4 +13,8 @@ page = page.replace('%FONTS%', fonts).replace('%ICON%', 'data:image/png;base64,'
 for out in (here.parent / 'website' / 'index.html', here.parent / 'NovaLLM' / 'Web' / 'index.html'):
     out.parent.mkdir(exist_ok=True)
     out.write_text(page, 'utf-8')
+# Az Android-app ugyanezt az oldalt kapja, appként (nincs letöltés, nincs nyitóoldal)
+app = here.parent / 'android' / 'app' / 'src' / 'main' / 'assets' / 'index.html'
+app.parent.mkdir(parents=True, exist_ok=True)
+app.write_text(page.replace('<head>', '<head><script>window.NOVA_APP=1</script>', 1), 'utf-8')
 print(len(page) // 1024, 'KB')

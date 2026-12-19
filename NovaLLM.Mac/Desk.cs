@@ -1,3 +1,5 @@
+using System.Net.Http;
+using System.IO;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Windows.Threading;
@@ -19,7 +21,7 @@ public sealed class Desk
     private readonly List<Action<JsonObject>> _pages = [];
     private readonly TaskCompletionSource _quit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource<bool>? _ask;
-    private string _asking = "", _pullResult = "";
+    private string _asking = "", _pullResult = "", _installing = "";
     private DateTime _lastPage = DateTime.Now;
     private bool _dirty;
 
@@ -133,6 +135,12 @@ public sealed class Desk
                 _ = _pull.Start(Text("name"));
                 break;
             case "my.pullstop": _pull.Cancel(); break;
+            case "my.install":
+                if (_installing.Length > 0) break;
+                _installing = "Starting the download...";
+                _ = InstallEngine(s.Provider);
+                break;
+            case "my.shell": EngineInstaller.OpenShell(); break;
             case "my.system": s.System = Text("text"); _dirty = true; break;
             case "my.remember": _engine.Remember(Text("text")); break;
             case "my.forget": _state.Memories.Remove(Text("text")); _dirty = true; break;
@@ -152,10 +160,20 @@ public sealed class Desk
         return Setup();
     }
 
+    /// <summary>Letölti és megnyitja a motor hivatalos telepítőjét, közben mutatja, hol tart.</summary>
+    private async Task InstallEngine(string provider)
+    {
+        var progress = new Progress<(double Percent, string Detail)>(x => { _installing = $"{x.Detail}"; Push("setup"); });
+        try { await EngineInstaller.Install(provider, progress, CancellationToken.None); _installing = "The installer is open. Finish it, and NovaLLM finds the engine by itself."; }
+        catch (Exception e) when (e is HttpRequestException or IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { _installing = "Could not download it: " + e.Message; }
+        Push("setup");
+    }
+
     private JsonObject Setup() => new()
     {
         ["provider"] = _state.Settings.Provider, ["name"] = _engine.Provider.Name, ["url"] = _state.Settings.CustomUrl, ["running"] = _engine.Status.Running,
         ["installed"] = _engine.Status.Installed, ["canStart"] = _engine.Provider.CanStart, ["canPull"] = _engine.Provider.CanDownload, ["get"] = _engine.Provider.InstallUrl,
+        ["cmd"] = EngineInstaller.Command(_state.Settings.Provider), ["shell"] = EngineInstaller.Shell, ["installer"] = EngineInstaller.InstallerUrl(_state.Settings.Provider), ["installing"] = _installing,
         ["system"] = _state.Settings.System, ["memories"] = new JsonArray([.. _state.Memories.Select(m => (JsonNode)m)]),
         ["pull"] = _pull.Active ? new JsonObject { ["name"] = _pull.Name, ["percent"] = _pull.Percent, ["detail"] = _pull.Detail } : null, ["pulled"] = _pullResult,
         ["remote"] = _hub.Enabled, ["relay"] = _hub.RelayOnline, ["lan"] = _hub.LanUrl, ["code"] = _hub.Code, ["asking"] = _asking,

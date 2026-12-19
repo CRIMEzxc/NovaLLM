@@ -4,6 +4,13 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.2.1
+Easier start, and NovaLLM is now on Android.
+- New: Android app: your phone becomes a remote for NovaLLM on your PC, with the same chats, encrypted, from anywhere
+- New: Install assistant: if Ollama is missing, NovaLLM installs it with one click, or shows one command to paste into PowerShell or Terminal
+- New: NovaLLM notices by itself when Ollama is ready, you don't have to click anything
+- Improved: The Mac version shows the same install help in its settings
+
 ## 3.2.0
 Plugins: the model can now use tools, and you can add your own.
 - New: Tools: the model checks the date and time, and calculates exactly instead of guessing

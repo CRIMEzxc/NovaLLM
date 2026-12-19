@@ -105,6 +105,40 @@
             </StackPanel>
         </Grid>
 
+        <!-- Telepítési segéd: ha az Ollama nincs a gépen -->
+        <Border x:Name="InstallPanel" Margin="0,16,0,0" Padding="20,16" CornerRadius="18" BorderThickness="1" Visibility="Collapsed"
+                Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" c:Motion.Enter="Up">
+            <StackPanel>
+                <TextBlock Text="Install Ollama in one step" FontSize="17" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,14" TextWrapping="Wrap"
+                           Text="Pick one. NovaLLM notices by itself when Ollama is ready, you don't have to come back and click anything." />
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="5*" /><ColumnDefinition Width="20" /><ColumnDefinition Width="7*" /></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Let NovaLLM do it" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <Button x:Name="InstallButton" Content="Install Ollama for me" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="Install_Click" />
+                        <Grid x:Name="InstallBar" Height="6" Margin="0,12,0,4" Visibility="Collapsed">
+                            <Border CornerRadius="3" Background="{DynamicResource Panel2Brush}" />
+                            <Border x:Name="InstallFill" CornerRadius="3" Background="{DynamicResource AccentGradient}" HorizontalAlignment="Left" Width="0" />
+                        </Grid>
+                        <TextBlock x:Name="InstallState" Style="{StaticResource Hint}" TextWrapping="Wrap" FontSize="13" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock x:Name="CommandTitle" Text="Or paste this into PowerShell and press Enter" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <Border CornerRadius="12" Background="{DynamicResource CodeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="12,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <TextBox x:Name="CommandText" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextBrush}"
+                                         FontFamily="{StaticResource MonoFont}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button x:Name="CopyButton" Grid.Column="1" Content="Copy" Style="{StaticResource SoftButton}" Padding="12,5" Margin="10,0,0,0" Click="CopyCommand_Click" />
+                            </Grid>
+                        </Border>
+                        <Button x:Name="ShellButton" Content="Open PowerShell" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OpenShell_Click" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
         <TextBlock x:Name="Note" Style="{StaticResource Hint}" Margin="0,16,0,0" MinHeight="20" />
         <StackPanel Orientation="Horizontal" Margin="0,14,0,0" c:Motion.Enter="Up" c:Motion.Delay="340">
             <Button x:Name="GoButton" Content="Use Ollama" Style="{StaticResource PrimaryButton}" Padding="26,12" Click="Go_Click" />
