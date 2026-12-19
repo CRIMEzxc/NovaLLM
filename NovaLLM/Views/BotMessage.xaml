@@ -1,4 +1,4 @@
-<!-- A NovaLLM válasza: élő csillag, gondolatmenet, szöveg, hiba, alul a gombok és a sebesség -->
+<!-- NovaLLM's answer: live star, thought process, text, error, and below it the buttons and the speed -->
 <UserControl x:Class="Nova.Views.BotMessage" x:Name="Root"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,14 +16,14 @@
         <c:NovaStar Width="44" Live="{Binding IsLive}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-6,-7,0,0" />
 
         <StackPanel Grid.Column="1" Margin="0,3,0,0">
-            <!-- Gondolatmenet (lenyitható) -->
+            <!-- Thought process (expandable) -->
             <Expander Header="{Binding ThinkingHeader}" IsExpanded="{Binding IsThinkingOpen, Mode=TwoWay}"
                       Style="{StaticResource ThinkExpander}" Margin="0,0,0,10"
                       Visibility="{Binding HasThinking, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="{Binding ThinkingText}" TextWrapping="Wrap" />
             </Expander>
 
-            <!-- A használt toolok: mi fut éppen, mi lett kész. Egér alatt látszik az eredmény. -->
+            <!-- The tools used: what is running, what finished. The result shows under the mouse. -->
             <ItemsControl ItemsSource="{Binding Tools}" Focusable="False" Margin="0,0,0,8"
                           Visibility="{Binding HasTools, Converter={StaticResource BoolToVis}}">
                 <ItemsControl.ItemTemplate>
@@ -62,21 +62,21 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- A válasz szövege -->
+            <!-- The answer text -->
             <c:MarkdownView Markdown="{Binding Text}" FontSize="{DynamicResource UiFontSize}"
                             Visibility="{Binding HasText, Converter={StaticResource BoolToVis}}" />
 
-            <!-- Amíg nem jön az első szó -->
+            <!-- Until the first word arrives -->
             <TextBlock Text="Warming up..." Foreground="{DynamicResource DimBrush}" Margin="0,3,0,12"
                        Visibility="{Binding IsTyping, Converter={StaticResource BoolToVis}}" />
 
-            <!-- Hibaüzenet -->
+            <!-- Error message -->
             <Border CornerRadius="4,14,14,14" Padding="14,10" Margin="0,4,0,0" BorderThickness="1" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource RedBrush}"
                     Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
                 <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource RedBrush}" />
             </Border>
 
-            <!-- Másolás, újra, sebesség: az utolsó válasznál mindig, a többinél egér alatt látszik -->
+            <!-- Copy, retry, speed: always on the last answer, under the mouse on the others -->
             <StackPanel Orientation="Horizontal" Margin="-8,4,0,0" Height="32">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">

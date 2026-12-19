@@ -1,4 +1,4 @@
-<!-- Motorválasztó: az első indításkor jelenik meg, később a Beállításokból nyitható -->
+<!-- Engine picker: shows on first start, can be opened later from Settings -->
 <UserControl x:Class="Nova.Views.SetupView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,7 +8,7 @@
              xmlns:m="clr-namespace:Nova.Models"
              mc:Ignorable="d" d:DesignWidth="860" d:DesignHeight="560">
     <UserControl.Resources>
-        <!-- Egy nagy választókártya -->
+        <!-- One large choice card -->
         <Style x:Key="EngineCard" TargetType="RadioButton">
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -90,7 +90,7 @@
             </RadioButton>
         </Grid>
 
-        <!-- Csak a saját szerverhez -->
+        <!-- Only for your own server -->
         <Grid x:Name="CustomPanel" Margin="0,16,0,0" Visibility="Collapsed" c:Motion.Enter="Up">
             <Grid.ColumnDefinitions><ColumnDefinition Width="3*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
             <StackPanel>
@@ -105,7 +105,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- Telepítési segéd: ha az Ollama nincs a gépen -->
+        <!-- Install assistant: if Ollama isn't on the computer -->
         <Border x:Name="InstallPanel" Margin="0,16,0,0" Padding="20,16" CornerRadius="18" BorderThickness="1" Visibility="Collapsed"
                 Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource LineBrush}" c:Motion.Enter="Up">
             <StackPanel>

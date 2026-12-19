@@ -1,4 +1,4 @@
-<!-- Boot animáció. A tervezőben a Scene elem Progress értékét (0..1) állítva végignézheted a jelenetet. -->
+<!-- Boot animation. In the designer, set the Scene element's Progress (0..1) to step through the scene. -->
 <UserControl x:Class="Nova.Views.BootView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,7 +8,7 @@
              xmlns:m="clr-namespace:Nova.Models"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="780" Focusable="True">
     <UserControl.Resources>
-        <!-- Az animáció hossza itt állítható -->
+        <!-- The length of the animation is set here -->
         <Storyboard x:Key="Boot" Completed="Boot_Completed">
             <DoubleAnimation Storyboard.TargetName="Scene" Storyboard.TargetProperty="Progress" From="0" To="1" Duration="0:0:4.2" />
             <DoubleAnimation Storyboard.TargetName="Foot" Storyboard.TargetProperty="Opacity" From="0" To="1" BeginTime="0:0:0.3" Duration="0:0:0.6" />

@@ -8,7 +8,7 @@ using Nova.Models;
 
 namespace Nova.Services;
 
-/// <summary>Mentés ide: %APPDATA%\NOVA</summary>
+/// <summary>Saves here: %APPDATA%\NOVA</summary>
 public static class StateStore
 {
     public static readonly JsonSerializerOptions Json = new()
@@ -26,7 +26,7 @@ public static class StateStore
     private static string DevicesFile => Path.Combine(Folder, "devices.json");
     private static string ImagesFolder => Path.Combine(Folder, "images");
 
-    /// <summary>A mappán kívülre mutató nevet nem enged.</summary>
+    /// <summary>Doesn't allow a name pointing outside the folder.</summary>
     public static string ImagePath(string name) => Path.Combine(ImagesFolder, Path.GetFileName(name));
 
     public static string SaveImage(byte[] jpeg)
@@ -40,7 +40,7 @@ public static class StateStore
     public static void DeleteImages(Chat chat)
     {
         foreach (var name in chat.Messages.SelectMany(m => m.Images ?? []))
-            try { File.Delete(ImagePath(name)); } catch (IOException) { /* épp meg van nyitva, marad */ }
+            try { File.Delete(ImagePath(name)); } catch (IOException) { /* it is open right now, keep it */ }
     }
 
     public static AppState Load()
@@ -50,14 +50,14 @@ public static class StateStore
         try
         {
             var state = Clean(JsonSerializer.Deserialize<AppState>(File.ReadAllText(StateFile), Json));
-            // Egyszeri biztonsági másolat arról, amit a korábbi változat hagyott itt.
+            // A one-time backup of what the earlier version left here.
             var backup = Path.Combine(Folder, "state.before-novallm.json");
             if (!File.Exists(backup)) File.Copy(StateFile, backup);
             return state;
         }
         catch (JsonException)
         {
-            // Sérült fájl: félretesszük, nem írjuk felül.
+            // Damaged file: set it aside, don't overwrite it.
             File.Move(StateFile, Path.Combine(Folder, $"state.broken-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true);
             return new AppState();
         }
@@ -94,7 +94,7 @@ public static class StateStore
 
     public static void SaveDevices(IEnumerable<Device> devices) => Write(DevicesFile, JsonSerializer.Serialize(devices, Json));
 
-    /// <summary>Előbb ideiglenes fájlba ír, így áramszünetkor sem marad félkész mentés.</summary>
+    /// <summary>Writes to a temporary file first, so a power cut can't leave a half-written save.</summary>
     private static void Write(string path, string text)
     {
         Directory.CreateDirectory(Folder);
@@ -102,7 +102,7 @@ public static class StateStore
         File.Move(path + ".tmp", path, true);
     }
 
-    // ---- titkok: csak a te Windows-fiókod tudja visszafejteni ----
+    // ---- secrets: only your Windows account can decrypt them ----
 
     public static string Protect(byte[] secret) =>
         Convert.ToBase64String(ProtectedData.Protect(secret, null, DataProtectionScope.CurrentUser));

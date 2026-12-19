@@ -5,13 +5,13 @@ using System.Text.RegularExpressions;
 
 namespace Nova.Services;
 
-/// <summary>Egy méret (változat) egy modellből, gombként jelenik meg.</summary>
-/// <param name="PullName">Ezt kell letölteni.</param>
-/// <param name="Gb">Letöltési méret. Ha becslés, az IsEstimate igaz.</param>
+/// <summary>One size (variant) of a model, shown as a button.</summary>
+/// <param name="PullName">This is what to download.</param>
+/// <param name="Gb">Download size. If it is an estimate, IsEstimate is true.</param>
 public record ModelSize(string PullName, string Label, double Gb, bool IsEstimate)
 {
     public string Text => Gb > 0 ? $"{Label}  {(IsEstimate ? "~" : "")}{(Gb < 10 ? $"{Gb:0.0}" : $"{Gb:0}")} GB" : Label;
-    /// <summary>0: kényelmesen elfér, 1: szűkös, 2: nem fér a memóriába, -1: nem tudjuk.</summary>
+    /// <summary>0: fits comfortably, 1: tight, 2: doesn't fit in memory, -1: unknown.</summary>
     public int Fit => Gb <= 0 ? -1 : Gb * 1.25 < ModelCatalog.MemoryGb * 0.6 ? 0 : Gb * 1.1 < ModelCatalog.MemoryGb * 0.9 ? 1 : 2;
     public string Hint => Fit switch
     {
@@ -22,7 +22,7 @@ public record ModelSize(string PullName, string Label, double Gb, bool IsEstimat
     };
 }
 
-/// <summary>Egy modellcsalád a könyvtárban.</summary>
+/// <summary>A model family in the library.</summary>
 public class CatalogModel
 {
     public string Name { get; }
@@ -35,7 +35,7 @@ public class CatalogModel
     public bool Audio => Caps.Contains('a');
     public string Popularity { get; }
 
-    /// <summary>Ollama-könyvtár: a letöltési méretet a paraméterszámból becsüljük.</summary>
+    /// <summary>Ollama library: the download size is estimated from the parameter count.</summary>
     public CatalogModel(string name, string caps, double pulls, string[] tags, string kind)
     {
         (Name, Caps, MillionPulls) = (name, caps, pulls);
@@ -44,7 +44,7 @@ public class CatalogModel
             : tags.Select(t => new ModelSize($"{name}:{t}", t, ModelCatalog.EstimateGb(t), true)).ToArray();
     }
 
-    /// <summary>LM Studio vagy Hugging Face: egyetlen letölthető elem.</summary>
+    /// <summary>LM Studio or Hugging Face: a single downloadable item.</summary>
     public CatalogModel(string name, string caps, string popularity, ModelSize size) =>
         (Name, Caps, Popularity, Sizes) = (name, caps, popularity, [size]);
 }
@@ -53,7 +53,7 @@ public static partial class ModelCatalog
 {
     private static readonly HttpClient Web = new() { Timeout = TimeSpan.FromSeconds(12) };
 
-    /// <summary>A gép memóriája GB-ban.</summary>
+    /// <summary>The computer's memory in GB.</summary>
     public static double MemoryGb { get; } = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1e9;
 
     public static IReadOnlyList<CatalogModel> Ollama { get; } = Lines("models-ollama.txt")
@@ -62,7 +62,7 @@ public static partial class ModelCatalog
     public static IReadOnlyList<CatalogModel> LmStudio { get; } = Lines("models-lmstudio.txt")
         .Select(p => new CatalogModel(p[0], p[2], "", new ModelSize(p[0], "Download", Num(p[1]), false))).ToArray();
 
-    /// <summary>Élő keresés a Hugging Face GGUF-modelljei között (ezrek). Csak a keresőszót küldi el.</summary>
+    /// <summary>Live search among Hugging Face GGUF models (thousands). Only the search term is sent.</summary>
     public static async Task<CatalogModel[]> SearchHuggingFace(string query, string provider, CancellationToken ct)
     {
         var url = $"{HuggingFace}/api/models?filter=gguf&sort=downloads&direction=-1&limit=60&search={Uri.EscapeDataString(query)}";
@@ -81,14 +81,14 @@ public static partial class ModelCatalog
 
     public static string HuggingFace { get; } = Environment.GetEnvironmentVariable("NOVA_HF_URL") ?? "https://huggingface.co";
 
-    /// <summary>Q4-es tömörítésnél nagyjából 0,6 GB jut egymilliárd paraméterre, plusz egy kis állandó rész.</summary>
+    /// <summary>With Q4 quantization, roughly 0.6 GB per billion parameters, plus a small constant part.</summary>
     public static double EstimateGb(string tag)
     {
         var m = SizeTag().Match(tag);
         if (!m.Success) return 0;
         double experts = m.Groups["x"].Success ? Num(m.Groups["x"].Value) : 1;
         double billions = experts * Num(m.Groups["n"].Value) * (m.Groups["u"].Value == "m" ? 0.001 : 1);
-        if (m.Groups["e"].Success) billions *= 2; // Gemma „e2b/e4b”: a valós méret nagyjából a duplája
+        if (m.Groups["e"].Success) billions *= 2; // Gemma "e2b/e4b": the real size is roughly double
         return billions * 0.6 + 0.2;
     }
 

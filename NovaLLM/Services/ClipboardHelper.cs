@@ -5,7 +5,7 @@ namespace Nova.Services;
 
 public static class ClipboardHelper
 {
-    /// <summary>Vágólapra másol. Hamis, ha épp egy másik program foglalja a vágólapot.</summary>
+    /// <summary>Copies to the clipboard. False if another program is holding the clipboard.</summary>
     public static bool Copy(string text)
     {
         try { Clipboard.SetDataObject(text, true); return true; }

@@ -3,7 +3,7 @@ using System.Windows.Media;
 
 namespace Nova.Themes;
 
-/// <summary>Egy színtéma. Új témához elég egy új sor a ThemeManager.All listába.</summary>
+/// <summary>A color theme. For a new theme, one new line in the ThemeManager.All list is enough.</summary>
 public record Theme(string Name, string Side, string Back, string Panel, string Panel2, string Line, string Focus,
     string Text, string Dim, string Hot, string Accent1, string Accent2, string Accent3, string OnAccent, string Code)
 {
@@ -25,7 +25,7 @@ public static class ThemeManager
 {
     public static Theme[] All { get; } =
     [
-        //   név           oldalsáv   háttér     doboz      doboz2     keret      fókusz     szöveg     halvány    izzó       szín 1     szín 2     szín 3     gombszöveg kód
+        //   name          sidebar    background box        box2       border     focus      text       dim        glow       color 1    color 2    color 3    button txt code
         new("Supernova",   "#0D0916", "#120D1E", "#1C152B", "#281E3A", "#32274A", "#7A62A3", "#F8F1E7", "#A99EBC", "#FFEBC4", "#FFAE57", "#FF5277", "#8E5CFF", "#1E0B1C", "#0A0712"),
         new("Nebula",      "#0A0B16", "#0F1120", "#181B2E", "#22263E", "#2C3150", "#5F69A8", "#ECEEFA", "#9AA0C0", "#E2FAFF", "#4FD8F7", "#6C7BFF", "#C05CFF", "#080B1C", "#080914"),
         new("Aurora",      "#061110", "#091817", "#102624", "#173430", "#20453F", "#4B8E80", "#EAF7F1", "#8FB4A8", "#F0FFDD", "#A4EC72", "#2FD0A2", "#3F8DFF", "#05201A", "#040D0C"),
@@ -36,7 +36,7 @@ public static class ThemeManager
 
     public static Color Parse(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
-    /// <summary>Világos-e a téma (a Windows címsorához kell tudni).</summary>
+    /// <summary>Whether the theme is light (needed for the Windows title bar).</summary>
     public static bool IsLight { get; private set; }
 
     public static void Apply(string name)

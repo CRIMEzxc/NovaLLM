@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Nova.Services;
 
-/// <summary>Felolvasás a Windows saját hangjaival (SAPI). Nem kell hozzá internet.</summary>
+/// <summary>Reads aloud with Windows' own voices (SAPI). No internet needed.</summary>
 public static partial class Speaker
 {
     private static dynamic? _voice;
@@ -13,9 +13,9 @@ public static partial class Speaker
         get { try { return _voice is not null && (int)_voice.Status.RunningState == 2; } catch (Exception e) when (IsVoiceProblem(e)) { return false; } }
     }
 
-    public static void Stop() { try { _voice?.Speak("", 3); } catch (Exception e) when (IsVoiceProblem(e)) { /* már elhallgatott */ } }
+    public static void Stop() { try { _voice?.Speak("", 3); } catch (Exception e) when (IsVoiceProblem(e)) { /* already went quiet */ } }
 
-    /// <summary>Hiba esetén a hibaszöveg, siker esetén null.</summary>
+    /// <summary>The error text on failure, null on success.</summary>
     public static string? Say(string markdown)
     {
         try
@@ -27,7 +27,7 @@ public static partial class Speaker
             }
             var text = Plain(markdown);
             if (FindVoice(IsHungarian(text) ? "Language=40E" : "Language=409") is { } voice) _voice.Voice = voice;
-            _voice.Speak(text, 1 | 2 | 16); // háttérben, az előzőt megszakítva, sima szövegként
+            _voice.Speak(text, 1 | 2 | 16); // in the background, interrupting the previous one, as plain text
             return null;
         }
         catch (Exception e) when (IsVoiceProblem(e))
@@ -37,7 +37,7 @@ public static partial class Speaker
         }
     }
 
-    /// <summary>40E: magyar, 409: angol. Az újabb hangok (a magyar is) külön listában vannak. Ha nincs ilyen hang, az alapértelmezett szólal meg.</summary>
+    /// <summary>40E: Hungarian, 409: English. Newer voices (Hungarian too) are in a separate list. If there is no such voice, the default one speaks.</summary>
     private static object? FindVoice(string language)
     {
         try
@@ -50,7 +50,7 @@ public static partial class Speaker
                 if ((int)found.Count > 0) return found.Item(0);
             }
         }
-        catch (Exception e) when (IsVoiceProblem(e)) { /* régebbi Windows: marad a sima lista */ }
+        catch (Exception e) when (IsVoiceProblem(e)) { /* older Windows: keep the plain list */ }
         try
         {
             dynamic old = _voice!.GetVoices(language, "");

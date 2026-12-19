@@ -3,14 +3,14 @@ using Nova.Services;
 namespace Nova.Models;
 
 /// <summary>
-/// Mintaadatok a Visual Studio tervezőjéhez, hogy szerkesztés közben ne üres ablakot láss.
-/// A futó programban ezek nem jelennek meg.
+/// Sample data for the Visual Studio designer, so you don't see an empty window while editing.
+/// These don't appear in the running program.
 /// </summary>
 public static class DesignData
 {
     public static ChatMessage User { get; } = new()
     {
-        Role = "user", Content = "Szia! Mutass egy rövid példát.", Files = [new("notes.txt", "")]
+        Role = "user", Content = "Hi! Show me a short example.", Files = [new("notes.txt", "")]
     };
 
     public static ChatMessage Bot { get; } = new()
@@ -18,14 +18,14 @@ public static class DesignData
         Role = "assistant",
         CanRedo = true,
         Stats = "qwen3.5:4b, 212 tokens, 48 tokens/s",
-        Thinking = "Így néz ki a gondolatmenet doboza.",
-        Content = "Ez egy **minta válasz**, hogy lásd a kinézetet:\n\n- első pont\n- második pont `kóddal`\n\n```python\nprint(\"Szia!\")\n```"
+        Thinking = "This is what the thought process box looks like.",
+        Content = "This is a **sample answer**, so you can see the look:\n\n- first point\n- second point `with code`\n\n```python\nprint(\"Hi!\")\n```"
     };
 
-    public static Chat Chat { get; } = new() { Title = "Minta beszélgetés", Pinned = true, Messages = [User, Bot] };
+    public static Chat Chat { get; } = new() { Title = "Sample chat", Pinned = true, Messages = [User, Bot] };
 
     public static Chat[] Chats { get; } =
-        [Chat, new() { Title = "Receptötletek vacsorára" }, new() { Title = "Python szkript fájlokhoz" }];
+        [Chat, new() { Title = "Dinner recipe ideas" }, new() { Title = "Python script for files" }];
 
     public static string[] Models { get; } = ["qwen3.5:4b", "gemma4:e4b"];
 

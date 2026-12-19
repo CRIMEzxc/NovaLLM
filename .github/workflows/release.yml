@@ -1,7 +1,7 @@
-# Új verzió kiadása: írd be a változásokat a CHANGELOG.md tetejére, aztán:
+# New release: write the changes at the top of CHANGELOG.md, then:
 #   git tag v3.2.0 && git push origin v3.2.0
-# A GitHub ekkor magától elkészíti a Windows (.msi) és a Mac (.dmg) telepítőt,
-# és kiadja őket a CHANGELOG szövegével. A weboldal innen olvassa a kiadásokat és a letöltéseket.
+# GitHub then builds the Windows (.msi) and Mac (.dmg) installers by itself,
+# and publishes them with the CHANGELOG text. The website reads the releases and downloads from here.
 name: Release
 
 on:
@@ -119,8 +119,8 @@ jobs:
             files/NovaLLM-Mac.zip
             files/NovaLLM-Android.apk
 
-  # A .dmg csak Macen készülhet. Ha a GitHub Mac-gépei épp foglaltak, a kiadás nem vár rá:
-  # a .dmg utólag kerül hozzá, a weboldal pedig onnantól azt adja.
+  # A .dmg can only be made on a Mac. If GitHub's Mac machines are busy, the release doesn't wait for it:
+  # the .dmg is added afterwards, and from then on the website offers it.
   dmg:
     name: Mac disk image (.dmg)
     needs: [release]

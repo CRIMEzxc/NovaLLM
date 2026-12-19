@@ -36,7 +36,7 @@ public partial class ModelsView : UserControl
 
     private async void Show()
     {
-        if (_main is null || List is null || Filters is null || EmptyText is null || ByNameButton is null) return; // még töltődik
+        if (_main is null || List is null || Filters is null || EmptyText is null || ByNameButton is null) return; // still loading
         _search?.Cancel();
         var provider = _main.Engine.Provider;
         var q = SearchBox.Text.Trim();
@@ -66,11 +66,11 @@ public partial class ModelsView : UserControl
             Fill([], "Searching...");
             try
             {
-                await Task.Delay(350, cts.Token); // megvárjuk, amíg befejezed a gépelést
+                await Task.Delay(350, cts.Token); // wait until you finish typing
                 var found = await ModelCatalog.SearchHuggingFace(q, provider.Id, cts.Token);
                 if (!cts.IsCancellationRequested) Fill(found, "No GGUF model matches this.");
             }
-            catch (Exception) when (cts.IsCancellationRequested) { /* közben mást írtál be */ }
+            catch (Exception) when (cts.IsCancellationRequested) { /* you typed something else meanwhile */ }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException) { Fill([], "Hugging Face can't be reached right now. Check your internet connection."); }
         }
     }
@@ -92,7 +92,7 @@ public partial class ModelsView : UserControl
 
     private void SearchBox_KeyDown(object sender, KeyEventArgs e)
     {
-        // Enter csak akkor tölt le, ha ez láthatóan egy pontos név (van benne méret vagy útvonal).
+        // Enter only downloads if this is clearly an exact name (it has a size or a path).
         if (e.Key == Key.Enter && (SearchBox.Text.Contains(':') || SearchBox.Text.Contains('/'))) ByName_Click(sender, e);
     }
 
@@ -108,7 +108,7 @@ public partial class ModelsView : UserControl
         if (sender is FrameworkElement { DataContext: ModelInfo m }) _main?.UseModel(m.Id);
     }
 
-    /// <summary>Törlés két kattintással: az első csak figyelmeztet.</summary>
+    /// <summary>Delete with two clicks: the first one only warns.</summary>
     private async void Delete_Click(object sender, RoutedEventArgs e)
     {
         if (_main is null || sender is not FrameworkElement { DataContext: ModelInfo m }) return;

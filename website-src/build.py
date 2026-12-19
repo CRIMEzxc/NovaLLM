@@ -1,4 +1,4 @@
-"""A weboldal összerakása egyetlen fájlba (betűkkel, ikonnal). Futtatás: python build.py"""
+"""Puts the website together into a single file (with fonts and icon). Run: python build.py"""
 import base64, pathlib
 here = pathlib.Path(__file__).parent
 b64 = lambda p: base64.b64encode((here / p).read_bytes()).decode()
@@ -13,7 +13,7 @@ page = page.replace('%FONTS%', fonts).replace('%ICON%', 'data:image/png;base64,'
 for out in (here.parent / 'website' / 'index.html', here.parent / 'NovaLLM' / 'Web' / 'index.html'):
     out.parent.mkdir(exist_ok=True)
     out.write_text(page, 'utf-8')
-# Az Android-app ugyanezt az oldalt kapja, appként (nincs letöltés, nincs nyitóoldal)
+# The Android app gets the same page, as an app (no download section, no landing page)
 app = here.parent / 'android' / 'app' / 'src' / 'main' / 'assets' / 'index.html'
 app.parent.mkdir(parents=True, exist_ok=True)
 app.write_text(page.replace('<head>', '<head><script>window.NOVA_APP=1</script>', 1), 'utf-8')

@@ -25,7 +25,7 @@ h1,h2{font-family:var(--title);font-weight:600;line-height:1.1;margin:0;text-wra
 .view{position:fixed;inset:0;z-index:1;transition:opacity .5s}
 .view.away{opacity:0;pointer-events:none}
 
-/* ---------- csatlakozás + nyitóoldal ---------- */
+/* ---------- connect + landing page ---------- */
 *{-webkit-tap-highlight-color:transparent}
 :focus:not(:focus-visible){outline:none}
 button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -33,7 +33,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .wrap{width:100%;max-width:1140px;margin:0 auto;padding:0 clamp(18px,5vw,56px)}
 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 
-/* fejléc */
+/* header */
 #top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:14px clamp(18px,4vw,44px);padding-top:max(14px,env(safe-area-inset-top));transition:background .35s,border-color .35s,backdrop-filter .35s;border-bottom:1px solid transparent;animation:drop .9s cubic-bezier(.2,.9,.2,1) .1s backwards}
 #top.stuck{background:rgb(13 9 22/.72);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-color:rgb(50 39 74/.7)}
 .brand{display:flex;align-items:center;gap:11px;font:600 18px var(--title);color:var(--ink);text-decoration:none;margin-right:auto}
@@ -57,7 +57,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .menu-open #sheet a{opacity:1;transform:none;transition-delay:calc(.08s + var(--k)*.06s)}
 #sheet a.cta{font:600 17px var(--body);justify-content:center;min-height:54px;margin-top:22px}
 
-/* hős rész */
+/* hero section */
 #hero{flex:1 0 auto;min-height:calc(100vh - 70px);min-height:calc(100svh - 70px);display:grid;justify-items:center;align-content:end;padding:32vh 20px 3vh;text-align:center;position:relative}
 .chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--hot);background:rgb(28 21 43/.65);border:1px solid var(--line);border-radius:30px;padding:6px 14px 6px 10px;margin-bottom:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgb(110 231 160/.6);animation:ping 2s infinite}
@@ -95,7 +95,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .cue b{width:26px;height:42px;border:2px solid currentColor;border-radius:14px;position:relative;opacity:.8}
 .cue b::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:var(--a1);animation:wheel 1.8s infinite}
 @keyframes wheel{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}80%{opacity:0;transform:translateY(12px)}100%{opacity:0}}
-/* belépő animáció (betöltéskor) */
+/* entrance animation (on load) */
 .in0{animation:rise 1s cubic-bezier(.2,.9,.2,1) var(--d,0s) backwards}
 @keyframes rise{from{opacity:0;transform:translateY(28px);filter:blur(10px)}}
 @keyframes drop{from{opacity:0;transform:translateY(-100%)}}
@@ -113,7 +113,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .head{margin-bottom:clamp(34px,5vw,56px)}
 .head.mid{text-align:center;display:grid;justify-items:center}.head.mid .sub{margin-inline:auto}
 
-/* görgetésre animálódó szöveg */
+/* text that animates on scroll */
 .rv{opacity:0;transform:translateY(46px);transition:opacity 1s cubic-bezier(.2,.9,.2,1),transform 1.1s cubic-bezier(.2,.9,.2,1),filter 1s;transition-delay:var(--d,0s)}
 @media(hover:hover){.rv{filter:blur(8px)}}
 .rv.in{opacity:1;transform:none;filter:none}
@@ -123,7 +123,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .split.in .w>i{transform:none;opacity:1}
 .noanim .rv{opacity:1;transform:none;filter:none}.noanim .split .w>i{transform:none;opacity:1}
 
-/* videólejátszó */
+/* video player */
 .player{position:relative;border-radius:clamp(16px,2.4vw,26px);padding:1.5px;background:linear-gradient(135deg,rgb(255 174 87/.65),rgb(255 82 119/.4) 40%,rgb(142 92 255/.55));box-shadow:0 40px 120px -40px rgb(255 82 119/.45),0 30px 80px -30px rgb(142 92 255/.5)}
 .player>.in{background:#0a0713;border-radius:inherit;overflow:hidden}
 .screen{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0b0815;cursor:pointer}
@@ -145,7 +145,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .bigplay i{width:clamp(56px,9vw,84px);height:clamp(56px,9vw,84px);border-radius:50%;background:var(--grad);display:grid;place-items:center;box-shadow:0 10px 40px rgb(255 82 119/.5)}
 .bigplay svg{width:40%;fill:var(--on);stroke:none;margin-left:6%}
 
-/* demó jelenet */
+/* demo scene */
 .d-bg{position:absolute;inset:0;background:radial-gradient(60% 80% at 85% 0%,rgb(142 92 255/.35),transparent 70%),radial-gradient(50% 70% at 10% 100%,rgb(255 82 119/.22),transparent 70%),#0b0815}
 .win{position:absolute;border-radius:14px;background:#120d1e;border:1px solid #32274a;box-shadow:0 30px 80px rgb(0 0 0/.55);overflow:hidden}
 .win .tb{height:30px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#0d0916;border-bottom:1px solid #261d38;font-size:12px;color:var(--dim)}
@@ -192,7 +192,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .cur svg{width:100%;height:100%;fill:#fff;stroke:#111;stroke-width:1.4}
 .ripple{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--a1);z-index:29;pointer-events:none;opacity:0}
 
-/* hogyan működik */
+/* how it works */
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,24px);counter-reset:s}
 .card{position:relative;background:rgb(28 21 43/.6);border:1px solid var(--line);border-radius:24px;padding:clamp(22px,3vw,32px);overflow:hidden;isolation:isolate;transition:border-color .3s,transform .5s cubic-bezier(.2,.9,.2,1)}
 .card::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(380px circle at var(--mx,50%) var(--my,0%),rgb(255 174 87/.14),transparent 60%);opacity:0;transition:opacity .4s}
@@ -205,7 +205,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,rgb(255 174 87/.18),rgb(142 92 255/.18));border:1px solid var(--line);margin-bottom:18px}
 .ico svg{width:25px;height:25px;color:var(--a1)}
 
-/* letöltés */
+/* download */
 #get .dl{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
 .dlb{position:relative;display:flex;align-items:center;gap:18px;text-decoration:none;color:var(--ink);background:rgb(28 21 43/.75);border:1px solid var(--line);border-radius:22px;padding:20px 24px;overflow:hidden;transition:transform .35s cubic-bezier(.2,.9,.2,1),border-color .3s,box-shadow .3s;isolation:isolate}
 .dlb:hover{transform:translateY(-3px);border-color:var(--focus);box-shadow:0 20px 50px -24px rgb(142 92 255/.6)}
@@ -339,7 +339,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 #reader article>*{animation:rise .8s cubic-bezier(.2,.9,.2,1) backwards;animation-delay:calc(.15s + var(--k,0)*.05s)}
 .cv{background:#140e22}
 
-/* lábléc */
+/* footer */
 footer.ft{border-top:1px solid var(--line);padding:34px 0 calc(34px + env(safe-area-inset-bottom));color:var(--dim);font-size:14px;background:rgb(13 9 22/.9)}
 footer.ft .wrap{display:flex;flex-wrap:wrap;gap:16px 26px;align-items:center}
 footer.ft a{color:var(--dim);text-decoration:none}footer.ft a:hover{color:var(--ink)}
@@ -347,7 +347,7 @@ footer.ft .brand{font-size:16px;margin-right:auto}footer.ft .brand img{width:30p
 #dtoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:45;transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.45s cubic-bezier(.2,.9,.2,1);background:var(--panel2);border:1px solid var(--focus);border-radius:18px;padding:12px 18px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 28px);font-size:15px;box-shadow:0 20px 50px rgb(0 0 0/.5)}
 #dtoast.on{opacity:1;transform:translate(-50%)}#dtoast.err{border-color:var(--red)}#dtoast.err i{background:var(--red)}#dtoast i{width:10px;height:10px;border-radius:50%;background:var(--green);flex:none}
 
-/* csak a gépen futó / Wi-Fis változatban nincs nyitóoldal */
+/* the local / Wi-Fi version has no landing page */
 .bare .extra{display:none!important}
 
 /* tablet */
@@ -366,7 +366,7 @@ footer.ft .brand{font-size:16px;margin-right:auto}footer.ft .brand img{width:30p
 }
 @media(max-width:380px){.dlb{padding:16px 16px;gap:12px}.dlb>svg{width:30px;height:30px}.dlb b{font-size:17px}.dlb .go{display:none}.time{display:none}}
 
-/* ---------- csevegés ---------- */
+/* ---------- chat ---------- */
 #app{display:flex}
 #side{width:290px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:10px;padding:14px 12px calc(12px + env(safe-area-inset-bottom));transition:margin .32s cubic-bezier(.2,.9,.2,1);z-index:3}
 #side .name{display:flex;align-items:center;gap:11px;font:600 17px var(--title);padding:2px 4px 6px}
@@ -443,7 +443,7 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 
 .rv.dlb,.rv.post,.rv.card,.rv.player{transition:opacity 1s cubic-bezier(.2,.9,.2,1),transform 1.1s cubic-bezier(.2,.9,.2,1),filter 1s,border-color .3s,box-shadow .4s,background .3s;transition-delay:var(--d,0s)}
 .rv.rd{transition-delay:0s}
-/* csevegés: telefon és tablet */
+/* chat: phone and tablet */
 #side{width:min(290px,86vw)}
 @media(min-width:821px) and (max-width:1100px){#side{width:250px}#app.noside #side{margin-left:-250px}#msgs{padding:12px 22px 30px}}
 @media(max-width:820px){#msgs{padding:10px 14px 24px}#comp{padding:0 10px calc(10px + env(safe-area-inset-bottom))}.me div{max-width:88%}#lost{white-space:normal;width:max-content;max-width:calc(100vw - 32px);text-align:center}

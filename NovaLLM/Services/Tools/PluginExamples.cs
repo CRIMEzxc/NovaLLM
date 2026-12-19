@@ -1,6 +1,6 @@
 namespace Nova.Services.Tools;
 
-/// <summary>Példa pluginok. Az első indításkor a plugins\_examples mappába kerülnek; onnan másold ki azt, amelyik kell.</summary>
+/// <summary>Example plugins. On first start they go into the plugins\_examples folder; copy out the one you need.</summary>
 public static class PluginExamples
 {
     public const string Readme = """
@@ -117,7 +117,7 @@ public static class PluginExamples
               ]
             }
             """), ("count.py", """
-            # A NovaLLM a modell által adott értékeket JSON-ként küldi a bemenetre.
+            # NovaLLM sends the values given by the model to standard input as JSON.
             import json, sys
             args = json.load(sys.stdin)
             text = args.get("text", "")

@@ -18,7 +18,7 @@ using Nova.Views;
 
 namespace Nova;
 
-/// <summary>Csatolmány a beviteli mezőben, küldés előtt.</summary>
+/// <summary>An attachment in the input box, before sending.</summary>
 public record Attachment(string Name, BitmapSource? Thumb, byte[]? Jpeg, string? Text);
 
 public partial class MainWindow : Window
@@ -33,7 +33,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _engineTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     private readonly ObservableCollection<Attachment> _attachments = [];
     private bool _stickToBottom = true;
-    private bool _filling;                // igaz, amíg mi töltjük a listákat (nem a felhasználó kattint)
+    private bool _filling;                // true while we fill the lists (not the user clicking)
     private bool _haloOn, _sheetLocked;
     private Chat? _deleteArmed;
     private TaskCompletionSource<bool?>? _ask;
@@ -72,11 +72,11 @@ public partial class MainWindow : Window
         ShowChatList();
         ShowChat();
         ShowConnect();
-        // Az első képkocka előtt takarja el a boot jelenet a felületet.
+        // The boot scene covers the interface before the first frame.
         if (State.Settings.BootAnimation && Motion.Enabled) BootLayer.Children.Add(new BootView());
     }
 
-    // ==================== indulás ====================
+    // ==================== startup ====================
 
     protected override async void OnContentRendered(EventArgs e)
     {
@@ -98,7 +98,7 @@ public partial class MainWindow : Window
         if (!Engine.Status.Running && Engine.Status.Installed && Engine.Provider.CanStart && State.Settings.Autostart) await Engine.Start();
     }
 
-    /// <summary>Ami a boot animáció alatt tényleg történik.</summary>
+    /// <summary>What really happens during the boot animation.</summary>
     private async Task Prepare(BootView boot)
     {
         boot.Status = State.Chats.Count == 0 ? "Getting ready" : $"Loaded {State.Chats.Count} chat{(State.Chats.Count == 1 ? "" : "s")}";
@@ -118,7 +118,7 @@ public partial class MainWindow : Window
         BootLayer.Children.Clear();
     }
 
-    /// <summary>Boot animáció újra, a Beállításokból.</summary>
+    /// <summary>Boot animation again, from Settings.</summary>
     public async Task PlayBoot()
     {
         if (BootLayer.Children.Count > 0) return;
@@ -129,7 +129,7 @@ public partial class MainWindow : Window
         BootLayer.Children.Clear();
     }
 
-    /// <summary>Motorválasztó. Első indításkor kötelező, később bezárható.</summary>
+    /// <summary>Engine picker. Required on first start, closable later.</summary>
     public async Task ChooseProvider()
     {
         bool first = State.Settings.Provider.Length == 0;
@@ -153,9 +153,9 @@ public partial class MainWindow : Window
         Hub.Stop();
     }
 
-    // ==================== mentés ====================
+    // ==================== saving ====================
 
-    /// <summary>Kis késleltetéssel ment, így gépelés közben nem ír folyton a lemezre.</summary>
+    /// <summary>Saves with a short delay, so it doesn't keep writing to disk while you type.</summary>
     public void SaveSoon()
     {
         _saveTimer.Stop();
@@ -169,12 +169,12 @@ public partial class MainWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ShowToast("Could not save: " + e.Message); }
     }
 
-    // ==================== beszélgetések listája ====================
+    // ==================== chat list ====================
 
     private void ShowChatList()
     {
         var q = SearchBox.Text.Trim();
-        // A címben és az üzenetekben is keres.
+        // Searches the titles and the messages too.
         var items = Engine.Sorted.Where(c => q.Length == 0 || c.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase)
             || c.Messages.Any(m => m.Content.Contains(q, StringComparison.CurrentCultureIgnoreCase))).ToList();
         _filling = true;
@@ -204,7 +204,7 @@ public partial class MainWindow : Window
 
     private void NewChat_Click(object sender, RoutedEventArgs e)
     {
-        if (Current is not { Messages.Count: 0 }) // egy üres beszélgetés elég
+        if (Current is not { Messages.Count: 0 }) // one empty chat is enough
         {
             State.Active = Engine.Create().Id;
             ShowChatList();
@@ -213,7 +213,7 @@ public partial class MainWindow : Window
         InputBox.Focus();
     }
 
-    /// <summary>Törlés két kattintással: az első csak figyelmeztet.</summary>
+    /// <summary>Delete with two clicks: the first one only warns.</summary>
     public async void DeleteChat(Chat chat)
     {
         if (_deleteArmed != chat)
@@ -236,7 +236,7 @@ public partial class MainWindow : Window
         SaveSoon();
     }
 
-    // ==================== üzenetek ====================
+    // ==================== messages ====================
 
     private void ShowChat()
     {
@@ -245,7 +245,7 @@ public partial class MainWindow : Window
         bool empty = chat is not { Messages.Count: > 0 };
         Welcome.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
         ExportButton.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-        if (chat is not null) // az „újra” gomb csak az utolsó, már kész válasznál látszik
+        if (chat is not null) // the "retry" button only shows on the last, finished answer
             foreach (var m in chat.Messages) m.CanRedo = !chat.IsBusy && !m.IsUser && m == chat.Messages[^1];
         if (_stickToBottom) MessageScroll.ScrollToBottom();
         ShowSendButton();
@@ -263,7 +263,7 @@ public partial class MainWindow : Window
 
     private void Down_Click(object sender, RoutedEventArgs e) { _stickToBottom = true; MessageScroll.ScrollToBottom(); }
 
-    // A kódblokkok és szövegdobozok különben elnyelnék az egérgörgőt.
+    // Otherwise the code blocks and text boxes would swallow the mouse wheel.
     private void MessageScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         MessageScroll.ScrollToVerticalOffset(MessageScroll.VerticalOffset - e.Delta);
@@ -279,7 +279,7 @@ public partial class MainWindow : Window
     private void InputBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && PasteImage()) { e.Handled = true; return; }
-        if (e.Key != Key.Enter || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return; // Shift+Enter: új sor
+        if (e.Key != Key.Enter || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) return; // Shift+Enter: new line
         e.Handled = true;
         if (Current is not { IsBusy: true }) SendText(InputBox.Text);
     }
@@ -318,7 +318,7 @@ public partial class MainWindow : Window
     public async void EditMessage(ChatMessage m, string text) { _stickToBottom = true; if (Current is { } chat) await Engine.Edit(chat, m, text); }
     public void CopyText(string text) => ShowToast(ClipboardHelper.Copy(text) ? "Copied" : "Could not copy, try again");
 
-    // ==================== csatolmányok ====================
+    // ==================== attachments ====================
 
     private void Attach_Click(object sender, RoutedEventArgs e)
     {
@@ -377,7 +377,7 @@ public partial class MainWindow : Window
         catch (System.Runtime.InteropServices.ExternalException) { return false; }
     }
 
-    /// <summary>Legfeljebb 1280 képpontos JPEG: ennyi elég a modellnek, és gyorsabb.</summary>
+    /// <summary>JPEG of at most 1280 pixels: enough for the model, and faster.</summary>
     private static Attachment MakeImage(string name, BitmapSource image)
     {
         double k = Math.Min(1, 1280.0 / Math.Max(image.PixelWidth, image.PixelHeight));
@@ -405,7 +405,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ShowToast("Could not save: " + ex.Message); }
     }
 
-    // ==================== motor és modellek ====================
+    // ==================== engine and models ====================
 
     private async void EngineButton_Click(object sender, RoutedEventArgs e)
     {
@@ -437,7 +437,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            // Csak változáskor cseréljük, különben becsukná a nyitott listát.
+            // Only replace it when it changes, otherwise it would close the open list.
             if (ModelBox.ItemsSource is not string[] old || !old.SequenceEqual(ids)) ModelBox.ItemsSource = ids;
             ModelBox.SelectedItem = State.Settings.Model;
         }
@@ -448,7 +448,7 @@ public partial class MainWindow : Window
         ShowLibraryButton();
     }
 
-    /// <summary>Lassú „szívverés” a zöld pötty körül, amíg fut a motor.</summary>
+    /// <summary>A slow "heartbeat" around the green dot while the engine runs.</summary>
     private void Halo(bool on)
     {
         on &= Motion.Enabled;
@@ -503,7 +503,7 @@ public partial class MainWindow : Window
 
     private void ShowThinking() => ThinkToggle.IsChecked = State.Settings.Think;
 
-    // ==================== távoli elérés ====================
+    // ==================== remote access ====================
 
     public async Task SetRemote(bool on)
     {
@@ -515,11 +515,11 @@ public partial class MainWindow : Window
 
     private void ShowConnect() => ConnectIcon.SetResourceReference(Nova.Controls.Icon.ForegroundProperty, Hub.Enabled ? "GreenBrush" : "TextBrush");
 
-    /// <summary>Megkérdezi, beengeded-e az új eszközt. Egy perc után magától elutasítja.</summary>
+    /// <summary>Asks whether you let the new device in. Refuses by itself after a minute.</summary>
     private async Task<bool> AskDevice(string name) => await Ask("Let this device in?", name,
         "It will be able to read all your chats and use your models. Only allow it if you just typed the code there yourself.", false) is true;
 
-    /// <summary>Megkérdezi, lefuthat-e egy tool, amit a modell használni akar. A „Mindig engedd” után többet nem kérdez.</summary>
+    /// <summary>Asks whether a tool the model wants to use may run. After "Always allow" it doesn't ask again.</summary>
     private async Task<bool> AskTool(Services.Tools.Tool tool, ToolStep step)
     {
         var what = tool is Services.Tools.PluginTool { Kind: "command" } ? "It runs a program on this PC" : "It sends a request to the internet or your network";
@@ -546,7 +546,7 @@ public partial class MainWindow : Window
             Motion.Play(AskBox, Entrance.Grow);
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
-            AskNo.Focus(); // egy véletlen Enter ne engedjen be semmit
+            AskNo.Focus(); // an accidental Enter must not let anything in
             var done = await Task.WhenAny(_ask.Task, Task.Delay(TimeSpan.FromSeconds(60)));
             return done == _ask.Task ? _ask.Task.Result : false;
         }
@@ -563,14 +563,14 @@ public partial class MainWindow : Window
     private void AskNo_Click(object sender, RoutedEventArgs e) => _ask?.TrySetResult(false);
     private void AskAlways_Click(object sender, RoutedEventArgs e) => _ask?.TrySetResult(null);
 
-    // ==================== felúszó lap ====================
+    // ==================== slide-in sheet ====================
 
     public void ShowSheet(UserControl view, bool canClose = true)
     {
         (SheetContent.Content as SetupView)?.Cancel();
         bool wasOpen = SheetLayer.IsVisible;
         SheetContent.Content = view;
-        // A modellkönyvtár maga görget, a többi lapot mi görgetjük.
+        // The model library scrolls by itself, we scroll the other sheets.
         SheetScroll.VerticalScrollBarVisibility = view is ModelsView ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
         SheetScroll.ScrollToTop();
         _sheetLocked = !canClose;
@@ -589,14 +589,14 @@ public partial class MainWindow : Window
         if (!Motion.Enabled) { Hide(); return; }
         var closing = SheetContent.Content;
         var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(170));
-        fade.Completed += (_, _) => { if (SheetContent.Content == closing) Hide(); }; // közben nyílhatott egy másik lap
+        fade.Completed += (_, _) => { if (SheetContent.Content == closing) Hide(); }; // another sheet may have opened meanwhile
         SheetLayer.BeginAnimation(OpacityProperty, fade);
     }
 
     private void SheetClose_Click(object sender, RoutedEventArgs e) => CloseSheet();
     private void Scrim_MouseDown(object sender, MouseButtonEventArgs e) { if (!_sheetLocked) CloseSheet(); }
 
-    // ==================== fejléc, téma, gyorsbillentyűk ====================
+    // ==================== header, theme, shortcuts ====================
 
     private void Menu_Click(object sender, RoutedEventArgs e)
     {
@@ -606,7 +606,7 @@ public partial class MainWindow : Window
         Sidebar.BeginAnimation(WidthProperty, slide);
     }
 
-    /// <summary>A régi képről átúszik az új színekre.</summary>
+    /// <summary>Fades from the old picture to the new colors.</summary>
     public void ChangeTheme(string name)
     {
         if (Motion.Enabled && Root.ActualWidth > 0)

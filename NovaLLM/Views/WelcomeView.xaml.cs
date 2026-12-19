@@ -9,7 +9,7 @@ public partial class WelcomeView : UserControl
 
     public string Sub { set => SubText.Text = value; }
 
-    /// <summary>Bármelyik kártya: a saját szövegét küldi el üzenetként.</summary>
+    /// <summary>Any card: sends its own text as a message.</summary>
     private void Card_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Content: string text }) (Window.GetWindow(this) as MainWindow)?.SendText(text);

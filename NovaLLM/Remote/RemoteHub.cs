@@ -11,12 +11,12 @@ using Nova.Services;
 namespace Nova.Remote;
 
 /// <summary>
-/// Párosítás kóddal és a csatlakozott eszközök kezelése. Az internetes kapcsolat ingyenes nyilvános
-/// MQTT-közvetítőkön megy át, végponttól végpontig titkosítva (lásd Crypto.cs).
+/// Pairing with a code and managing connected devices. The internet connection goes through free public
+/// MQTT relays, encrypted end to end (see Crypto.cs).
 /// </summary>
 public class RemoteHub
 {
-    /// <summary>A weboldalban (Web/index.html, RELAYS) ugyanennek a listának kell lennie.</summary>
+    /// <summary>The web page (Web/index.html, RELAYS) must have the same list.</summary>
     private static readonly string[] Brokers =
         Environment.GetEnvironmentVariable("NOVA_RELAYS")?.Split(',') ?? ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 
@@ -52,12 +52,12 @@ public class RemoteHub
     public string? Code => _pairing?.Code;
     public DateTime? CodeExpires => _pairing?.Expires;
     public string LanUrl => _lan.Url;
-    /// <summary>Épp a válaszodra vár egy új eszköz.</summary>
+    /// <summary>A new device is waiting for your answer.</summary>
     public bool IsAsking => _asking > 0;
 
-    /// <summary>A felület kérdezi meg tőled: beengeded ezt az eszközt?</summary>
+    /// <summary>The interface asks you: do you let this device in?</summary>
     public Func<string, string, Task<bool>> Approve { get; set; } = (_, _) => Task.FromResult(false);
-    /// <summary>Bármi változott (kód, eszközök, kapcsolat). Háttérszálról is jöhet.</summary>
+    /// <summary>Anything changed (code, devices, connection). May come from a background thread.</summary>
     public event Action? Changed;
 
     public RemoteHub(RemoteApi api)
@@ -87,7 +87,7 @@ public class RemoteHub
         Changed?.Invoke();
     }
 
-    // ==================== kód ====================
+    // ==================== code ====================
 
     public async Task NewCode()
     {
@@ -108,7 +108,7 @@ public class RemoteHub
         Changed?.Invoke();
     }
 
-    /// <summary>Wi-Fis párosítás: kód ellenőrzése. 5 rossz próba után új kód készül.</summary>
+    /// <summary>Wi-Fi pairing: checks the code. After 5 wrong tries a new code is made.</summary>
     public bool CheckCode(string code)
     {
         lock (_pairLock)
@@ -122,7 +122,7 @@ public class RemoteHub
         return false;
     }
 
-    /// <summary>Csak egyszer használható: aki előbb ér ide, azé a kód.</summary>
+    /// <summary>Single use only: whoever gets here first gets the code.</summary>
     public bool ConsumeCode(string code)
     {
         lock (_pairLock)
@@ -185,7 +185,7 @@ public class RemoteHub
         if (d.Kind == "relay") _ = Topics(d.Id, true);
     }
 
-    // ==================== közvetítő ====================
+    // ==================== relay ====================
 
     private async Task KeepConnected(Uri broker, CancellationToken ct)
     {
@@ -205,7 +205,7 @@ public class RemoteHub
                     Changed?.Invoke();
                 }, ct);
             }
-            catch (Exception e) when (e is WebSocketException or IOException or OperationCanceledException or InvalidOperationException) { /* újrapróbáljuk */ }
+            catch (Exception e) when (e is WebSocketException or IOException or OperationCanceledException or InvalidOperationException) { /* we try again */ }
             _links.TryRemove(link, out _);
             foreach (var s in _sessions.Values.Where(s => s.Link == link)) Close(s);
             Changed?.Invoke();
@@ -222,7 +222,7 @@ public class RemoteHub
                 if (on) await link.Subscribe(Prefix + room + "/a", CancellationToken.None);
                 else await link.Unsubscribe(Prefix + room + "/a", CancellationToken.None);
             }
-            catch (Exception e) when (e is WebSocketException or ObjectDisposedException or InvalidOperationException) { /* a kapcsolat épp megszakadt */ }
+            catch (Exception e) when (e is WebSocketException or ObjectDisposedException or InvalidOperationException) { /* the connection just dropped */ }
     }
 
     private static Task Reply(MqttLink link, string room, JsonObject o, CancellationToken ct) =>
@@ -247,7 +247,7 @@ public class RemoteHub
         catch (Exception e) when (e is JsonException or FormatException or CryptographicException or InvalidOperationException
                                       or WebSocketException or OperationCanceledException or IOException or ObjectDisposedException)
         {
-            // hibás vagy hamis üzenet: nem foglalkozunk vele
+            // broken or forged message: ignore it
         }
     }
 
@@ -258,7 +258,7 @@ public class RemoteHub
         var name = (string?)m["name"] ?? "";
         var mac = Convert.FromBase64String((string?)m["mac"] ?? "");
         if (!Crypto.Same(mac, Crypto.Mac(p.Auth, "web", theirs, Encoding.UTF8.GetBytes(name)))) { CheckCode(""); return; }
-        if (!ConsumeCode(p.Code)) return; // ezt a kódot már felhasználta valaki
+        if (!ConsumeCode(p.Code)) return; // someone has already used this code
 
         await Reply(link, p.Room, new JsonObject { ["t"] = "wait" }, ct);
         if (!await Ask(CleanName(name), "relay")) { await Reply(link, p.Room, new JsonObject { ["t"] = "deny" }, ct); return; }
@@ -279,7 +279,7 @@ public class RemoteHub
         var keys = Crypto.Expand(key, "session", 64, [.. theirs, .. mine]);
         var s = new Session { Id = Convert.ToHexStringLower(mine[..8]), Room = room, Device = device, KeyIn = keys[..32], KeyOut = keys[32..], Link = link };
         _sessions[s.Id] = s;
-        // Eszközönként legfeljebb 4 nyitott lap
+        // At most 4 open pages per device
         foreach (var old in _sessions.Values.Where(x => x.Device == device).OrderByDescending(x => x.Seen).Skip(4)) Close(old);
         Seen(device);
         await Reply(link, room, new JsonObject { ["t"] = "s2", ["n"] = B64(mine), ["m"] = B64(Crypto.Mac(auth, "s2", theirs, mine)) }, ct);
@@ -291,7 +291,7 @@ public class RemoteHub
         lock (s.Partial)
         {
             long n = (long?)m["n"] ?? -1;
-            if (n <= s.LastIn) return; // visszajátszott üzenet
+            if (n <= s.LastIn) return; // replayed message
             var plain = Crypto.Open(s.KeyIn, n, Convert.FromBase64String((string?)m["d"] ?? ""));
             bool gap = n != s.LastIn + 1;
             s.LastIn = n;

@@ -1,4 +1,4 @@
-<!-- Kezdőképernyő üres beszélgetésnél. A kártyák szövegét átírhatod, vagy másolhatsz még kártyát. -->
+<!-- Start screen for an empty chat. You can rewrite the cards' text, or copy more cards. -->
 <UserControl x:Class="Nova.Views.WelcomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

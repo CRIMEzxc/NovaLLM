@@ -5,13 +5,13 @@ using System.Windows.Media;
 namespace Nova.Controls;
 
 /// <summary>
-/// A boot animáció rajza. Egyetlen számból, a Progressből (0..1) rajzolja ki a teljes jelenetet:
-///   0,00-0,36  a csillagpor örvénylve a középpontba zuhan
-///   0,36-0,42  egy pillanatnyi csend, csak egy fénypont
-///   0,42-0,60  robbanás: villanás, lökéshullámok, szétszóródó por
-///   0,50-0,74  az N betű összeáll, az átlója a csillag
+/// The boot animation drawing. It draws the whole scene from a single number, Progress (0..1):
+///   0.00-0.36  the stardust swirls down into the center
+///   0.36-0.42  a moment of silence, just a point of light
+///   0.42-0.60  explosion: flash, shock waves, scattering dust
+///   0.50-0.74  the letter N comes together, its diagonal is the star
 ///   0,64-0,90  megjelenik a felirat
-/// A tervezőben a Progress csúszkájával bármelyik pillanatot megnézheted.
+/// In the designer you can look at any moment with the Progress slider.
 /// </summary>
 public class BootScene : FrameworkElement
 {
@@ -52,7 +52,7 @@ public class BootScene : FrameworkElement
 
         double fall = InCubic(Part(t, 0, .38)), bang = Part(t, .42, 1), burst = OutExpo(Part(t, .42, .95)), core = Part(t, .1, .38);
 
-        // ködfény a csillag körül
+        // nebula glow around the star
         double aura = t < .42 ? .15 + core * .45 : .55 + .45 * (1 - Part(t, .42, .7));
         double size = unit * (t < .42 ? .55 - .4 * fall : .25 + .75 * burst);
         dc.DrawEllipse(new RadialGradientBrush { GradientStops =
@@ -85,7 +85,7 @@ public class BootScene : FrameworkElement
             dc.DrawLine(pen, new Point(tailX, tailY), new Point(x + .01, y));
         }
 
-        // lökéshullámok
+        // shock waves
         for (int i = 0; i < 3 && bang > 0; i++)
         {
             double k = OutExpo(Part(t, .42 + i * .035, .86 + i * .05)), fade = 1 - Part(t, .5 + i * .03, .84 + i * .05);
@@ -93,7 +93,7 @@ public class BootScene : FrameworkElement
             dc.DrawEllipse(null, new Pen(new SolidColorBrush(NovaStar.Alpha(i switch { 0 => hot, 1 => c1, _ => c2 }, fade * (.85 - i * .2))), unit * (.03 - i * .007) * (1.1 - k) + 1), o, unit * k * (1.35 - i * .25), unit * k * (1.35 - i * .25));
         }
 
-        // fénypont a csendben
+        // point of light in the silence
         if (t is > .2 and < .46)
         {
             double p = Part(t, .2, .38), q = 1 - Part(t, .43, .46);
@@ -103,7 +103,7 @@ public class BootScene : FrameworkElement
         DrawLogo(dc, t, o, unit, hot, c1, c2);
         DrawName(dc, t, new Point(w / 2, o.Y + unit * .40), unit, text);
 
-        // villanás
+        // flash
         double flash = t < .42 ? 0 : 1 - Part(t, .425, .53);
         if (flash > 0) dc.DrawRectangle(new SolidColorBrush(NovaStar.Alpha(hot, flash * flash * .95)), null, new Rect(0, 0, w, h));
     }
@@ -123,7 +123,7 @@ public class BootScene : FrameworkElement
         dc.PushTransform(new ScaleTransform(k, k));
         if (stems > 0)
         {
-            // a két szár a középpontból nő ki felfelé és lefelé
+            // the two strokes grow up and down from the center
             double grow = Math.Max(.001, OutBack(stems));
             dc.PushTransform(new ScaleTransform(1, grow));
             dc.PushOpacity(Part(stems, 0, .35));
@@ -134,7 +134,7 @@ public class BootScene : FrameworkElement
             dc.Pop();
             dc.Pop();
         }
-        // a csillag pörögve érkezik az átló helyére
+        // the star spins into place on the diagonal
         double e = OutExpo(star), scale = 2.6 - 1.6 * e;
         dc.PushTransform(new RotateTransform(49.5 - 150 * (1 - e)));
         dc.PushTransform(new ScaleTransform(scale * Math.Min(1, star * 6), scale * Math.Min(1, star * 6)));
@@ -150,7 +150,7 @@ public class BootScene : FrameworkElement
         var face = new Typeface((TryFindResource("TitleFont") as FontFamily) ?? new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         double size = Math.Clamp(unit * .13, 22, 76), dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var letters = name.Select(ch => new FormattedText(ch.ToString(), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, size, new SolidColorBrush(color), dpi)).ToArray();
-        // A betűk messziről húzódnak össze a helyükre.
+        // The letters gather into place from far away.
         double open = 1 - OutExpo(Part(t, .62, .9)), gap = size * (.02 + open * .75);
         double x = center.X - (letters.Sum(l => l.WidthIncludingTrailingWhitespace) + gap * (name.Length - 1)) / 2;
         for (int i = 0; i < letters.Length; i++)

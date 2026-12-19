@@ -1,4 +1,4 @@
-<!-- A gép állapota: processzor, memória, videókártya, tárhely -->
+<!-- The computer's state: processor, memory, graphics card, storage -->
 <UserControl x:Class="Nova.Views.SystemView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

@@ -1,4 +1,4 @@
-<!-- Kódblokk a válaszokban: fejléc a nyelvvel és Copy gombbal, alatta a kód -->
+<!-- Code block in answers: header with the language and a Copy button, the code below -->
 <UserControl x:Class="Nova.Controls.CodeBox" x:Name="Root"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"

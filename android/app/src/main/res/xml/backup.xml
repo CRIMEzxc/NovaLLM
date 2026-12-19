@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A mentett gép kulcsa nem kerül felhőmentésbe és nem költözik át másik telefonra. -->
+<!-- The saved computer's key doesn't go into cloud backups and doesn't move to another phone. -->
 <data-extraction-rules>
     <cloud-backup><exclude domain="root" /><exclude domain="database" /><exclude domain="sharedpref" /></cloud-backup>
     <device-transfer><exclude domain="root" /><exclude domain="database" /><exclude domain="sharedpref" /></device-transfer>

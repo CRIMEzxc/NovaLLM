@@ -7,7 +7,7 @@ using System.Windows.Media;
 
 namespace Nova.Controls;
 
-/// <summary>Formázott (markdown) szöveg: címsor, lista, táblázat, kódblokk. Kijelölhető és másolható.</summary>
+/// <summary>Formatted (markdown) text: headings, lists, tables, code blocks. Selectable and copyable.</summary>
 public partial class MarkdownView : RichTextBox
 {
     public static readonly DependencyProperty MarkdownProperty = DependencyProperty.Register(
@@ -40,7 +40,7 @@ public partial class MarkdownView : RichTextBox
         Document = doc;
     }
 
-    // ---------------- bekezdések, listák, táblázatok ----------------
+    // ---------------- paragraphs, lists, tables ----------------
 
     private List<Block> Blocks(string src)
     {
@@ -69,7 +69,7 @@ public partial class MarkdownView : RichTextBox
                 var code = new List<string>();
                 for (i++; i < lines.Length && !IsFenceEnd(lines[i], mark); i++) code.Add(lines[i]);
                 var block = CodeBlock(m.Groups[2].Value, string.Join("\n", code));
-                // Behúzott kódblokk a lista aktuális pontjához tartozik.
+                // An indented code block belongs to the current list item.
                 if (lists.Count > 0 && line.StartsWith(' ')) lists.Peek().List.ListItems.LastListItem.Blocks.Add(block);
                 else { lists.Clear(); result.Add(block); }
                 continue;
@@ -145,7 +145,7 @@ public partial class MarkdownView : RichTextBox
                 result.Add(MakeTable(rows));
                 continue;
             }
-            // Behúzott folytatás a listaponton belül
+            // Indented continuation inside the list item
             if (lists.Count > 0 && line.StartsWith("  "))
             {
                 var extra = Para(line.Trim());
@@ -209,7 +209,7 @@ public partial class MarkdownView : RichTextBox
     private static BlockUIContainer CodeBlock(string language, string code) =>
         new(new CodeBox { CodeLanguage = language.Length > 0 ? language : "code", Code = code }) { Margin = new Thickness(0, 11, 0, 11) };
 
-    // ---------------- félkövér, dőlt, link, kód a sorban ----------------
+    // ---------------- bold, italic, link, inline code ----------------
 
     private void Inlines(InlineCollection into, string text)
     {
@@ -260,7 +260,7 @@ public partial class MarkdownView : RichTextBox
     {
         if (uri.Scheme is not ("http" or "https")) return;
         try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); }
-        catch (System.ComponentModel.Win32Exception) { /* nincs böngésző beállítva */ }
+        catch (System.ComponentModel.Win32Exception) { /* no browser set */ }
     }
 
     [GeneratedRegex(@"^\s*(`{3,})\s*([\w+#-]*)[^`]*$")] private static partial Regex Fence();

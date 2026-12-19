@@ -18,9 +18,9 @@ import android.webkit.WebViewClient;
 import androidx.webkit.WebViewAssetLoader;
 
 /**
- * A NovaLLM telefonos felülete. Az oldal az appba van építve, és egy https címen töltődik be
- * (appassets.androidplatform.net), mert a titkosításhoz (WebCrypto) biztonságos környezet kell.
- * A gépeddel a weboldallal azonos módon, végponttól végpontig titkosítva beszél.
+ * NovaLLM's phone interface. The page is built into the app and loads from an https address
+ * (appassets.androidplatform.net), because the encryption (WebCrypto) needs a secure context.
+ * It talks to your computer the same way as the web page, encrypted end to end.
  */
 public class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);          // itt jegyzi meg a gépedet
+        s.setDomStorageEnabled(true);          // this is where it remembers your computer
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
@@ -58,14 +58,14 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
                 if ("appassets.androidplatform.net".equals(u.getHost())) return false;
-                // Minden más link (pl. egy válaszban lévő cím) a telefon böngészőjében nyílik meg.
+                // Every other link (e.g. an address in an answer) opens in the phone's browser.
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException ignored) { }
                 return true;
             }
         });
 
         web.setWebChromeClient(new WebChromeClient() {
-            // Kép csatolása az üzenethez: a telefon saját fájlválasztója
+            // Attaching a picture to the message: the phone's own file picker
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (picked != null) picked.onReceiveValue(null);
@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
         else web.loadUrl(withCode(getIntent()));
     }
 
-    /** A novallm://code/ABCD2345 vagy a megosztott kód rögtön kitöltődik. */
+    /** A novallm://code/ABCD2345 link or a shared code is filled in right away. */
     private String withCode(Intent intent) {
         Uri data = intent != null ? intent.getData() : null;
         String code = data != null ? data.getLastPathSegment() : null;
@@ -105,7 +105,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Előbb az oldal zárja be, ami nyitva van (oldalsáv, panel); ha nincs mit, kilép.
+        // First the page closes whatever is open (sidebar, panel); if there is nothing, the app exits.
         web.evaluateJavascript("window.novaBack?window.novaBack():false", v -> {
             if (!"true".equals(v)) MainActivity.super.onBackPressed();
         });

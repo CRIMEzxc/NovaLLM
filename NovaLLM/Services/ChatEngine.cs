@@ -8,35 +8,35 @@ using Nova.Services.Tools;
 namespace Nova.Services;
 
 /// <summary>
-/// A csevegés agya. A főablak és a távoli eszközök is ezen keresztül küldenek üzenetet,
-/// így minden ugyanoda kerül, és a gépen is látod, amit a telefonodról írsz.
-/// Minden hívása a felület szálán történik.
+/// The brain of the chat. The main window and remote devices both send messages through it,
+/// so everything ends up in the same place, and you see on the PC what you type on your phone.
+/// All of its calls happen on the UI thread.
 /// </summary>
 public class ChatEngine
 {
     private readonly Dictionary<Chat, CancellationTokenSource> _running = [];
     private bool _starting;
 
-    /// <summary>Ennyiszer kérhet toolt egy válaszon belül, utána válaszolnia kell.</summary>
+    /// <summary>It may ask for tools this many times within one answer, then it has to answer.</summary>
     public const int MaxToolRounds = 6;
 
     public AppState State { get; }
     public LlmProvider Provider { get; private set; }
     public ToolRegistry Tools { get; }
-    /// <summary>Megkérdezi tőled, lefuthat-e egy tool. Ha nincs beállítva, az engedélyt kérő toolok nem futnak.</summary>
+    /// <summary>Asks you whether a tool may run. If not set, tools that need permission don't run.</summary>
     public Func<Tool, ToolStep, Task<bool>>? AskTool { get; set; }
     public EngineStatus Status { get; private set; } = new(false, [], true);
     public bool IsStarting => _starting;
 
-    /// <summary>Új/törölt/átnevezett beszélgetés.</summary>
+    /// <summary>New/deleted/renamed chat.</summary>
     public event Action? ListChanged;
-    /// <summary>Új üzenet, vagy elkezdődött/befejeződött egy válasz.</summary>
+    /// <summary>New message, or an answer started/finished.</summary>
     public event Action<Chat>? ChatChanged;
-    /// <summary>Egy készülő válasz új darabja.</summary>
+    /// <summary>A new piece of an answer in progress.</summary>
     public event Action<Chat, ChatMessage>? Streaming;
     public event Action? StatusChanged;
     public event Action? SaveNeeded;
-    /// <summary>Megjegyzett valamit a hosszú távú memóriába.</summary>
+    /// <summary>It remembered something in long-term memory.</summary>
     public event Action<string>? Remembered;
 
     public ChatEngine(AppState state)
@@ -63,20 +63,20 @@ public class ChatEngine
     {
         var provider = Provider;
         var now = await provider.StatusAsync();
-        if (provider != Provider) return;                             // közben szolgáltatót váltottál
-        if (!now.Running && AnyBusy && Status.Running) return;        // válaszadás közben lassan felelhet, ettől még fut
+        if (provider != Provider) return;                             // you switched providers meanwhile
+        if (!now.Running && AnyBusy && Status.Running) return;        // it may respond slowly while answering, it is still running
         Status = now;
         if (now.Models.Length > 0 && !ModelIds.Contains(State.Settings.Model))
             State.Settings.Model = now.Models[0].Id;
         StatusChanged?.Invoke();
     }
 
-    /// <summary>Hiba esetén a hibaszöveg, siker esetén null.</summary>
+    /// <summary>The error text on failure, null on success.</summary>
     public async Task<string?> Start()
     {
         if (_starting)
         {
-            while (_starting) await Task.Delay(200); // már indul: megvárjuk
+            while (_starting) await Task.Delay(200); // already starting: wait for it
             return Status.Running ? null : $"{Provider.Name} is offline.";
         }
         _starting = true;
@@ -87,7 +87,7 @@ public class ChatEngine
         return problem;
     }
 
-    // ==================== beszélgetések ====================
+    // ==================== chats ====================
 
     public Chat? Find(string? id) => State.Chats.FirstOrDefault(c => c.Id == id);
 
@@ -129,7 +129,7 @@ public class ChatEngine
         SaveNeeded?.Invoke();
     }
 
-    // ==================== üzenetek ====================
+    // ==================== messages ====================
 
     public Task Send(Chat chat, string text, List<string>? images = null, List<AttachedFile>? files = null)
     {
@@ -156,7 +156,7 @@ public class ChatEngine
     {
         fact = fact.Trim();
         if (fact.Length == 0 || State.Memories.Contains(fact)) return;
-        if (State.Memories.Count >= Memory.MaxItems) State.Memories.RemoveAt(0); // a legrégebbi megy ki
+        if (State.Memories.Count >= Memory.MaxItems) State.Memories.RemoveAt(0); // the oldest one goes
         State.Memories.Add(fact.Length > Memory.MaxLength ? fact[..Memory.MaxLength] : fact);
         SaveNeeded?.Invoke();
         Remembered?.Invoke(fact);
@@ -169,7 +169,7 @@ public class ChatEngine
         return Generate(chat);
     }
 
-    /// <summary>Átír egy korábbi kérdést: az utána lévő üzenetek törlődnek, és új válasz készül.</summary>
+    /// <summary>Rewrites an earlier question: the messages after it are deleted and a new answer is made.</summary>
     public Task Edit(Chat chat, ChatMessage message, string text)
     {
         int i = chat.Messages.IndexOf(message);
@@ -199,7 +199,7 @@ public class ChatEngine
         var history = chat.Messages.ToList();
         chat.Messages.Add(answer);
         ChatChanged?.Invoke(chat);
-        SaveNeeded?.Invoke(); // a kérdésed akkor is megmarad, ha közben bezárod a programot
+        SaveNeeded?.Invoke(); // your question is kept even if you close the program meanwhile
 
         var content = new StringBuilder();
         var thinking = new StringBuilder();
@@ -230,7 +230,7 @@ public class ChatEngine
             {
                 var calls = new List<ToolCall>();
                 var said = new StringBuilder();
-                // Az utolsó körben már nem adunk toolt: ekkor válaszolnia kell.
+                // In the last round we don't offer tools: it has to answer then.
                 var request = new ChatRequest(model, history, system, s.Temperature, s.NumCtx, s.Think, round < MaxToolRounds ? tools : null, rounds);
                 await foreach (var chunk in Provider.ChatAsync(request, cts.Token))
                 {
@@ -239,7 +239,7 @@ public class ChatEngine
                     thinking.Append(chunk.Thinking);
                     if (chunk.Calls is { Count: > 0 }) calls.AddRange(chunk.Calls);
                     if (chunk.Tokens > 0) (tokens, speed) = (chunk.Tokens, chunk.TokensPerSecond);
-                    // Hosszú válasznál ritkábban rajzolunk újra, hogy ne akadozzon.
+                    // For long answers we redraw less often, so it doesn't stutter.
                     if (Environment.TickCount64 - last < (content.Length > 6000 ? 250 : 60)) continue;
                     Flush();
                     last = Environment.TickCount64;
@@ -262,7 +262,7 @@ public class ChatEngine
         Flush();
         answer.IsLive = false;
         if (answer.HasText) answer.Stats = model + (tokens > 0 ? $", {tokens} tokens" : "") + (speed > 0 ? $", {speed:0.#} tokens/s" : "") + toolNote;
-        foreach (var step in answer.Tools ?? []) if (step.IsRunning) step.Status = "error"; // megállítottad közben
+        foreach (var step in answer.Tools ?? []) if (step.IsRunning) step.Status = "error"; // you stopped it meanwhile
         _running.Remove(chat);
         chat.IsBusy = false;
         if (!answer.HasText && !answer.HasThinking && !answer.HasError) chat.Messages.Remove(answer);
@@ -272,7 +272,7 @@ public class ChatEngine
         SaveNeeded?.Invoke();
     }
 
-    /// <summary>Lefuttat egy toolt, amit a modell kért. Az eredmény (vagy a hiba) szövegként megy vissza a modellnek.</summary>
+    /// <summary>Runs a tool the model asked for. The result (or the error) goes back to the model as text.</summary>
     private async Task<string> RunTool(Chat chat, ChatMessage answer, ToolCall call, CancellationToken ct)
     {
         var tool = Tools.Find(call.Name);
@@ -317,7 +317,7 @@ public class ChatEngine
         return Tool.Trim(result, 12000);
     }
 
-    /// <summary>A beszélgetés markdown formában, mentéshez.</summary>
+    /// <summary>The chat as markdown, for saving.</summary>
     public static string ToMarkdown(Chat chat)
     {
         var sb = new StringBuilder($"# {chat.Title}\n\n");

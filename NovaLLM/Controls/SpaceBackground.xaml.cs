@@ -24,16 +24,16 @@ public partial class SpaceBackground : UserControl
         };
     }
 
-    /// <summary>Csak akkor mozog, ha nézed: háttérben a gép a modellé.</summary>
+    /// <summary>Only moves while you look at it: in the background the computer belongs to the model.</summary>
     private void Update()
     {
-        bool gpu = RenderCapability.Tier >> 16 > 0; // videókártya nélkül a processzort terhelné
+        bool gpu = RenderCapability.Tier >> 16 > 0; // without a graphics card it would load the processor
         bool want = gpu && Motion.Enabled && _window is { IsActive: true };
         if (want == _running) return;
         _running = want;
         var drift = (Storyboard)Resources["Drift"];
         if (!want) { drift.Pause(this); return; }
-        try { drift.Resume(this); } catch (InvalidOperationException) { /* még nem indult */ }
+        try { drift.Resume(this); } catch (InvalidOperationException) { /* not started yet */ }
         if (drift.GetCurrentStateSafe(this) is null) drift.Begin(this, true);
     }
 }

@@ -1,4 +1,4 @@
-<!-- Egy modellcsalád sora a könyvtárban: név, képességek, méretek -->
+<!-- A model family's row in the library: name, capabilities, sizes -->
 <UserControl x:Class="Nova.Views.ModelRow"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -27,7 +27,7 @@
                     <TextBlock Text="{Binding Popularity}" Style="{StaticResource Cap}" />
                 </WrapPanel>
             </StackPanel>
-            <!-- Méretek: egy kattintás letölti. A pötty mutatja, elfér-e a gépeden. -->
+            <!-- Sizes: one click downloads. The dot shows whether it fits on your computer. -->
             <ItemsControl Grid.Column="1" ItemsSource="{Binding Sizes}" Focusable="False" VerticalAlignment="Center">
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Right" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

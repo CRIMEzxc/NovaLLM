@@ -5,11 +5,11 @@ using System.Text;
 namespace Nova.Remote;
 
 /// <summary>
-/// A távoli kapcsolat titkosítása. A weboldal (Web/index.html) pontosan ugyanezt számolja.
-///  1. A kódból PBKDF2-vel lesz a „szoba” neve és egy hitelesítő kulcs.
-///  2. Mindkét fél eldobható ECDH-kulcsot cserél, a kóddal hitelesítve: ebből lesz az eszköz tartós kulcsa.
-///  3. Minden munkamenet új AES-256-GCM kulcsokat kap, az üzenetek sorszámozottak (nem lehet visszajátszani őket).
-/// A közvetítő így csak titkosított adatot lát.
+/// Encryption of the remote connection. The web page (Web/index.html) computes exactly the same.
+///  1. PBKDF2 turns the code into the "room" name and an authentication key.
+///  2. Both sides exchange throwaway ECDH keys, authenticated with the code: this gives the device's long-term key.
+///  3. Every session gets new AES-256-GCM keys, and messages are numbered (they can't be replayed).
+/// So the relay only sees encrypted data.
 /// </summary>
 public static class Crypto
 {
@@ -38,7 +38,7 @@ public static class Crypto
 
     public static bool Same(byte[] a, byte[] b) => CryptographicOperations.FixedTimeEquals(a, b);
 
-    /// <summary>P-256 nyilvános kulcs 65 bájton (04 | X | Y), ahogy a böngésző is adja.</summary>
+    /// <summary>P-256 public key in 65 bytes (04 | X | Y), as the browser gives it too.</summary>
     public static byte[] PublicKey(ECDiffieHellman ecdh)
     {
         var q = ecdh.ExportParameters(false).Q;

@@ -2,46 +2,46 @@ using System.Text.Json.Nodes;
 
 namespace Nova.Services.Tools;
 
-/// <summary>Amit a modell meg akar hívni: melyik toolt, milyen adatokkal.</summary>
+/// <summary>What the model wants to call: which tool, with what data.</summary>
 public record ToolCall(string Id, string Name, JsonObject Args);
 
-/// <summary>Egy tool leírása a modellnek (név, mire jó, milyen adatot vár: JSON Schema).</summary>
+/// <summary>A tool's description for the model (name, what it's for, what data it expects: JSON Schema).</summary>
 public record ToolSpec(string Name, string Description, JsonObject Parameters);
 
-/// <summary>Egy kör: a modell toolokat kért, mi lefuttattuk őket. A következő kérdésnél ezt is látja.</summary>
+/// <summary>One round: the model asked for tools, we ran them. It sees this at the next question too.</summary>
 public record ToolRound(string Content, IReadOnlyList<ToolCall> Calls, IReadOnlyList<string> Results);
 
 /// <summary>
-/// Egy eszköz, amit a modell használhat. Beépített, vagy egy plugin hozza (lásd PluginTool).
-/// A Name csak angol kisbetű, szám és aláhúzás lehet, mert a modellek így várják.
+/// A tool the model can use. Built in, or brought by a plugin (see PluginTool).
+/// The Name may only be lowercase English letters, digits and underscores, because that's what models expect.
 /// </summary>
 public abstract class Tool
 {
-    /// <summary>Gépi név, pl. "get_time".</summary>
+    /// <summary>Machine name, e.g. "get_time".</summary>
     public abstract string Name { get; }
-    /// <summary>Emberi név a beállításokban, pl. "Clock".</summary>
+    /// <summary>Human name in the settings, e.g. "Clock".</summary>
     public abstract string Title { get; }
-    /// <summary>Mit csinál: a modell ebből dönti el, mikor hívja.</summary>
+    /// <summary>What it does: the model decides from this when to call it.</summary>
     public abstract string Description { get; }
-    /// <summary>A várt adatok JSON Schema formában.</summary>
+    /// <summary>The expected data in JSON Schema form.</summary>
     public virtual JsonObject Parameters => new() { ["type"] = "object", ["properties"] = new JsonObject() };
-    /// <summary>Igaz, ha minden futás előtt meg kell kérdezni téged.</summary>
+    /// <summary>True if you have to be asked before every run.</summary>
     public virtual bool Confirm => false;
-    /// <summary>Honnan jön: "Built in", vagy a plugin neve.</summary>
+    /// <summary>Where it comes from: "Built in", or the plugin's name.</summary>
     public virtual string Source => "Built in";
-    /// <summary>A pluginok alapból ki vannak kapcsolva, amíg be nem kapcsolod őket.</summary>
+    /// <summary>Plugins are off by default until you turn them on.</summary>
     public virtual bool OnByDefault => true;
 
-    /// <summary>Lefuttatja, és szövegként visszaadja az eredményt a modellnek.</summary>
+    /// <summary>Runs it and returns the result to the model as text.</summary>
     public abstract Task<string> RunAsync(JsonObject args, CancellationToken ct);
 
-    /// <summary>Rövid szöveg a felületre, pl. "Budapest".</summary>
+    /// <summary>Short text for the interface, e.g. "Budapest".</summary>
     public virtual string Describe(JsonObject args) =>
         string.Join(", ", args.Select(kv => kv.Value is JsonValue v ? v.ToString() : kv.Value?.ToJsonString() ?? "").Where(s => s.Length > 0)) is var s && s.Length > 90 ? s[..90] + "..." : s;
 
     public ToolSpec Spec => new(Name, Description, (JsonObject)Parameters.DeepClone());
 
-    // ---- segédek a paraméterekhez ----
+    // ---- helpers for the parameters ----
 
     protected static JsonObject Schema(params (string Name, string Type, string Description, bool Required)[] props)
     {
@@ -67,9 +67,9 @@ public abstract class Tool
         _ => null
     };
 
-    /// <summary>A túl hosszú eredményt levágja, hogy ne teljen meg a modell memóriája.</summary>
+    /// <summary>Cuts a result that is too long, so the model's memory doesn't fill up.</summary>
     public static string Trim(string text, int max) => text.Length <= max ? text : text[..max] + $"\n[... cut, {text.Length - max} more characters]";
 }
 
-/// <summary>Hiba, amit a modellnek is elmondunk (pl. hiányzó adat).</summary>
+/// <summary>An error we also tell the model (e.g. missing data).</summary>
 public class ToolException(string message) : Exception(message);

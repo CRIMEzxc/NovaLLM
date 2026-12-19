@@ -3,24 +3,24 @@ using System.Text.Json.Serialization;
 
 namespace Nova.Models;
 
-/// <summary>Minden, ami a state.json fájlba kerül. A régebbi NOVA mentéseit is olvassa.</summary>
+/// <summary>Everything that goes into state.json. It also reads older NOVA saves.</summary>
 public class AppState
 {
     public ObservableCollection<Chat> Chats { get; set; } = [];
     public string? Active { get; set; }
     public AppSettings Settings { get; set; } = new();
-    /// <summary>Hosszú távú memória: amit megjegyeztettél vele.</summary>
+    /// <summary>Long-term memory: what you asked it to remember.</summary>
     public ObservableCollection<string> Memories { get; set; } = [];
 }
 
 public class AppSettings
 {
     // ---- modell ----
-    /// <summary>"ollama", "lmstudio" vagy "custom". Üres: még nem választottál (első indítás).</summary>
+    /// <summary>"ollama", "lmstudio" or "custom". Empty: not chosen yet (first start).</summary>
     public string Provider { get; set; } = "";
     public string Model { get; set; } = "";
     public string CustomUrl { get; set; } = "http://127.0.0.1:8080";
-    /// <summary>Titkosítva, csak ezen a Windows-fiókon olvasható.</summary>
+    /// <summary>Encrypted, readable only by this Windows account.</summary>
     public string CustomKey { get; set; } = "";
     public string System { get; set; } = Persona.All[0].Prompt;
     public double Temperature { get; set; } = 0.7;
@@ -28,33 +28,33 @@ public class AppSettings
     public bool Think { get; set; }
     public bool Autostart { get; set; } = true;
 
-    // ---- megjelenés ----
+    // ---- appearance ----
     public string Theme { get; set; } = "Supernova";
     public bool BootAnimation { get; set; } = true;
     public bool Motion { get; set; } = true;
 
-    // ---- távoli elérés ----
+    // ---- remote access ----
     public bool Remote { get; set; }
 
-    // ---- toolok és pluginok ----
-    /// <summary>Használhat-e toolokat a modell (óra, számológép, pluginok).</summary>
+    // ---- tools and plugins ----
+    /// <summary>Whether the model may use tools (clock, calculator, plugins).</summary>
     public bool UseTools { get; set; } = true;
-    /// <summary>Kikapcsolt beépített toolok.</summary>
+    /// <summary>Built-in tools that are turned off.</summary>
     public List<string> ToolsOff { get; set; } = [];
-    /// <summary>Bekapcsolt plugin-toolok (a pluginok alapból ki vannak kapcsolva).</summary>
+    /// <summary>Plugin tools that are turned on (plugins are off by default).</summary>
     public List<string> ToolsOn { get; set; } = [];
-    /// <summary>Ezeknél azt mondtad: „mindig engedd”, nem kérdez többet.</summary>
+    /// <summary>For these you said "always allow", so it doesn't ask again.</summary>
     public List<string> ToolsTrusted { get; set; } = [];
 }
 
-/// <summary>Egy megbízható eszköz, ami már csatlakozott kóddal.</summary>
+/// <summary>A trusted device that has already connected with a code.</summary>
 public class Device
 {
     public string Id { get; set; } = "";
     public string Name { get; set; } = "";
-    /// <summary>"relay" (interneten át) vagy "lan" (azonos Wi-Fi).</summary>
+    /// <summary>"relay" (over the internet) or "lan" (same Wi-Fi).</summary>
     public string Kind { get; set; } = "relay";
-    /// <summary>Az eszköz kulcsa, a Windows-fiókoddal titkosítva.</summary>
+    /// <summary>The device key, encrypted with your Windows account.</summary>
     public string Key { get; set; } = "";
     public DateTime Added { get; set; } = DateTime.Now;
     public DateTime LastSeen { get; set; } = DateTime.Now;
@@ -62,7 +62,7 @@ public class Device
     [JsonIgnore] public string Info => (Kind == "lan" ? "Same Wi-Fi" : "Internet") + ", last seen " + LastSeen.ToString("yyyy-MM-dd HH:mm");
 }
 
-/// <summary>Kész szerepek: egy kattintással átírják a rendszerüzenetet. Bátran bővítsd.</summary>
+/// <summary>Ready-made roles: one click rewrites the system message. Feel free to add more.</summary>
 public record Persona(string Name, string Prompt)
 {
     public static Persona[] All { get; } =

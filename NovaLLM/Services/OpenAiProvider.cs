@@ -11,7 +11,7 @@ using Nova.Services.Tools;
 
 namespace Nova.Services;
 
-/// <summary>Bármilyen OpenAI-kompatibilis szerver: llama.cpp, Jan, KoboldCpp, vLLM, OpenRouter...</summary>
+/// <summary>Any OpenAI-compatible server: llama.cpp, Jan, KoboldCpp, vLLM, OpenRouter...</summary>
 public class OpenAiProvider(string url, string key) : LlmProvider
 {
     private readonly string _url = Normalize(url);
@@ -20,7 +20,7 @@ public class OpenAiProvider(string url, string key) : LlmProvider
     public override string Name => "Custom server";
     public override string BaseUrl => _url;
 
-    /// <summary>A végén lévő /v1-et és a hiányzó http://-t is kezeli.</summary>
+    /// <summary>Handles a trailing /v1 and a missing http:// too.</summary>
     private static string Normalize(string url)
     {
         url = url.Trim().TrimEnd('/');
@@ -59,7 +59,7 @@ public class OpenAiProvider(string url, string key) : LlmProvider
         }
     }
 
-    /// <summary>Az LM Studio a modell képességei alapján tudja, kapcsolható-e a gondolkodás.</summary>
+    /// <summary>LM Studio knows from the model's capabilities whether thinking can be switched.</summary>
     protected virtual string? ReasoningEffort(ChatRequest r) => null;
 
     public override async IAsyncEnumerable<ChatChunk> ChatAsync(ChatRequest r, [EnumeratorCancellation] CancellationToken ct)
@@ -104,7 +104,7 @@ public class OpenAiProvider(string url, string key) : LlmProvider
         using var resp = await Open(payload, ct);
         using var reader = new StreamReader(await resp.Content.ReadAsStreamAsync(ct), Encoding.UTF8);
         var clock = new Stopwatch();
-        // A tool-hívások darabokban jönnek (név, majd az argumentumok szövege részletekben): itt rakjuk össze őket.
+        // Tool calls arrive in pieces (the name, then the argument text in parts): we put them together here.
         var pending = new SortedDictionary<int, (string Id, string Name, StringBuilder Args)>();
         while (await reader.ReadLineAsync(ct) is { } line)
         {
@@ -125,7 +125,7 @@ public class OpenAiProvider(string url, string key) : LlmProvider
                 else if (tc?["function"]?["arguments"] is JsonObject ao) cur.Args.Append(ao.ToJsonString());
                 pending[index] = cur;
             }
-            // A gondolatmenet mezőneve szerverenként más.
+            // The field name of the thought process differs per server.
             var thinking = (string?)delta?["reasoning_content"] ?? (string?)delta?["reasoning"] ?? "";
             var content = (string?)delta?["content"] ?? "";
             if ((thinking.Length > 0 || content.Length > 0) && !clock.IsRunning) clock.Start();
@@ -149,7 +149,7 @@ public class OpenAiProvider(string url, string key) : LlmProvider
             using (resp)
             {
                 var msg = ErrorText(await resp.Content.ReadAsStringAsync(ct), resp.StatusCode);
-                // Nem minden szerver ismeri ezeket a mezőket: hiba esetén megpróbáljuk nélkülük.
+                // Not every server knows these fields: on error, try without them.
                 if (payload.ContainsKey("reasoning_effort") && msg.Contains("reasoning", StringComparison.OrdinalIgnoreCase)) { payload.Remove("reasoning_effort"); continue; }
                 if (payload.ContainsKey("stream_options") && msg.Contains("stream_options", StringComparison.OrdinalIgnoreCase)) { payload.Remove("stream_options"); continue; }
                 if (payload.ContainsKey("tools") && SaysNoTools(msg)) { payload.Remove("tools"); NoTools.Add((string?)payload["model"] ?? ""); continue; }
@@ -159,7 +159,7 @@ public class OpenAiProvider(string url, string key) : LlmProvider
     }
 }
 
-/// <summary>LM Studio: OpenAI-kompatibilis csevegés, saját modellista és letöltés.</summary>
+/// <summary>LM Studio: OpenAI-compatible chat, its own model list and downloads.</summary>
 public class LmStudioProvider() : OpenAiProvider("http://127.0.0.1:1234", "")
 {
     private readonly HashSet<string> _canReason = [];
@@ -208,7 +208,7 @@ public class LmStudioProvider() : OpenAiProvider("http://127.0.0.1:1234", "")
         {
             return new EngineStatus(false, [], await Task.Run(IsInstalled));
         }
-        return await base.StatusAsync(); // régebbi LM Studio: csak az OpenAI-féle lista van
+        return await base.StatusAsync(); // older LM Studio: only the OpenAI-style list exists
     }
 
     public override async Task<string?> StartAsync()

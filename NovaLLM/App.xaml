@@ -5,10 +5,10 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Alapszínek és betűk -->
+                <!-- Base colors and fonts -->
                 <ResourceDictionary Source="Themes/Colors.xaml" />
                 <ResourceDictionary Source="Themes/Icons.xaml" />
-                <!-- Gombok, mezők, kapcsolók kinézete -->
+                <!-- Look of buttons, fields and switches -->
                 <ResourceDictionary Source="Themes/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

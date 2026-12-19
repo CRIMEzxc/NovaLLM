@@ -1,7 +1,7 @@
-# A weboldal frissítése: minden kiadás után (és ha a weboldal fájljai változnak)
-#  1. a kiadáslista (site/releases.js, site/neocities/releases.json) a GitHub Releases-ből frissül,
-#  2. a csatlakozós oldal kikerül a GitHub Pages-re (ha a repó beállításaiban be van kapcsolva),
-#  3. ha a NEOCITIES_API_KEY titok be van állítva, a Neocities-oldal is magától frissül.
+# Website update: after every release (and when the website files change)
+#  1. the release list (site/releases.js, site/neocities/releases.json) is refreshed from GitHub Releases,
+#  2. the site goes to GitHub Pages (if it is turned on in the repository settings),
+#  3. if the NEOCITIES_API_KEY secret is set, the Neocities site is updated too.
 name: Website
 
 on:
@@ -49,7 +49,7 @@ jobs:
     name: Connect page on GitHub Pages
     needs: data
     runs-on: ubuntu-latest
-    # Ha a GitHub Pages még nincs bekapcsolva (Settings → Pages → Source: GitHub Actions), ez a lépés kimarad.
+    # If GitHub Pages is not turned on yet (Settings → Pages → Source: GitHub Actions), this step is skipped.
     continue-on-error: true
     environment:
       name: github-pages

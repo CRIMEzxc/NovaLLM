@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 
 namespace Nova.Services.Tools;
 
-/// <summary>Pontos dátum és idő. A modellek maguktól nem tudják, milyen nap van.</summary>
+/// <summary>Exact date and time. Models don't know by themselves what day it is.</summary>
 public class ClockTool : Tool
 {
     public override string Name => "get_time";
@@ -20,7 +20,7 @@ public class ClockTool : Tool
     public override string Describe(JsonObject args) => "";
 }
 
-/// <summary>Pontos számolás. A nyelvi modellek fejben gyakran elszámolják.</summary>
+/// <summary>Exact calculation. Language models often miscalculate in their head.</summary>
 public class CalculatorTool : Tool
 {
     public override string Name => "calculate";
@@ -43,7 +43,7 @@ public class CalculatorTool : Tool
         : throw new ToolException("The result is not a finite number (for example, division by zero).");
 }
 
-/// <summary>Egyszerű, biztonságos kifejezés-kiértékelő: csak számol, mást nem tud futtatni.</summary>
+/// <summary>Simple, safe expression evaluator: it only calculates, it can't run anything else.</summary>
 public class MathParser(string text)
 {
     private int _i;
@@ -86,7 +86,7 @@ public class MathParser(string text)
     private double Power()
     {
         var v = Unary();
-        return Eat('^') ? Math.Pow(v, Power()) : v; // jobbról köt: 2^3^2 = 2^9
+        return Eat('^') ? Math.Pow(v, Power()) : v; // right-associative: 2^3^2 = 2^9
     }
 
     private double Unary() => Eat('-') ? -Unary() : Eat('+') ? Unary() : Atom();

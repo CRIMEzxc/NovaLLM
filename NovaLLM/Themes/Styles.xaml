@@ -4,7 +4,7 @@
 
     <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-    <!-- Gombnyomás: picit benyomódik, aztán rugózva visszaáll -->
+    <!-- Button press: pushes in a little, then springs back -->
     <Storyboard x:Key="PressIn">
         <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleX" To="0.95" Duration="0:0:0.07" />
         <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="ScaleY" To="0.95" Duration="0:0:0.07" />
@@ -63,7 +63,7 @@
         </Setter>
     </Style>
 
-    <!-- Színátmenetes fő gomb (New chat) -->
+    <!-- Gradient main button (New chat) -->
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
         <Setter Property="Background" Value="{DynamicResource AccentGradient}" />
         <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
@@ -99,7 +99,7 @@
         </Setter>
     </Style>
 
-    <!-- Keret nélküli, halvány gomb (Settings) -->
+    <!-- Borderless, faint button (Settings) -->
     <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -112,12 +112,12 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Piros szövegű gomb (törlés) -->
+    <!-- Button with red text (delete) -->
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
         <Setter Property="Foreground" Value="{DynamicResource RedBrush}" />
     </Style>
 
-    <!-- Kis négyzetes ikongomb -->
+    <!-- Small square icon button -->
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
         <Setter Property="Width" Value="34" />
         <Setter Property="Height" Value="34" />
@@ -125,7 +125,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
 
-    <!-- Kerek küldés gomb -->
+    <!-- Round send button -->
     <Style x:Key="RoundButton" TargetType="Button">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Width" Value="42" />
@@ -163,7 +163,7 @@
         </Setter>
     </Style>
 
-    <!-- Nagy kártya gomb a kezdőképernyőn -->
+    <!-- Large card button on the start screen -->
     <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource SoftButton}">
         <Setter Property="Padding" Value="16,14" />
         <Setter Property="Margin" Value="5" />
@@ -179,9 +179,9 @@
         </Setter>
     </Style>
 
-    <!-- ================= KAPCSOLÓK ================= -->
+    <!-- ================= SWITCHES ================= -->
 
-    <!-- Csúszó kapcsoló (Beállítások) -->
+    <!-- Sliding switch (Settings) -->
     <Style x:Key="SwitchToggle" TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Width" Value="46" />
@@ -229,7 +229,7 @@
         </Setter>
     </Style>
 
-    <!-- „Thinking” pirula a fejlécben -->
+    <!-- "Thinking" pill in the header -->
     <Style x:Key="PillToggle" TargetType="ToggleButton">
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Foreground" Value="{DynamicResource DimBrush}" />
@@ -260,9 +260,9 @@
         </Setter>
     </Style>
 
-    <!-- ================= SZÖVEGMEZŐK ================= -->
+    <!-- ================= TEXT BOXES ================= -->
 
-    <!-- Lekerekített mező. A Tag a halvány segédszöveg (pl. Tag="Search chats"). -->
+    <!-- Rounded box. Tag is the faint hint text (e.g. Tag="Search chats"). -->
     <Style x:Key="FieldBox" TargetType="TextBox">
         <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
@@ -296,14 +296,14 @@
         </Setter>
     </Style>
 
-    <!-- Keret nélküli mező (ahova az üzenetet írod, a kerete a külső doboz) -->
+    <!-- Borderless box (where you type the message; its border is the outer box) -->
     <Style x:Key="PlainBox" TargetType="TextBox" BasedOn="{StaticResource FieldBox}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0,9" />
     </Style>
 
-    <!-- ================= LENYÍLÓ LISTA ================= -->
+    <!-- ================= DROP-DOWN LIST ================= -->
     <Style TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Template">
@@ -370,7 +370,7 @@
         </Setter>
     </Style>
 
-    <!-- ================= BESZÉLGETÉSLISTA ================= -->
+    <!-- ================= CHAT LIST ================= -->
     <Style x:Key="ChatListBox" TargetType="ListBox">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -405,7 +405,7 @@
         </Setter>
     </Style>
 
-    <!-- ================= CSÚSZKA ================= -->
+    <!-- ================= SLIDER ================= -->
     <Style TargetType="Slider">
         <Setter Property="Height" Value="24" />
         <Setter Property="Template">
@@ -450,7 +450,7 @@
         </Setter>
     </Style>
 
-    <!-- ================= GÖRDÍTŐSÁV ================= -->
+    <!-- ================= SCROLL BAR ================= -->
     <Style x:Key="ScrollThumb" TargetType="Thumb">
         <Setter Property="Template">
             <Setter.Value>
@@ -526,7 +526,7 @@
         </Style.Triggers>
     </Style>
 
-    <!-- ================= LENYITHATÓ DOBOZ („Thought process”) ================= -->
+    <!-- ================= EXPANDER ("Thought process") ================= -->
     <Style x:Key="ThinkExpander" TargetType="Expander">
         <Setter Property="Foreground" Value="{DynamicResource DimBrush}" />
         <Setter Property="FontSize" Value="13" />
@@ -570,29 +570,29 @@
         </Setter>
     </Style>
 
-    <!-- ================= ÚJ ELEMEK ================= -->
+    <!-- ================= NEW ELEMENTS ================= -->
 
-    <!-- Nagy cím -->
+    <!-- Large title -->
     <Style x:Key="Title" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource TitleFont}" />
         <Setter Property="FontSize" Value="22" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <!-- Szakaszcím a lapokon -->
+    <!-- Section title on the sheets -->
     <Style x:Key="Section" TargetType="TextBlock">
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="0,26,0,10" />
     </Style>
-    <!-- Halvány magyarázat -->
+    <!-- Faint explanation -->
     <Style x:Key="Hint" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{DynamicResource DimBrush}" />
     </Style>
 
-    <!-- Választható címke: szűrők, szerepek, fülek -->
+    <!-- Selectable chip: filters, roles, tabs -->
     <Style x:Key="Chip" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource DimBrush}" />
         <Setter Property="FontSize" Value="13.5" />
@@ -626,7 +626,7 @@
         </Setter>
     </Style>
 
-    <!-- Folyamatjelző -->
+    <!-- Progress bar -->
     <Style TargetType="ProgressBar">
         <Setter Property="Height" Value="6" />
         <Setter Property="Template">
@@ -641,7 +641,7 @@
         </Setter>
     </Style>
 
-    <!-- Egér alatti súgó -->
+    <!-- Tooltip -->
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="FontSize" Value="13" />
@@ -661,7 +661,7 @@
         </Setter>
     </Style>
 
-    <!-- Lista kijelölés nélkül (modellek, eszközök) -->
+    <!-- List without selection (models, devices) -->
     <Style x:Key="PlainList" TargetType="ListBox">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="Background" Value="Transparent" />

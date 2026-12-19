@@ -1,10 +1,10 @@
 'use strict';
-/* Ugyanennek a listának kell lennie az appban is: Remote/RemoteHub.cs, Brokers */
+/* The app must have the same list: Remote/RemoteHub.cs, Brokers */
 const RELAYS=window.NOVA_RELAYS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const LAN=!!window.NOVA_LAN,LOCAL=!!window.NOVA_LOCAL,$=s=>document.querySelector(s),enc=new TextEncoder(),dec=new TextDecoder(),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-/* ==================== szövegek ==================== */
+/* ==================== texts ==================== */
 const HU={get:'Töltsd le a NovaLLM-et',getp:'Ingyenes. A saját gépeden futó MI-modellekkel beszélgethetsz vele.',win:'Letöltés Windowsra',winp:'Windows 10 és 11, 64 bites, 97 MB',mac:'Letöltés Macre',macp:'macOS 14 vagy újabb, 96 MB',getn:'A modellek futtatásához Ollama vagy LM Studio is kell. A NovaLLM megmutatja, honnan töltheted le.',title:'Írd be a kódot a gépedről',lead:'Nyisd meg a NovaLLM-et a számítógépeden, nyomd meg a Connect gombot, és írd be a nyolc karaktert, amit mutat.',forget:'Gép elfelejtése',keep:'Emlékezzen erre a gépre ez a böngésző',how:'Így működik',
 s1:'Nyomd meg a Connect gombot',s1p:'A NovaLLM jobb felső sarkában. Kapsz egy kódot, ami egyszer használható és tíz percig él.',s2:'Írd be itt',s2p:'Bármilyen telefonon vagy gépen. Nem kell telepíteni semmit, nem kell fiók, és ingyenes.',s3:'Engedélyezd a gépen',s3p:'A NovaLLM megkérdez, mielőtt beenged egy új eszközt. Utána mindkét képernyőn ugyanazok a beszélgetések látszanak, élőben.',
 new:'Új beszélgetés',think:'Gondolkodjon',lost:'Megszakadt a kapcsolat. Újrapróbálom...',safeR:'Az üzeneteid egy ingyenes nyilvános közvetítőn mennek át, de a böngésződben titkosítjuk őket, és csak a saját géped tudja elolvasni. A közvetítő annyit lát, hogy két eszköz mikor beszél egymással és milyen címről.',safeL:'Közvetlenül a gépedhez kapcsolódsz a saját hálózatodon. Semmi nem megy ki az internetre.',
@@ -18,7 +18,7 @@ if(hu){document.documentElement.lang='hu';document.querySelectorAll('[data-t]').
 $('#safe').textContent=T(LAN?'safeL':'safeR');$('#text').placeholder=T('msg');
 let toastT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2800)};
 
-/* ==================== a csillag az égen ==================== */
+/* ==================== the star in the sky ==================== */
 const sky=(()=>{
  const cv=$('#sky'),g=cv.getContext('2d');let w,h,dpr,stars=[],dust=[],charge=0,want=0,flash=0,live=0,liveWant=0,small=0,smallWant=0,t=0,last=0,born=calm?1:0;
  const rnd=(a=>()=>{a=a*16807%2147483647;return a/2147483647})(4711),C=['255,235,196','255,174,87','255,82,119','142,92,255'];
@@ -31,7 +31,7 @@ const sky=(()=>{
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const bE=1-(1-born)**3;g.globalAlpha=Math.min(1,born*1.6);
   const side=w>820&&smallWant&&!$('#app').classList.contains('noside')?145:0;
   const x=w/2+side*small,y=h*.235-($('#app').classList.contains('away')?$('#gate').scrollTop:0),R=Math.min(w*.42,h*.2)*(1-.1*small)*(.25+.75*bE),show=$('#app').classList.contains('away')||!msgsShown();
-  // köd
+  // nebula
   for(const [cx,cy,r,c,a] of[[w*.88,-h*.05,Math.max(w,h)*.62,C[3],.2],[w*.3,h*1.1,Math.max(w,h)*.5,C[2],.11]]){const q=g.createRadialGradient(cx+Math.sin(t*.05)*40,cy,0,cx,cy,r);q.addColorStop(0,`rgba(${c},${a})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(0,0,w,h)}
   for(const s of stars){g.fillStyle=`rgba(248,241,231,${s[3]*(.8+.2*Math.sin(t*1.5+s[0]*90))})`;g.beginPath();g.arc(s[0]*w,s[1]*h,s[2],0,7);g.fill()}
   if(!show)return;
@@ -39,7 +39,7 @@ const sky=(()=>{
   const P=1+charge*.35+live*.15+Math.sin(t*1.3)*.03+flash*1.5,q=g.createRadialGradient(0,0,0,0,0,R*1.25*P);
   q.addColorStop(0,`rgba(${C[0]},.95)`);q.addColorStop(.13,`rgba(${C[1]},${.5+charge*.25})`);q.addColorStop(.38,`rgba(${C[2]},${.2+charge*.18})`);q.addColorStop(.7,`rgba(${C[3]},.09)`);q.addColorStop(1,`rgba(${C[3]},0)`);
   g.fillStyle=q;g.beginPath();g.arc(0,0,R*1.25*P,0,7);g.fill();
-  // minden beírt karakter közelebb húzza a port
+  // every typed character pulls the dust closer
   for(const d of dust){const k=charge+live*.4,a=d.a+t*d.v*(1+k*5),r=R*d.r*(1.9-charge*1.15)+Math.sin(t+d.k*9)*4,e=.05+.1*k;g.strokeStyle=`rgba(${d.c},${.22+k*.6})`;g.lineWidth=d.s;g.lineCap='round';g.beginPath();g.ellipse(0,0,r,r*.62,-.5,a-e,a);g.stroke()}
   for(let i=0;i<3;i++){const k=(t*.5+i/3)%1,a=(1-k)*.5*Math.max(live,0);if(a>.01){g.strokeStyle=`rgba(${C[1+i%2]},${a})`;g.lineWidth=2;g.beginPath();g.arc(0,0,R*(.2+k*1.2),0,7);g.stroke()}}
   g.save();g.rotate(-.7+Math.sin(t*.6)*.07);g.fillStyle=`rgba(${C[0]},.5)`;spark(R*.5*P,R*.09,R*.03);g.restore();
@@ -52,7 +52,7 @@ const sky=(()=>{
  return{charge:v=>{want=v;if(calm){charge=v;draw(0)}},live:v=>{liveWant=v?1:0},boom:()=>{if(!calm)flash=1},chat:v=>{smallWant=v?1:0;if(calm){small=smallWant;draw(0)}}}
 })();
 
-/* ==================== titkosítás (párja: Remote/Crypto.cs) ==================== */
+/* ==================== encryption (counterpart: Remote/Crypto.cs) ==================== */
 const S=globalThis.crypto?.subtle,b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
 const cat=(...a)=>{const r=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){r.set(x,i);i+=x.length}return r};
 const hkdf=async(key,info,len,salt=new Uint8Array())=>new Uint8Array(await S.deriveBits({name:'HKDF',hash:'SHA-256',salt,info:enc.encode(info)},await S.importKey('raw',key,'HKDF',false,['deriveBits']),len*8));
@@ -61,7 +61,7 @@ const same=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.l
 const fromCode=async code=>{const d=new Uint8Array(await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('NovaLLM pairing v1'),iterations:210000},await S.importKey('raw',enc.encode(code),'PBKDF2',false,['deriveBits']),384));return{room:hex(d.subarray(0,16)),auth:d.slice(16)}};
 const nonce=n=>{const u=new Uint8Array(12);new DataView(u.buffer).setBigUint64(4,BigInt(n));return u};
 
-/* ==================== apró MQTT kliens ==================== */
+/* ==================== tiny MQTT client ==================== */
 class Mqtt{
  constructor(url){this.url=url;this.buf=new Uint8Array();this.on=()=>{};this.onclose=()=>{}}
  open(){return new Promise((ok,no)=>{const t=setTimeout(()=>{this.close();no(new Error('net'))},9000);let ws;try{ws=this.ws=new WebSocket(this.url,'mqtt')}catch(e){clearTimeout(t);return no(new Error('net'))}
@@ -77,13 +77,13 @@ class Mqtt{
  close(){clearInterval(this.ping);try{this.ws?.close()}catch(e){}}
 }
 const PRE='novallm/1/';
-/* Megnyit egy szobát az első olyan közvetítőn, ahol a gép válaszol. */
+/* Opens a room on the first relay where the computer answers. */
 async function reach(room,first,accept,wait){let net=true;
  for(const url of RELAYS){const m=new Mqtt(url);try{await m.open()}catch(e){continue}net=false;
   try{await m.sub(PRE+room+'/w');const got=new Promise(r=>{m.on=o=>{if(accept.includes(o.t))r(o)}});m.pub(PRE+room+'/a',first);const a=await Promise.race([got,sleep(wait)]);if(a)return[m,a]}catch(e){}m.close()}
  throw new Error(net?'net':'none')}
 
-/* ==================== kapcsolat: interneten át ==================== */
+/* ==================== connection: over the internet ==================== */
 const myName=()=>{const u=navigator.userAgent,b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Browser',o=/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iPhone or iPad':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':/Linux/.test(u)?'Linux':'another device';return b+' on '+o};
 const Relay={
  async pair(code,found){if(!S)throw new Error('old');const{room,auth}=await fromCode(code),pair=await S.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']),pub=new Uint8Array(await S.exportKey('raw',pair.publicKey)),name=myName();
@@ -108,7 +108,7 @@ const Relay={
   await call('watch');return{call,close:()=>{over=true;clearInterval(beat);m.onclose=()=>{};m.close()}}}
 };
 
-/* ==================== kapcsolat: azonos Wi-Fin, közvetlenül ==================== */
+/* ==================== connection: directly, on the same Wi-Fi ==================== */
 const Lan={
  async pair(code,found){const t=setTimeout(found,900);let r;try{r=await fetch('/api/pair',{method:'POST',headers:{'X-Nova':'1','Content-Type':'application/json'},body:JSON.stringify({code,name:myName()})})}catch(e){throw new Error('asleep')}finally{clearTimeout(t)}
   const o=await r.json();if(!r.ok)throw new Error(o.error==='denied'?'deny':'badcode');return{kind:'lan',token:o.token}},
@@ -121,12 +121,12 @@ const Lan={
 };
 const Wire=LAN?Lan:Relay;
 
-/* ==================== mentett gép ==================== */
+/* ==================== saved computer ==================== */
 const KEY='novallm-'+(LAN?'lan':'relay');
 const store={get(){for(const s of['localStorage','sessionStorage'])try{const v=window[s].getItem(KEY);if(v)return JSON.parse(v)}catch(e){}return null},
  put(v,keep){this.drop();try{window[keep?'localStorage':'sessionStorage'].setItem(KEY,JSON.stringify(v))}catch(e){}},drop(){for(const s of['localStorage','sessionStorage'])try{window[s].removeItem(KEY)}catch(e){}}};
 
-/* ==================== kód beírása ==================== */
+/* ==================== typing the code ==================== */
 const inp=$('#codeIn'),cells=[...document.querySelectorAll('#code span')];cells.forEach((c,i)=>c.style.setProperty('--i',i));let pairing=false;
 const say=(k,err)=>{const e=$('#say');e.textContent=k?T(k)||k:'';e.hidden=!k;$('.lead').hidden=!!k;e.classList.toggle('err',!!err)};
 const clean=s=>s.toUpperCase().replace(/[^23456789ABCDEFGHJKLMNPQRSTUVWXYZ]/g,'').slice(0,8);
@@ -153,7 +153,7 @@ function event(o){if(o.e==='status'||o.e==='hello'){info=o;showInfo()}
  else if(o.e==='setup'){clearTimeout(event.s);event.s=setTimeout(()=>setup(),90)}
  else if(o.e==='list'){clearTimeout(listT);listT=setTimeout(async()=>{const l=await ask('chats');if(l){chats=l;showChats();if(cur&&!l.some(c=>c.id===cur)){cur=null;chat=null;showChat()}}},120)}
  else if(o.e==='chat'&&o.id===cur)load();
- else if(o.e==='delta'&&o.id===cur&&chat){const m=chat.messages[chat.messages.length-1];const join=(have,at,add)=>at+add.length>have.length?have.slice(0,at)+add:have; // a teljes letöltés megelőzhette ezt a darabot
+ else if(o.e==='delta'&&o.id===cur&&chat){const m=chat.messages[chat.messages.length-1];const join=(have,at,add)=>at+add.length>have.length?have.slice(0,at)+add:have; // the full download may have come before this piece
   if(!m||m.role==='user'||!m.live||m.content.length<o.co||(m.thinking||'').length<o.to)return load();m.content=join(m.content,o.co,o.c);m.thinking=join(m.thinking||'',o.to,o.t);liveDraw()}}
 let loading=false,reload=false;
 async function load(){if(loading){reload=true;return}loading=true;do{reload=false;const id=cur,c=await ask('chat',{id});if(c&&id===cur){const n=chat&&chat.id===c.id?chat.messages.length:-1;chat=c;showChat(n)}}while(reload);loading=false}
@@ -161,7 +161,7 @@ async function load(){if(loading){reload=true;return}loading=true;do{reload=fals
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const STAR='<svg viewBox="0 0 44 44" aria-hidden="true"><defs><radialGradient id="rg"><stop offset="0" stop-color="#ffebc4"/><stop offset=".22" stop-color="#ffae57" stop-opacity=".65"/><stop offset=".5" stop-color="#ff5277" stop-opacity=".28"/><stop offset="1" stop-color="#8e5cff" stop-opacity="0"/></radialGradient></defs><circle cx="22" cy="22" r="20" fill="url(#rg)" stroke="none"/><circle class="halo" cx="22" cy="22" r="19"/><circle class="halo" cx="22" cy="22" r="19"/><path class="star" d="M33 35.3Q22.7 25.5 18.2 25.3 18.7 21 11 8.700 21.300 18.500 25.800 18.700 25.300 23 33 35.300Z"/></svg>';
 const IC={say:'<svg viewBox="0 0 24 24"><path d="M4 9.500h4l5-4.500v14l-5-4.500H4zM16.500 9a4.300 4.300 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>',copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>',redo:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.700L21 8M21 3v5h-5"/></svg>',bin:'<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',send:'<svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.500" fill="currentColor"/></svg>'};
-/* markdown: előbb minden szöveget ártalmatlanítunk, csak utána jön a formázás */
+/* markdown: first all text is made harmless, only then comes the formatting */
 function inl(s){const keep=[];s=s.replace(/`([^`\n]+)`/g,(m,c)=>{keep.push('<code>'+c+'</code>');return'\u0001'+(keep.length-1)+'\u0002'}).replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g,(m,l,u)=>{keep.push('<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+l+'</a>');return'\u0001'+(keep.length-1)+'\u0002'});
  s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\s][^*\n]*?)\*(?![*\w])/g,'$1<em>$2</em>').replace(/~~([^~\n]+)~~/g,'<del>$1</del>');for(let i=0;i<2;i++)s=s.replace(/\u0001(\d+)\u0002/g,(m,i)=>keep[i]??'');return s}
 function md(src){const L=src.replace(/[\u0001\u0002]/g,'').split('\n');let out='',para=[],ls=[];const endP=()=>{if(para.length){out+='<p>'+inl(esc(para.join('\n'))).replace(/\n/g,'<br>')+'</p>';para=[]}},endL=(to=-1)=>{while(ls.length&&ls[ls.length-1].i>to)out+='</li></'+ls.pop().t+'>'};
@@ -204,10 +204,10 @@ $('#msgs').onclick=async e=>{const c=e.target.closest('[data-cp]'),k=e.target.cl
  try{if(navigator.clipboard&&isSecureContext)await navigator.clipboard.writeText(s);else{const x=document.createElement('textarea');x.value=s;document.body.append(x);x.select();document.execCommand('copy');x.remove()}toast(T('copied'))}catch(x){}};
 $('#model').onchange=e=>ask('model',{id:e.target.value});$('#think').onclick=()=>ask('think',{on:!info.think});
 $('#leave').onclick=()=>{cred=null;const w=wire;wire=null;w?.close();cur=null;chat=null;gate();say('')};
-/* felolvasás a böngésző hangjával */
+/* reading aloud with the browser's voice */
 function speak(t){const y=speechSynthesis;if(y.speaking){y.cancel();return}t=t.replace(/```[\s\S]*?(```|$)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`#>|~]|-{3,}/g,'');const u=new SpeechSynthesisUtterance(t),h=(t.match(/[őűŐŰ]|(^|\s)(és|hogy|nem|egy|van|az|is|vagy)(?=\s)/gi)||[]).length*25>t.length/6;u.lang=h?'hu-HU':'en-US';y.speak(u)}
 
-/* ==================== beállítások (csak a Mac-változat saját oldalán) ==================== */
+/* ==================== settings (only on the Mac version's own page) ==================== */
 const P={hu:{set:'Beállítások',eng:'Motor',engp:'Ez futtatja a modelleket a gépeden.',run:'fut',off:'nem fut',miss:'nincs telepítve',start:'Indítás',get:'Letöltés',addr:'Szerver címe',key:'API-kulcs (ha kell)',use:'Használat',mod:'Modellek',modp:'Írd be a modell nevét, vagy válassz a listából.',down:'Letöltés',stop:'Leállítás',mem:'Memória',memp:'Ezeket minden beszélgetésben tudja. Csevegés közben is megjegyzi, ha így kezded: „Jegyezd meg, hogy...”',add:'Megjegyzés',role:'Hogyan viselkedjen',dev:'Csatlakozás másik gépről',devp:'Telefonról vagy másik gépről a kóddal éred el a modelljeidet.',ton:'Bekapcsolás',toff:'Kikapcsolás',fresh:'Új kód',lan:'Azonos Wi-Fin itt írd be: ',rem:'Eltávolítás',askt:'Beengeded ezt az eszközt?',askp:'Látni fogja az összes beszélgetésedet. Csak akkor engedd be, ha most te írtad be a kódot.',yes:'Engedélyezem',no:'Nem',quit:'Kilépés a NovaLLM-ből',bye:'A NovaLLM leállt. Bezárhatod ezt a lapot.',left:'perc múlva lejár',app:'Indítsd el a NovaLLM-et az Alkalmazások mappából.'},
 en:{set:'Settings',eng:'Engine',engp:'This runs the models on your computer.',run:'running',off:'not running',miss:'not installed',start:'Start',get:'Download',addr:'Server address',key:'API key (if needed)',use:'Use',mod:'Models',modp:'Type a model name, or pick one from the list.',down:'Download',stop:'Stop',mem:'Memory',memp:'NovaLLM knows these in every chat. It also remembers messages that start with "Remember that".',add:'Remember',role:'How it should behave',dev:'Connect a device',devp:'Use your models from a phone or another computer with a code.',ton:'Turn on',toff:'Turn off',fresh:'New code',lan:'On the same Wi-Fi, type it at: ',rem:'Remove',askt:'Let this device in?',askp:'It will see all your chats. Only allow it if you just typed the code there yourself.',yes:'Allow',no:"Don't allow",quit:'Quit NovaLLM',bye:'NovaLLM has stopped. You can close this tab.',left:'minutes left',app:'Start NovaLLM from your Applications folder.'}}[hu?'hu':'en'];
 let my=null,open=false,names=null;const box=()=>$('#panel>div');
@@ -239,11 +239,11 @@ if(LOCAL){$('#gear').hidden=false;$('#leave').hidden=true;const shut=()=>{open=f
   else if(d.m)setup(d.m,{on:!!d.on,text:d.text||'',id:d.id||''})};
  $('#panel').addEventListener('change',e=>{if(e.target.id==='sys')ask('my.system',{text:e.target.value})});$('#panel').addEventListener('keydown',e=>{if(e.key==='Escape'&&my?.provider&&!my.asking)shut();if(e.key==='Enter'&&e.target.id==='pull')$('[data-pull]').click();if(e.key==='Enter'&&e.target.id==='mem')$('[data-mem]').click()})}
 
-/* képek: legfeljebb 1280 képpontos JPEG */
+/* images: JPEG of at most 1280 pixels */
 $('#clip').onclick=()=>$('#file').click();$('#file').onchange=e=>{add([...e.target.files]);e.target.value=''};
 addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(f.length&&wire)add(f)});
 async function add(files){for(const f of files.slice(0,4-pics.length))try{const i=await createImageBitmap(f),k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.82);pics.push({u,b:u.split(',')[1]})}catch(e){}showPics();goBtn()}
 function showPics(){$('#pics').replaceChildren(...pics.map(p=>{const b=document.createElement('button');b.style.backgroundImage=`url(${p.u})`;b.setAttribute('aria-label','Remove');b.onclick=()=>{pics=pics.filter(x=>x!==p);showPics();goBtn()};return b}))}
 
-/* ==================== indulás ==================== */
+/* ==================== startup ==================== */
 $('#get').hidden=LAN;if(/Windows/.test(navigator.userAgent))$('#win').classList.add('mine');else if(/Macintosh/.test(navigator.userAgent)&&!navigator.maxTouchPoints)$('#mac').classList.add('mine');gate();goBtn();if(LOCAL){const t=new URLSearchParams(location.hash.slice(1)).get('t');if(t){store.put({kind:'lan',token:t,pc:'Mac'},true);history.replaceState(null,'',location.pathname)}$('#code').hidden=$('.keep').hidden=$('#how').hidden=$('#forget').hidden=true;$('#gate h1').textContent='NovaLLM';if(store.get())$('#again').click();else say(P.app)}else{const c=new URLSearchParams(location.hash.slice(1)).get('code');if(c){history.replaceState(null,'',location.pathname);inp.value=c;if(showCode().length===8)pair()}else if(store.get())$('#again').click();else if(matchMedia('(hover:hover)').matches)inp.focus()}

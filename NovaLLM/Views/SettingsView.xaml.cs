@@ -15,7 +15,7 @@ public partial class SettingsView : UserControl
     private static readonly int[] ContextSizes = [2048, 4096, 8192, 16384, 32768, 65536];
 
     private readonly MainWindow? _main;
-    private readonly bool _ready; // hamis, amíg betöltjük a mezőket: addig nem mentünk
+    private readonly bool _ready; // false while we load the fields: no saving until then
     private bool _deleteArmed;
 
     private AppSettings S => _main!.State.Settings;
@@ -36,7 +36,7 @@ public partial class SettingsView : UserControl
         ShowTemperature();
         ContextBox.ItemsSource = ContextSizes.Append(S.NumCtx).Distinct().Order().ToArray();
         ContextBox.SelectedItem = S.NumCtx;
-        // Az LM Studio és a saját szerver maga dönti el a memória méretét.
+        // LM Studio and your own server decide the memory size themselves.
         ContextBox.IsEnabled = main.Engine.Provider.Id == "ollama";
         if (!ContextBox.IsEnabled) { ContextLabel.Text = $"Memory per chat is set in {main.Engine.Provider.Name}"; ContextBox.Opacity = .5; }
         MemoryList.ItemsSource = main.State.Memories;
@@ -115,7 +115,7 @@ public partial class SettingsView : UserControl
 
     // ==================== toolok ====================
 
-    /// <summary>Egy sor a tool-listában.</summary>
+    /// <summary>One row in the tool list.</summary>
     public class ToolRow(Tool tool, ToolRegistry registry, Action save)
     {
         public Tool Tool => tool;
@@ -170,7 +170,7 @@ public partial class SettingsView : UserControl
         _main.ShowToast(plugins == 0 ? "No plugins found yet" : $"{plugins} plugin{(plugins == 1 ? "" : "s")} loaded, {reg.All.Count} tools in total");
     }
 
-    /// <summary>Két kattintás kell hozzá.</summary>
+    /// <summary>It takes two clicks.</summary>
     private async void DeleteAll_Click(object sender, RoutedEventArgs e)
     {
         if (_deleteArmed) { _main!.DeleteAllChats(); _main.CloseSheet(); return; }

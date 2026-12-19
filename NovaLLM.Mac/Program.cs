@@ -17,8 +17,8 @@ using Nova.Services;
 namespace Nova;
 
 /// <summary>
-/// A Mac-változat: a háttérben fut, a felülete a böngészőben nyílik meg. Csak ez a gép éri el,
-/// titkos kulccsal. Más eszközök ugyanúgy kóddal csatlakozhatnak, mint Windowson.
+/// The Mac version: runs in the background, its interface opens in the browser. Only this computer can reach it,
+/// with a secret key. Other devices connect with a code, just like on Windows.
 /// </summary>
 public static class Program
 {
@@ -33,7 +33,7 @@ public static class Program
         {
             if (!quiet) Open(s.Port, s.Token);
             Console.WriteLine($"NovaLLM: opened the running app (port {s.Port})");
-            return; // már fut: csak megnyitjuk
+            return; // already running: just open it
         }
 
         var token = saved?.Token ?? Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
@@ -44,7 +44,7 @@ public static class Program
         {
             var app = Build(desk, token, port);
             try { await app.StartAsync(); }
-            catch (IOException) { await app.DisposeAsync(); continue; } // foglalt port: jöhet a következő
+            catch (IOException) { await app.DisposeAsync(); continue; } // port in use: try the next one
             Save(port, token);
             Console.WriteLine($"NovaLLM: ready on port {port}");
             if (quiet) Console.WriteLine($"NovaLLM: http://127.0.0.1:{port}/#t={token}");
@@ -116,7 +116,7 @@ public static class Program
         app.Use(async (ctx, next) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
-            // Idegen weboldal ne érhesse el a gépeden futó programot.
+            // A foreign website must not reach the program running on your computer.
             if (ctx.Request.Host.Host is not ("127.0.0.1" or "localhost")) { ctx.Response.StatusCode = 403; return; }
             await next(ctx);
         });
@@ -155,6 +155,6 @@ public static class Program
                 catch (OperationCanceledException) when (!ctx.RequestAborted.IsCancellationRequested) { line = "{\"e\":\"beat\"}"; }
             }
         }
-        catch (Exception e) when (e is OperationCanceledException or IOException) { /* bezárták az oldalt */ }
+        catch (Exception e) when (e is OperationCanceledException or IOException) { /* the page was closed */ }
     }
 }

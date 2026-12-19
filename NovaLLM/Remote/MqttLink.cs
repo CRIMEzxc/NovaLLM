@@ -6,8 +6,8 @@ using System.Text;
 namespace Nova.Remote;
 
 /// <summary>
-/// Apró MQTT 3.1.1 kliens WebSocketen át (QoS 0). Csak azt tudja, ami a közvetítőhöz kell:
-/// csatlakozás, feliratkozás, küldés, fogadás. Nem kell hozzá külső csomag.
+/// A tiny MQTT 3.1.1 client over WebSocket (QoS 0). It only does what the relay needs:
+/// connect, subscribe, publish, receive. No external package needed.
 /// </summary>
 public sealed class MqttLink(Uri broker) : IDisposable
 {
@@ -19,7 +19,7 @@ public sealed class MqttLink(Uri broker) : IDisposable
     public Uri Broker => broker;
     public event Func<string, byte[], Task>? Received;
 
-    /// <summary>Csatlakozik, és addig fut, amíg él a kapcsolat.</summary>
+    /// <summary>Connects, and runs as long as the connection lives.</summary>
     public async Task Run(Func<Task> onConnected, CancellationToken ct)
     {
         _ws.Options.AddSubProtocol("mqtt");
@@ -28,7 +28,7 @@ public sealed class MqttLink(Uri broker) : IDisposable
             timeout.CancelAfter(TimeSpan.FromSeconds(12));
             await _ws.ConnectAsync(broker, timeout.Token);
             var id = "nova-" + Guid.NewGuid().ToString("N")[..16];
-            // protokollnév, 4-es verzió, tiszta munkamenet, 60 mp életjel
+            // protocol name, version 4, clean session, 60 s keep-alive
             await Send(0x10, [.. Text("MQTT"), 4, 2, 0, 60, .. Text(id)], timeout.Token);
         }
 
@@ -41,7 +41,7 @@ public sealed class MqttLink(Uri broker) : IDisposable
         finally
         {
             life.Cancel();
-            try { await pings; } catch (Exception) { /* a kapcsolattal együtt áll le */ }
+            try { await pings; } catch (Exception) { /* stops together with the connection */ }
         }
     }
 
@@ -79,7 +79,7 @@ public sealed class MqttLink(Uri broker) : IDisposable
                         var topic = Encoding.UTF8.GetString(body.Span.Slice(2, n));
                         int start = 2 + n + ((head & 6) != 0 ? 2 : 0);
                         var payload = body[start..].ToArray();
-                        _ = Received?.Invoke(topic, payload); // sorrendben, a hosszú munkára nem várunk
+                        _ = Received?.Invoke(topic, payload); // in order; we don't wait for long work
                         break;
                 }
             }

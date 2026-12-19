@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A kiadás szövege a CHANGELOG.md-ből, a fájlok SHA-256 kódjával. A weboldal ezt olvassa be.
+"""The release text from CHANGELOG.md, with the SHA-256 codes of the files. The website reads this.
 
-Használat: release-notes.py CHANGELOG.md 3.2.0 <mappa a telepítőkkel>
+Usage: release-notes.py CHANGELOG.md 3.2.0 <folder with the installers>
 """
 import hashlib, os, re, sys
 

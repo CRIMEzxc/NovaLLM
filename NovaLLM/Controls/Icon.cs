@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace Nova.Controls;
 
-/// <summary>Vonalas ikon. A színét a szülő gomb betűszínéből örökli.</summary>
+/// <summary>Line icon. Its color comes from the parent button's text color.</summary>
 public class Icon : FrameworkElement
 {
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(
@@ -20,13 +20,13 @@ public class Icon : FrameworkElement
             FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsRender));
 
     public Geometry? Data { get => (Geometry?)GetValue(DataProperty); set => SetValue(DataProperty, value); }
-    /// <summary>Igaz: kitöltött forma. Hamis: csak körvonal.</summary>
+    /// <summary>True: filled shape. False: outline only.</summary>
     public bool Filled { get => (bool)GetValue(FilledProperty); set => SetValue(FilledProperty, value); }
     public Brush Foreground { get => (Brush)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
 
     protected override Size MeasureOverride(Size available)
     {
-        // Elég a szélességet (vagy a magasságot) megadni, az ikon négyzetes.
+        // Setting the width (or the height) is enough, the icon is square.
         double side = !double.IsNaN(Width) ? Width : !double.IsNaN(Height) ? Height : 17;
         return new Size(side, side);
     }

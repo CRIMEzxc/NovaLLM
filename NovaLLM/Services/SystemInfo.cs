@@ -12,10 +12,10 @@ public record DriveState(string Name, double FreeGb, double TotalGb)
     public string Text => $"{FreeGb:0} GB free of {TotalGb:0} GB";
 }
 
-/// <param name="Load">Terhelés százalékban.</param>
+/// <param name="Load">Load in percent.</param>
 public record GpuState(string Name, double Load, double UsedGb, double TotalGb, double Temperature);
 
-/// <summary>A gép állapota: processzor, memória, videókártya, tárhely.</summary>
+/// <summary>The computer's state: processor, memory, graphics card, storage.</summary>
 public class SystemInfo
 {
     private ulong _idle, _total;
@@ -24,7 +24,7 @@ public class SystemInfo
     public double Cpu()
     {
         if (!GetSystemTimes(out ulong idle, out ulong kernel, out ulong user)) return 0;
-        ulong total = kernel + user; // a kernel ideje az üresjáratot is tartalmazza
+        ulong total = kernel + user; // kernel time includes idle time too
         double dt = total - _total, di = idle - _idle;
         bool first = _total == 0;
         (_idle, _total) = (idle, total);
@@ -42,11 +42,11 @@ public class SystemInfo
         var list = new List<DriveState>();
         foreach (var d in DriveInfo.GetDrives())
             try { if (d is { DriveType: DriveType.Fixed, IsReady: true }) list.Add(new(d.Name.TrimEnd('\\'), d.AvailableFreeSpace / 1073741824.0, d.TotalSize / 1073741824.0)); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* közben lehúzták */ }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* unplugged meanwhile */ }
         return [.. list];
     }
 
-    /// <summary>NVIDIA-kártyák adatai a meghajtóval érkező nvidia-smi programból. Más kártyánál null.</summary>
+    /// <summary>NVIDIA card data from the nvidia-smi program that comes with the driver. Null for other cards.</summary>
     public async Task<GpuState?> Gpu()
     {
         if (_noNvidia) return null;
@@ -62,7 +62,7 @@ public class SystemInfo
             static double N(string s) => double.TryParse(s, CultureInfo.InvariantCulture, out var d) ? d : 0;
             return new GpuState(c[0], N(c[1]), N(c[2]) / 1024, N(c[3]) / 1024, N(c[4]));
         }
-        catch (Win32Exception) { _noNvidia = true; return null; } // nincs NVIDIA-meghajtó
+        catch (Win32Exception) { _noNvidia = true; return null; } // no NVIDIA driver
         catch (OperationCanceledException) { return null; }
     }
 

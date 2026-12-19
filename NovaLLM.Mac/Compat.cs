@@ -1,4 +1,4 @@
-// A közös kód néhány Windows-osztályt használ. Itt a Mac-es megfelelőjük, ugyanazon a néven.
+// The shared code uses a few Windows classes. These are their Mac counterparts, with the same names.
 using System.Collections.Concurrent;
 
 namespace System.Windows.Threading
@@ -7,7 +7,7 @@ namespace System.Windows.Threading
 
     public sealed class DispatcherOperation<T>(Task<T> task) { public Task<T> Task => task; }
 
-    /// <summary>Egyetlen szál, ami sorban végzi a feladatokat (Windowson ez a felület szála).</summary>
+    /// <summary>A single thread that runs tasks in order (on Windows this is the UI thread).</summary>
     public sealed class Dispatcher : SynchronizationContext
     {
         private readonly BlockingCollection<Action> _work = [];
@@ -52,7 +52,7 @@ namespace System.Security.Cryptography
 {
     public enum DataProtectionScope { CurrentUser }
 
-    /// <summary>Titkok védelme: a kulcs egy fájlban van, amit csak a te felhasználód olvashat.</summary>
+    /// <summary>Protects secrets: the key is in a file only your user account can read.</summary>
     public static class ProtectedData
     {
         private static readonly byte[] Key = LoadKey();

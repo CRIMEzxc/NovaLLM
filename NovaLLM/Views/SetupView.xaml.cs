@@ -29,33 +29,33 @@ public partial class SetupView : UserControl
         KeyBox.Password = StateStore.UnprotectText(settings.CustomKey);
         (settings.Provider switch { "lmstudio" => LmStudioCard, "custom" => CustomCard, _ => OllamaCard }).IsChecked = true;
         CommandText.Text = EngineInstaller.Command("ollama");
-        // Amíg a telepítési segéd látszik, hárommásodpercenként megnézi, megjelent-e már az Ollama.
+        // While the install assistant is visible, it checks every three seconds whether Ollama has appeared.
         _watch.Tick += async (_, _) => { if (InstallPanel.Visibility == Visibility.Visible) await Look(new OllamaProvider(), OllamaDot, OllamaState); };
         Loaded += async (_, _) => { await Task.WhenAll(Look(new OllamaProvider(), OllamaDot, OllamaState), Look(new LmStudioProvider(), LmStudioDot, LmStudioState)); _watch.Start(); };
         Unloaded += (_, _) => _watch.Stop();
     }
 
-    /// <summary>Igaz, ha választottál; hamis, ha bezártad.</summary>
+    /// <summary>True if you picked one; false if you closed it.</summary>
     public Task<bool> Result => _done.Task;
     public void Cancel() => _done.TrySetResult(false);
 
     private string Picked => OllamaCard.IsChecked == true ? "ollama" : LmStudioCard.IsChecked == true ? "lmstudio" : "custom";
 
-    /// <summary>Megnézi, fut-e vagy telepítve van-e a motor ezen a gépen.</summary>
+    /// <summary>Checks whether the engine is running or installed on this computer.</summary>
     private async Task Look(LlmProvider p, Ellipse dot, TextBlock state)
     {
         var s = await p.StatusAsync();
         _found[p.Id] = s;
         dot.SetResourceReference(Shape.FillProperty, s.Running ? "GreenBrush" : s.Installed ? "AmberBrush" : "RedBrush");
         state.Text = s.Running ? $"Running, {s.Models.Length} model{(s.Models.Length == 1 ? "" : "s")}" : s.Installed ? "Installed, not running" : "Not found on this PC";
-        // Ha csak az egyik van meg, azt ajánljuk fel.
+        // If only one of them is there, offer that one.
         if (_settings.Provider.Length == 0 && _found.Count == 2 && !_found["ollama"].Installed && _found["lmstudio"].Installed) LmStudioCard.IsChecked = true;
         ShowPick();
     }
 
     private void Card_Checked(object sender, RoutedEventArgs e) => ShowPick();
 
-    // ==================== telepítési segéd ====================
+    // ==================== install assistant ====================
 
     private async void Install_Click(object sender, RoutedEventArgs e)
     {
@@ -98,14 +98,14 @@ public partial class SetupView : UserControl
 
     private void ShowPick()
     {
-        if (GoButton is null || GetButton is null || Note is null) return; // még töltődik az ablak
+        if (GoButton is null || GetButton is null || Note is null) return; // the window is still loading
         var name = Picked switch { "ollama" => "Ollama", "lmstudio" => "LM Studio", _ => "this server" };
         CustomPanel.Visibility = Picked == "custom" ? Visibility.Visible : Visibility.Collapsed;
         GoButton.Content = "Use " + name;
         bool missing = _found.TryGetValue(Picked, out var s) && !s.Installed;
         bool assist = missing && Picked == "ollama";
         if (InstallPanel.Visibility == Visibility.Visible && !assist && Picked == "ollama" && s is { Installed: true })
-            InstallState.Text = ""; // közben feltelepült
+            InstallState.Text = ""; // it got installed meanwhile
         InstallPanel.Visibility = assist ? Visibility.Visible : Visibility.Collapsed;
         GetButton.Visibility = missing && !assist ? Visibility.Visible : Visibility.Collapsed;
         GetButton.Content = "Download " + name;

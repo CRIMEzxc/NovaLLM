@@ -5,7 +5,7 @@ using Nova.Services;
 
 namespace Nova.Remote;
 
-/// <summary>Amit egy csatlakozott eszköz kérhet. Mindegy, hogy interneten vagy Wi-Fin jön a kérés.</summary>
+/// <summary>What a connected device may ask for. It doesn't matter whether the request comes over the internet or Wi-Fi.</summary>
 public class RemoteApi
 {
     private readonly ChatEngine _engine;
@@ -18,7 +18,7 @@ public class RemoteApi
     public RemoteApi(ChatEngine engine, Dispatcher ui)
     {
         (_engine, _ui) = (engine, ui);
-        // A választ kis adagokban küldjük, hogy ne legyen túl sok üzenet.
+        // We send the answer in small batches, so there aren't too many messages.
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(140), DispatcherPriority.Normal, (_, _) => SendDeltas(), ui);
         engine.ListChanged += () => Push(new JsonObject { ["e"] = "list" });
         engine.StatusChanged += () => Push(Hello("status"));
@@ -36,7 +36,7 @@ public class RemoteApi
         };
     }
 
-    /// <summary>Feliratkozás a változásokra. A visszaadott művelet leiratkoztat.</summary>
+    /// <summary>Subscribe to changes. The returned action unsubscribes.</summary>
     public Action Watch(Func<JsonObject, Task> send)
     {
         _ui.Invoke(() => _watchers.Add(send));
@@ -46,7 +46,7 @@ public class RemoteApi
     private void Push(JsonObject message)
     {
         foreach (var w in _watchers.ToList()) _ = Quiet(w, (JsonObject)message.DeepClone());
-        static async Task Quiet(Func<JsonObject, Task> send, JsonObject m) { try { await send(m); } catch (Exception) { /* az eszköz közben lecsatlakozott */ } }
+        static async Task Quiet(Func<JsonObject, Task> send, JsonObject m) { try { await send(m); } catch (Exception) { /* the device disconnected meanwhile */ } }
     }
 
     private void SendDeltas()
@@ -79,7 +79,7 @@ public class RemoteApi
                 foreach (var b64 in (p["images"] as JsonArray ?? []).Take(4))
                 {
                     var bytes = Convert.FromBase64String((string?)b64 ?? "");
-                    // Csak valódi JPEG-et mentünk el.
+                    // We only save real JPEGs.
                     if (bytes.Length is < 4 or > 6_000_000 || bytes[0] != 0xFF || bytes[1] != 0xD8) throw new LlmException("This picture cannot be used.");
                     images.Add(StateStore.SaveImage(bytes));
                 }
@@ -108,7 +108,7 @@ public class RemoteApi
         }
     }
 
-    /// <summary>Szól a főablaknak, hogy egy eszköz átállított valamit.</summary>
+    /// <summary>Tells the main window that a device changed something.</summary>
     public event Action? SettingsEdited;
 
     private void SettingsChanged()

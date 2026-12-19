@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- A csatlakozó weboldalhoz kell a beépített webszerver. A .NET SDK része, nem kell külön telepíteni. -->
+    <!-- The connect page needs the built-in web server. It is part of the .NET SDK, nothing extra to install. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <Resource Include="Assets\icon.ico;Assets\icon.png;Assets\Fonts\*.ttf" />
     <EmbeddedResource Include="Assets\*.txt" LogicalName="assets/%(Filename)%(Extension)" />

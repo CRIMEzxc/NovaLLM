@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Mac-változat: a Windowsos program motorját használja, a felülete a website-src weboldala. -->
+  <!-- Mac version: uses the engine of the Windows app; its interface is the website-src page. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>

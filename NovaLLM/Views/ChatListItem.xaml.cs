@@ -20,7 +20,7 @@ public partial class ChatListItem : UserControl
         if (Chat is null) return;
         RenameBox.Text = Chat.Title;
         Chat.IsRenaming = true;
-        UpdateLayout(); // a mező csak azután kaphat fókuszt, hogy láthatóvá vált
+        UpdateLayout(); // the box can only get focus after it has become visible
         RenameBox.Focus();
         RenameBox.SelectAll();
     }

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""A weboldal kiadáslistája: a GitHub Releases adataiból site/releases.js és site/neocities/releases.json.
+"""The website's release list: site/releases.js and site/neocities/releases.json from the GitHub Releases data.
 
-Használat: site-releases.py <releases.json a GitHub API-ból> <repó gyökere>
-A Neocities ingyenes oldala nem kérhet le adatot a GitHubtól, ezért ezt a kis fájlt tölti be helyette
-(a jsDelivr-ről, ami a repó fájljait szolgálja ki).
+Usage: site-releases.py <releases.json from the GitHub API> <repository root>
+A free Neocities site can't fetch data from GitHub, so it loads this small file instead
+(from jsDelivr, which serves the repository's files).
 """
 import json, pathlib, sys
 src, root = sys.argv[1], pathlib.Path(sys.argv[2])

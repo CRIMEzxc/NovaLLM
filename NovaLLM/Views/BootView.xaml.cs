@@ -14,7 +14,7 @@ public partial class BootView : UserControl
 
     public string Status { set => StatusText.Text = value; }
 
-    /// <summary>Lejátssza a jelenetet. Kattintásra vagy billentyűre azonnal véget ér.</summary>
+    /// <summary>Plays the scene. A click or a key ends it right away.</summary>
     public Task Play()
     {
         Focus();
@@ -22,7 +22,7 @@ public partial class BootView : UserControl
         return _scene.Task;
     }
 
-    /// <summary>Átúszik a programba.</summary>
+    /// <summary>Fades into the program.</summary>
     public Task Leave()
     {
         ((Storyboard)Resources["Leave"]).Begin(this);

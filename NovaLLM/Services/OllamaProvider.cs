@@ -37,7 +37,7 @@ public class OllamaProvider : LlmProvider
         var folders = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
             .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Ollama"))
             .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Ollama"))
-            // Mac: a Finderből indított programok nem látják a teljes PATH-ot
+            // Mac: programs started from Finder don't see the full PATH
             .Append("/usr/local/bin").Append("/opt/homebrew/bin").Append("/Applications/Ollama.app/Contents/Resources");
         return folders.Where(f => f.Length > 0)
             .Select(f => Path.Combine(f.Trim().Trim('"'), OperatingSystem.IsWindows() ? "ollama.exe" : "ollama")).FirstOrDefault(File.Exists);
@@ -84,7 +84,7 @@ public class OllamaProvider : LlmProvider
             if (images.Length > 0) o["images"] = new JsonArray(images);
             messages.Add(o);
         }
-        // Ebben a válaszban már lefuttatott toolok: a modell kérése, aztán az eredmények.
+        // Tools already run in this answer: the model's request, then the results.
         foreach (var round in r.Rounds ?? [])
         {
             messages.Add(new JsonObject
@@ -141,9 +141,9 @@ public class OllamaProvider : LlmProvider
             using (resp)
             {
                 var msg = ErrorText(await resp.Content.ReadAsStringAsync(ct), resp.StatusCode);
-                // Ennek a modellnek nincs „thinking” kapcsolója: megpróbáljuk nélküle.
+                // This model has no "thinking" switch: try without it.
                 if (payload.ContainsKey("think") && msg.Contains("think", StringComparison.OrdinalIgnoreCase)) { payload.Remove("think"); continue; }
-                // Ez a modell nem tud toolt használni: megjegyezzük, és nélküle kérdezzük újra.
+                // This model can't use tools: remember that, and ask again without them.
                 if (payload.ContainsKey("tools") && SaysNoTools(msg)) { payload.Remove("tools"); NoTools.Add((string?)payload["model"] ?? ""); continue; }
                 throw new LlmException(msg);
             }
@@ -157,7 +157,7 @@ public class OllamaProvider : LlmProvider
         if (!resp.IsSuccessStatusCode) throw new LlmException(ErrorText(await resp.Content.ReadAsStringAsync(ct), resp.StatusCode));
         using var reader = new StreamReader(await resp.Content.ReadAsStreamAsync(ct), Encoding.UTF8);
         bool ok = false;
-        var layers = new Dictionary<string, (double Done, double Total)>(); // egy modell több darabból áll
+        var layers = new Dictionary<string, (double Done, double Total)>(); // one model consists of several parts
         while (await reader.ReadLineAsync(ct) is { } line)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;

@@ -5,7 +5,7 @@ using System.Windows.Media.Animation;
 
 namespace Nova.Controls;
 
-/// <summary>Körmutató 0-tól 100-ig, középen a számmal. A mutató finoman átúszik az új értékre.</summary>
+/// <summary>Round gauge from 0 to 100 with the number in the middle. The needle glides smoothly to the new value.</summary>
 public class Gauge : FrameworkElement
 {
     private static DependencyProperty Reg<T>(string n, T v) => DependencyProperty.Register(n, typeof(T), typeof(Gauge), new FrameworkPropertyMetadata(v, FrameworkPropertyMetadataOptions.AffectsRender));

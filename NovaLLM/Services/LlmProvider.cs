@@ -8,10 +8,10 @@ using Nova.Services.Tools;
 
 namespace Nova.Services;
 
-/// <param name="Problem">Ha fut, de valami nem jó (pl. hibás API-kulcs), itt a szöveg.</param>
+/// <param name="Problem">If it runs but something is wrong (e.g. a bad API key), the text is here.</param>
 public record EngineStatus(bool Running, ModelInfo[] Models, bool Installed, string? Problem = null);
 
-/// <summary>Egy letöltött modell.</summary>
+/// <summary>A downloaded model.</summary>
 public record ModelInfo(string Id, string Detail = "", double SizeGb = 0)
 {
     public string SizeText => SizeGb > 0 ? $"{SizeGb:0.0} GB" : "";
@@ -20,13 +20,13 @@ public record ModelInfo(string Id, string Detail = "", double SizeGb = 0)
 
 public record ChatChunk(string Content = "", string Thinking = "", int Tokens = 0, double TokensPerSecond = 0, IReadOnlyList<ToolCall>? Calls = null);
 public record PullProgress(string Status, double Done = 0, double Total = 0);
-/// <param name="Tools">A használható toolok. Üres: nincs tool.</param>
-/// <param name="Rounds">Ebben a válaszban eddig lefuttatott toolok és eredményeik.</param>
+/// <param name="Tools">The tools it may use. Empty: no tools.</param>
+/// <param name="Rounds">Tools run so far in this answer, with their results.</param>
 public record ChatRequest(string Model, IReadOnlyList<ChatMessage> Messages, string System, double Temperature, int Context, bool Think,
     IReadOnlyList<ToolSpec>? Tools = null, IReadOnlyList<ToolRound>? Rounds = null);
 public class LlmException(string message) : Exception(message);
 
-/// <summary>Egy „motor”, ami a modelleket futtatja. Új szolgáltatóhoz ebből kell egy új osztály.</summary>
+/// <summary>An "engine" that runs the models. A new provider needs a new class from this.</summary>
 public abstract class LlmProvider
 {
     protected static readonly HttpClient Http = new(new SocketsHttpHandler { UseProxy = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -39,17 +39,17 @@ public abstract class LlmProvider
     public virtual bool CanDelete => false;
     public virtual string InstallUrl => "";
 
-    /// <summary>Azok a modellek, amelyek nem tudnak toolt használni (a motor hibát adott rá).</summary>
+    /// <summary>Models that can't use tools (the engine returned an error for it).</summary>
     public HashSet<string> NoTools { get; } = [];
 
     public abstract Task<EngineStatus> StatusAsync();
-    /// <summary>Elindítja a háttérben. Hiba esetén a hibaszöveg, siker esetén null.</summary>
+    /// <summary>Starts it in the background. The error text on failure, null on success.</summary>
     public virtual Task<string?> StartAsync() => Task.FromResult<string?>($"{Name} is not reachable at {BaseUrl}");
     public abstract IAsyncEnumerable<ChatChunk> ChatAsync(ChatRequest request, CancellationToken ct);
     public virtual IAsyncEnumerable<PullProgress> DownloadAsync(string model, CancellationToken ct) => throw new NotSupportedException();
     public virtual Task DeleteAsync(string model) => throw new NotSupportedException();
 
-    /// <summary>Igaz, ha a modell ezen a gépen vagy a helyi hálózaton fut.</summary>
+    /// <summary>True if the model runs on this computer or on the local network.</summary>
     public bool IsLocal
     {
         get
@@ -69,7 +69,7 @@ public abstract class LlmProvider
         _ => new OllamaProvider()
     };
 
-    // ---- közös segédek ----
+    // ---- shared helpers ----
 
     protected async Task<bool> WaitUntilRunning(int seconds)
     {
@@ -81,14 +81,14 @@ public abstract class LlmProvider
         return false;
     }
 
-    /// <summary>A toolok leírása a kérésbe (az Ollama és az OpenAI is ezt a formát várja).</summary>
+    /// <summary>The tool descriptions for the request (both Ollama and OpenAI expect this format).</summary>
     protected static JsonArray ToolsJson(IReadOnlyList<ToolSpec> tools) => new([.. tools.Select(t => (JsonNode)new JsonObject
     {
         ["type"] = "function",
         ["function"] = new JsonObject { ["name"] = t.Name, ["description"] = t.Description, ["parameters"] = t.Parameters.DeepClone() }
     })]);
 
-    /// <summary>A motor hibaüzenetéből: ez a modell nem tud toolt használni.</summary>
+    /// <summary>From the engine's error message: this model can't use tools.</summary>
     protected static bool SaysNoTools(string msg) => msg.Contains("tool", StringComparison.OrdinalIgnoreCase)
         && (msg.Contains("support", StringComparison.OrdinalIgnoreCase) || msg.Contains("not ", StringComparison.OrdinalIgnoreCase) || msg.Contains("invalid", StringComparison.OrdinalIgnoreCase));
 
@@ -114,7 +114,7 @@ public abstract class LlmProvider
         return body is { Length: > 0 and < 400 } && !body.TrimStart().StartsWith('<') ? body : $"The server answered with error {(int)code}.";
     }
 
-    /// <summary>A csatolt szöveges fájlokat az üzenet elé illeszti.</summary>
+    /// <summary>Puts the attached text files in front of the message.</summary>
     protected static string FullText(ChatMessage m) => m.Files is { Count: > 0 } files
         ? string.Concat(files.Select(f => $"File: {f.Name}\n```\n{f.Text}\n```\n\n")) + m.Content
         : m.Content;

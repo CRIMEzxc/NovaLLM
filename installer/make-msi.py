@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""MSI telepítő készítése Linuxon (msitools / wixl kell hozzá).
+"""Builds the MSI installer on Linux (needs msitools / wixl).
 
-Használat: make-msi.py <mappa a kész programmal> <kimenet.msi> <verzió>
-A mappában a NovaLLM.exe mellett ott a runtime/ almappa, ezért a felhasználónak nem kell .NET-et telepítenie.
+Usage: make-msi.py <folder with the built program> <output.msi> <version>
+The folder has the runtime/ subfolder next to NovaLLM.exe, so users don't need to install .NET.
 """
 import os, subprocess, sys, tempfile, uuid
 from xml.sax.saxutils import quoteattr as q
 
 src, out, version = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
 icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'NovaLLM', 'Assets', 'icon.ico')
-NS = uuid.UUID('6d0e6c4e-4f0b-4b0e-9a53-6e6f76616c6c')   # ebből lesznek az állandó azonosítók, ne változtasd
-UPGRADE = str(uuid.uuid5(NS, 'upgrade')).upper()         # ettől frissít, és nem települ kétszer
+NS = uuid.UUID('6d0e6c4e-4f0b-4b0e-9a53-6e6f76616c6c')   # the permanent IDs come from this, don't change it
+UPGRADE = str(uuid.uuid5(NS, 'upgrade')).upper()         # this makes it update instead of installing twice
 guid = lambda s: str(uuid.uuid5(NS, s)).upper()
 ids, refs = {}, []
 def ident(kind, path):
@@ -41,7 +41,7 @@ wxs = f'''<?xml version="1.0" encoding="utf-8"?>
 <Icon Id="NovaIcon.ico" SourceFile={q(icon)}/>
 <Property Id="ARPPRODUCTICON" Value="NovaIcon.ico"/>
 <Property Id="ARPNOMODIFY" Value="1"/>
-<Property Id="REINSTALLMODE" Value="amus"/><!-- frissítéskor minden fájlt cseréljen, a verziószámtól függetlenül -->
+<Property Id="REINSTALLMODE" Value="amus"/><!-- on update, replace every file, whatever its version number -->
 <Directory Id="TARGETDIR" Name="SourceDir">
  <Directory Id="LocalAppDataFolder"><Directory Id="ProgramsDir" Name="Programs"><Directory Id="INSTALLDIR" Name="NovaLLM">
  {files}</Directory></Directory></Directory>

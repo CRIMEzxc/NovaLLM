@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Mac-alkalmazás (NovaLLM.app, zip) készítése Linuxon vagy Macen.
+"""Builds the Mac app (NovaLLM.app, zip) on Linux or a Mac.
 
-Használat: make-mac.py <a Mac-projekt publish mappája> <.NET mappa arm64> <.NET mappa x64> <licenc.txt> <kimenet.zip> <verzió>
-Mindkét processzorhoz (Apple Silicon, Intel) benne van a futtatókörnyezet, ezért nem kell .NET-et telepíteni.
+Usage: make-mac.py <publish folder of the Mac project> <.NET folder arm64> <.NET folder x64> <licence.txt> <output.zip> <version>
+The runtime for both processors (Apple Silicon, Intel) is included, so .NET doesn't need to be installed.
 """
 import os, plistlib, shutil, subprocess, sys, tempfile
 from PIL import Image
@@ -10,8 +10,8 @@ from PIL import Image
 publish, arm, intel, licence, out, version = [os.path.abspath(a) for a in sys.argv[1:6]] + [sys.argv[6]]
 icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icon.png')
 LAUNCH = r'''#!/bin/bash
-# Elindítja a NovaLLM-et a háttérben (ha már fut, csak megnyitja az oldalát a böngészőben).
-# Ha nem sikerül, ablakban megmondja, mi a baj, és a részletek a naplóba kerülnek.
+# Starts NovaLLM in the background (if it is already running, it just opens its page in the browser).
+# If that fails, a window says what is wrong, and the details go into the log.
 app="$(cd "$(dirname "$0")/../.." && pwd)"; here="$app/Contents/Resources"
 cpu=x64; [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && cpu=arm64
 log="$HOME/Library/Logs/NovaLLM.log"; mkdir -p "$HOME/Library/Logs"
@@ -28,11 +28,11 @@ export DOTNET_ROOT="$here/runtime-$cpu" DOTNET_CLI_TELEMETRY_OPTOUT=1
 [ -x "$DOTNET_ROOT/dotnet" ] && [ -f "$here/app/NovaLLM.dll" ] || fail "Part of the app is missing. Download NovaLLM again from the website."
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') starting NovaLLM __VERSION__ ($cpu, macOS $(/usr/bin/sw_vers -productVersion 2>/dev/null)) from $app" >>"$log"
 from=$(wc -c <"$log")
-set -m # saját folyamatcsoport, hogy az indító bezárása után is fusson
+set -m # its own process group, so it keeps running after the launcher exits
 (cd "$HOME" && umask 077 && exec nohup "$DOTNET_ROOT/dotnet" "$here/app/NovaLLM.dll" >>"$log" 2>&1 </dev/null) &
 pid=$!
 disown
-# Megvárjuk, amíg jelez, hogy elindult (vagy hogy a már futót megnyitotta)
+# Wait until it reports that it started (or that it opened the one already running)
 for i in $(seq 1 60); do
   sleep 0.5
   tail -c +$((from + 1)) "$log" 2>/dev/null | grep -q '^NovaLLM: \(ready\|opened\)' && exit 0

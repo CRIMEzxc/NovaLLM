@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Nova.Models;
 
-/// <summary>Szól a felületnek, ha egy adat megváltozott.</summary>
+/// <summary>Tells the interface when a value has changed.</summary>
 public abstract class Observable : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -25,7 +25,7 @@ public abstract class Observable : INotifyPropertyChanged
     }
 }
 
-/// <summary>Egy beszélgetés a bal oldali listában.</summary>
+/// <summary>A chat in the list on the left.</summary>
 public class Chat : Observable
 {
     private string _title = "New chat";
@@ -35,27 +35,27 @@ public class Chat : Observable
     public string Title { get => _title; set => Set(ref _title, value ?? ""); }
     public bool Pinned { get => _pinned; set => Set(ref _pinned, value); }
     public ObservableCollection<ChatMessage> Messages { get; set; } = [];
-    /// <summary>Utolsó módosítás, ezredmásodperc 1970 óta.</summary>
+    /// <summary>Last change, in milliseconds since 1970.</summary>
     public double Updated { get; set; } = Now();
 
     [JsonIgnore] public bool IsRenaming { get => _renaming; set => Set(ref _renaming, value); }
-    /// <summary>Épp válaszol benne a modell.</summary>
+    /// <summary>The model is answering in it right now.</summary>
     [JsonIgnore] public bool IsBusy { get => _busy; set => Set(ref _busy, value); }
 
     public void Touch() => Updated = Now();
     private static double Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 }
 
-/// <summary>Egy tool használata egy válaszon belül: mit hívott a modell, és mi lett az eredménye.</summary>
+/// <summary>One tool use within an answer: what the model called and what the result was.</summary>
 public class ToolStep : Observable
 {
     private string _status = "running", _result = "";
 
-    /// <summary>Gépi név, pl. "get_weather".</summary>
+    /// <summary>Machine name, e.g. "get_weather".</summary>
     public string Name { get; set; } = "";
-    /// <summary>Emberi név, pl. "Weather".</summary>
+    /// <summary>Human name, e.g. "Weather".</summary>
     public string Title { get; set; } = "";
-    /// <summary>Rövid szöveg a paraméterekből, pl. "Budapest".</summary>
+    /// <summary>Short text from the parameters, e.g. "Budapest".</summary>
     public string Detail { get; set; } = "";
     /// <summary>"running", "done", "denied" vagy "error".</summary>
     public string Status { get => _status; set { if (Set(ref _status, value)) Raise(nameof(IsRunning), nameof(IsDone), nameof(IsBad), nameof(Label)); } }
@@ -67,10 +67,10 @@ public class ToolStep : Observable
     [JsonIgnore] public string Label => Title + (Detail.Length > 0 ? ": " + Detail : "") + Status switch { "denied" => " (not allowed)", "error" => " (failed)", _ => "" };
 }
 
-/// <summary>Szöveges fájl, amit az üzenethez csatoltál.</summary>
+/// <summary>A text file you attached to the message.</summary>
 public record AttachedFile(string Name, string Text);
 
-/// <summary>Egy üzenet (a tiéd vagy a NOVÁ-é).</summary>
+/// <summary>One message (yours or NOVA's).</summary>
 public partial class ChatMessage : Observable
 {
     private string _content = "", _thinking = "";
@@ -85,7 +85,7 @@ public partial class ChatMessage : Observable
         set
         {
             if (!Set(ref _content, value ?? "")) return;
-            if (IsLive && Text.Length > 0) IsThinkingOpen = false; // megjött a válasz: a gondolatmenet becsukódik
+            if (IsLive && Text.Length > 0) IsThinkingOpen = false; // the answer arrived: the thought process folds up
             RaiseDerived();
         }
     }
@@ -105,18 +105,18 @@ public partial class ChatMessage : Observable
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Error { get => _error; set { if (Set(ref _error, value)) RaiseDerived(); } }
 
-    /// <summary>Melyik modell, hány token, milyen gyorsan.</summary>
+    /// <summary>Which model, how many tokens, how fast.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Stats { get => _stats; set { if (Set(ref _stats, value)) Raise(nameof(HasStats)); } }
 
-    /// <summary>Csatolt képek fájlneve az images mappában.</summary>
+    /// <summary>File names of the attached images in the images folder.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string>? Images { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<AttachedFile>? Files { get; set; }
 
-    /// <summary>A toolok, amiket ehhez a válaszhoz használt.</summary>
+    /// <summary>The tools it used for this answer.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ObservableCollection<ToolStep>? Tools { get; set; }
 
@@ -127,10 +127,10 @@ public partial class ChatMessage : Observable
         Raise(nameof(Tools), nameof(HasTools), nameof(IsTyping));
     }
 
-    // ---- csak a megjelenítéshez, nem mentjük ----
+    // ---- only for display, not saved ----
     [JsonIgnore] public bool IsUser => Role == "user";
     [JsonIgnore] public bool IsLive { get => _live; set { if (Set(ref _live, value)) RaiseDerived(); } }
-    /// <summary>Most érkezett: ilyenkor animálva jelenik meg.</summary>
+    /// <summary>Just arrived: then it appears animated.</summary>
     [JsonIgnore] public bool IsFresh { get => _fresh; set => Set(ref _fresh, value); }
     [JsonIgnore] public bool CanRedo { get => _canRedo; set => Set(ref _canRedo, value); }
     [JsonIgnore] public bool IsThinkingOpen { get => _expanded; set => Set(ref _expanded, value); }
@@ -148,7 +148,7 @@ public partial class ChatMessage : Observable
     private void RaiseDerived() => Raise(nameof(Text), nameof(ThinkingText), nameof(HasText), nameof(HasThinking),
         nameof(HasError), nameof(IsTyping), nameof(ThinkingHeader));
 
-    /// <summary>Egyes modellek a választ és a gondolatmenetet egybe írják: &lt;think&gt;...&lt;/think&gt;.</summary>
+    /// <summary>Some models write the answer and the thought process together: &lt;think&gt;...&lt;/think&gt;.</summary>
     private (string Text, string Thinking) Split()
     {
         string text = _content, think = _thinking;

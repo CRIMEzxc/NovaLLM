@@ -9,11 +9,11 @@ using System.Text.RegularExpressions;
 namespace Nova.Services.Tools;
 
 /// <summary>
-/// Egy plugin: egy mappa a plugins mappában, benne egy plugin.json. Egy plugin több toolt is hozhat.
-/// Egy tool kétféle lehet:
-///   "http":    egy webcímet hív meg (pl. időjárás, saját szerver, Home Assistant),
-///   "command": egy programot vagy szkriptet futtat (pl. python, powershell), a plugin mappájában.
-/// A szöveg {nev} helyére a modell által adott érték kerül.
+/// A plugin: a folder in the plugins folder, with a plugin.json in it. One plugin can bring several tools.
+/// A tool can be one of two kinds:
+///   "http":    calls a web address (e.g. weather, your own server, Home Assistant),
+///   "command": runs a program or script (e.g. python, powershell), in the plugin's folder.
+/// The value given by the model goes in place of {name} in the text.
 /// </summary>
 public class Plugin
 {
@@ -22,7 +22,7 @@ public class Plugin
     public string Version { get; init; } = "";
     public string Folder { get; init; } = "";
     public List<PluginTool> Tools { get; } = [];
-    /// <summary>Ha a plugin.json hibás, itt a hiba szövege.</summary>
+    /// <summary>If plugin.json is broken, the error text is here.</summary>
     public string? Problem { get; init; }
 }
 
@@ -56,10 +56,10 @@ public partial class PluginTool : Tool
         _http = o["http"] as JsonObject;
         _command = o["command"] as JsonObject;
         if (_http is null == (_command is null)) throw new ToolException($"Tool \"{_name}\" needs exactly one of \"http\" or \"command\".");
-        // Program futtatása előtt alapból mindig kérdez. Webes hívásnál csak akkor, ha a plugin kéri, vagy nem GET.
+        // Before running a program it always asks by default. For web calls only if the plugin asks for it, or it isn't GET.
         var method = ((string?)_http?["method"] ?? "GET").ToUpperInvariant();
         _confirm = (bool?)o["confirm"] ?? (_command is not null || method != "GET");
-        if (_command is not null && (bool?)o["confirm"] == false) _confirm = true; // programot csak engedéllyel
+        if (_command is not null && (bool?)o["confirm"] == false) _confirm = true; // programs only with permission
     }
 
     [GeneratedRegex("^[a-z][a-z0-9_]{0,59}$")]
@@ -68,7 +68,7 @@ public partial class PluginTool : Tool
     [GeneratedRegex(@"\{([a-zA-Z0-9_]+)\}")]
     private static partial Regex Slot();
 
-    // ==================== betöltés ====================
+    // ==================== loading ====================
 
     public static Plugin Load(string folder)
     {
@@ -95,7 +95,7 @@ public partial class PluginTool : Tool
         }
     }
 
-    // ==================== futtatás ====================
+    // ==================== running ====================
 
     public override async Task<string> RunAsync(JsonObject args, CancellationToken ct)
     {
@@ -106,11 +106,11 @@ public partial class PluginTool : Tool
 
     private enum As { Url, Json, Text }
 
-    /// <summary>A {nev} helyekre beírja az értékeket: címben kódolva, JSON-ban idézőjelezve, máshol szó szerint, sortörés nélkül.</summary>
+    /// <summary>Fills in the {name} slots: URL-encoded in addresses, quoted in JSON, literally elsewhere, without line breaks.</summary>
     private string Fill(string template, JsonObject args, As mode) => Slot().Replace(template, m =>
     {
         var key = m.Groups[1].Value;
-        // {env_HA_TOKEN}: környezeti változó, hogy a titok ne a plugin.json-ban legyen
+        // {env_HA_TOKEN}: environment variable, so the secret isn't in plugin.json
         var v = key.StartsWith("env_", StringComparison.Ordinal) ? Environment.GetEnvironmentVariable(key[4..]) ?? "" : Str(args, key);
         return mode switch
         {
@@ -150,7 +150,7 @@ public partial class PluginTool : Tool
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
         };
-        // Minden argumentum külön megy át, parancsértelmező nélkül: a modell nem tud „belecsempészni” egy második parancsot.
+        // Every argument is passed separately, without a shell: the model can't "sneak in" a second command.
         foreach (var a in _command["args"] as JsonArray ?? []) info.ArgumentList.Add(Fill((string?)a ?? "", args, As.Text));
         info.Environment["NOVA_ARGS"] = args.ToJsonString();
         var seconds = Math.Clamp((int?)_command["timeout"] ?? 30, 1, 600);

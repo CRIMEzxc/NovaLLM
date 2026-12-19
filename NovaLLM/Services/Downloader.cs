@@ -5,7 +5,7 @@ using Nova.Models;
 
 namespace Nova.Services;
 
-/// <summary>Egy modell letöltése a háttérben. A lap bezárása után is folytatódik.</summary>
+/// <summary>A model download in the background. It continues after the sheet is closed.</summary>
 public class Downloader(ChatEngine engine) : Observable
 {
     private CancellationTokenSource? _cts;
@@ -18,7 +18,7 @@ public class Downloader(ChatEngine engine) : Observable
     public double Percent { get => _percent; private set => Set(ref _percent, value); }
     public bool Active { get => _active; private set => Set(ref _active, value); }
 
-    /// <summary>Kész: modell neve és a hibaszöveg (null, ha sikerült).</summary>
+    /// <summary>Done: model name and the error text (null if it worked).</summary>
     public event Action<string, string?>? Finished;
 
     public async Task Start(string model)

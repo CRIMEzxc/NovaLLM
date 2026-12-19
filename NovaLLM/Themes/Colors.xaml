@@ -2,34 +2,34 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <!-- ============ ALAP SZÍNPALETTA („Supernova”) ============
-         A tervező ezeket mutatja. Futás közben a Beállításokban választott téma írja felül,
-         a többi téma színei itt vannak: Themes/ThemeManager.cs -->
-    <Color x:Key="SideColor">#0D0916</Color>      <!-- oldalsáv, címsor -->
-    <Color x:Key="BackColor">#120D1E</Color>      <!-- fő háttér -->
+    <!-- ============ BASE COLOR PALETTE ("Supernova") ============
+         The designer shows these. At runtime the theme chosen in Settings overrides them;
+         the colors of the other themes are here: Themes/ThemeManager.cs -->
+    <Color x:Key="SideColor">#0D0916</Color>      <!-- sidebar, title bar -->
+    <Color x:Key="BackColor">#120D1E</Color>      <!-- main background -->
     <Color x:Key="PanelColor">#1C152B</Color>     <!-- dobozok, gombok -->
-    <Color x:Key="Panel2Color">#281E3A</Color>    <!-- kiemelt doboz, egér alatt -->
+    <Color x:Key="Panel2Color">#281E3A</Color>    <!-- highlighted box, under the mouse -->
     <Color x:Key="LineColor">#32274A</Color>      <!-- keretek -->
-    <Color x:Key="FocusColor">#7A62A3</Color>     <!-- keret, amikor írsz bele -->
-    <Color x:Key="TextColor">#F8F1E7</Color>      <!-- szöveg -->
-    <Color x:Key="DimColor">#A99EBC</Color>       <!-- halvány szöveg -->
-    <Color x:Key="HotColor">#FFEBC4</Color>       <!-- a csillag izzó közepe -->
-    <Color x:Key="Accent1Color">#FFAE57</Color>   <!-- borostyán -->
-    <Color x:Key="Accent2Color">#FF5277</Color>   <!-- rózsa -->
+    <Color x:Key="FocusColor">#7A62A3</Color>     <!-- border while you type in it -->
+    <Color x:Key="TextColor">#F8F1E7</Color>      <!-- text -->
+    <Color x:Key="DimColor">#A99EBC</Color>       <!-- dim text -->
+    <Color x:Key="HotColor">#FFEBC4</Color>       <!-- the glowing center of the star -->
+    <Color x:Key="Accent1Color">#FFAE57</Color>   <!-- amber -->
+    <Color x:Key="Accent2Color">#FF5277</Color>   <!-- rose -->
     <Color x:Key="Accent3Color">#8E5CFF</Color>   <!-- ibolya -->
-    <Color x:Key="OnAccentColor">#1E0B1C</Color>  <!-- szöveg a színes gombokon -->
-    <Color x:Key="CodeColor">#0A0712</Color>      <!-- kódblokk háttere -->
+    <Color x:Key="OnAccentColor">#1E0B1C</Color>  <!-- text on the colored buttons -->
+    <Color x:Key="CodeColor">#0A0712</Color>      <!-- code block background -->
     <Color x:Key="RedColor">#FF7B8E</Color>
     <Color x:Key="GreenColor">#6EE7A0</Color>
     <Color x:Key="AmberColor">#FFC555</Color>
 
-    <!-- ============ BETŰK ============ a programmal együtt jönnek (Assets/Fonts) -->
+    <!-- ============ FONTS ============ they come with the program (Assets/Fonts) -->
     <FontFamily x:Key="UiFont">/NovaLLM;component/Assets/Fonts/#Onest, Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="TitleFont">/NovaLLM;component/Assets/Fonts/#Unbounded, Segoe UI</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Code, Consolas, Courier New</FontFamily>
     <sys:Double x:Key="UiFontSize">15</sys:Double>
 
-    <!-- Ecsetek: a fenti színekből készülnek, ezekhez nem kell nyúlni -->
+    <!-- Brushes: made from the colors above, no need to touch these -->
     <SolidColorBrush x:Key="SideBrush" Color="{StaticResource SideColor}" />
     <SolidColorBrush x:Key="BackBrush" Color="{StaticResource BackColor}" />
     <SolidColorBrush x:Key="PanelBrush" Color="{StaticResource PanelColor}" />
@@ -47,7 +47,7 @@
     <SolidColorBrush x:Key="RedBrush" Color="{StaticResource RedColor}" />
     <SolidColorBrush x:Key="GreenBrush" Color="{StaticResource GreenColor}" />
     <SolidColorBrush x:Key="AmberBrush" Color="{StaticResource AmberColor}" />
-    <!-- Ködfelhők a háttérben: kifelé ugyanabból a színből fogynak el -->
+    <!-- Nebulae in the background: they fade outwards from the same color -->
     <RadialGradientBrush x:Key="Cloud2Brush">
         <GradientStop Color="{StaticResource Accent2Color}" Offset="0" />
         <GradientStop Color="#00FF5277" Offset="1" />

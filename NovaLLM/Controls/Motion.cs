@@ -8,14 +8,14 @@ namespace Nova.Controls;
 public enum Entrance { None, Up, Left, Grow, Fade }
 
 /// <summary>
-/// Megjelenési animáció bármilyen elemre, a XAML-ben:  c:Motion.Enter="Up"  c:Motion.Delay="80"
-/// Akkor játssza le, amikor az elem láthatóvá válik.
+/// Entrance animation for any element, in XAML:  c:Motion.Enter="Up"  c:Motion.Delay="80"
+/// It plays when the element becomes visible.
 /// </summary>
 public static class Motion
 {
     private static bool _wanted = true;
 
-    /// <summary>A Beállítások kapcsolója. A Windows „animációk kikapcsolása” beállítását is tiszteletben tartja.</summary>
+    /// <summary>The switch in Settings. It also respects the Windows "turn off animations" setting.</summary>
     public static bool Enabled
     {
         get => _wanted && SystemParameters.ClientAreaAnimation;
@@ -28,7 +28,7 @@ public static class Motion
     public static Entrance GetEnter(DependencyObject o) => (Entrance)o.GetValue(EnterProperty);
     public static void SetEnter(DependencyObject o, Entrance v) => o.SetValue(EnterProperty, v);
 
-    /// <summary>Késleltetés ezredmásodpercben, hogy az elemek egymás után érkezzenek.</summary>
+    /// <summary>Delay in milliseconds, so elements arrive one after another.</summary>
     public static readonly DependencyProperty DelayProperty = DependencyProperty.RegisterAttached("Delay", typeof(int), typeof(Motion), new PropertyMetadata(0));
     public static int GetDelay(DependencyObject o) => (int)o.GetValue(DelayProperty);
     public static void SetDelay(DependencyObject o, int v) => o.SetValue(DelayProperty, v);
@@ -50,7 +50,7 @@ public static class Motion
         DoubleAnimation Anim(double from, double to, int ms) => new(from, to, TimeSpan.FromMilliseconds(ms))
         { BeginTime = start, EasingFunction = ease, FillBehavior = FillBehavior.Stop };
 
-        // A késleltetés alatt is rejtve legyen: ezért 0-tól induló kulcskocka.
+        // Stay hidden during the delay too: hence a key frame starting at 0.
         var fade = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
         fade.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, TimeSpan.Zero));
         fade.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, start));

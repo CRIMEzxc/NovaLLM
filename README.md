@@ -1,143 +1,140 @@
 # NovaLLM
 
-Készíti: **NOVALabs**. Letöltés és kiadások: a [Releases](../../releases) oldalon, vagy a weboldalon.
+Made by **NOVALabs**. Downloads and release notes: the [Releases](../../releases) page, or the website.
 
+A local AI chat on your own computer: works with Ollama, LM Studio or any OpenAI-compatible server.
+Your phone can join with a code, encrypted end to end.
 
-Helyi AI-chat a saját gépeden: Ollama, LM Studio vagy bármilyen OpenAI-kompatibilis szerver.
+## Downloads
 
-## Indítás
-
-1. Csomagold ki, és nyisd meg a `NovaLLM.sln` fájlt Visual Studióban.
-2. **Ctrl+Shift+B** (fordítás), aztán **F5** (indítás).
-3. Az első indításkor válaszd ki a motort: Ollama, LM Studio vagy saját szerver.
-
-A korábbi NOVA beszélgetései megjelennek itt is (`%APPDATA%\NOVA`). Első induláskor másolat készül róluk `state.before-novallm.json` néven. A régi NOVÁ-t ne futtasd egyszerre ezzel.
-
-## Telepítők
-
-| Fájl | Mire való |
+| File | What it is |
 |---|---|
-| `NovaLLM-Setup.msi` | Windows 10 és 11, 64 bites. Dupla kattintás, és magától telepít, parancsikont tesz az asztalra, elindul. Nem kell hozzá rendszergazda és .NET sem. Eltávolítás: Gépház, Alkalmazások. A beszélgetéseid megmaradnak. |
-| `NovaLLM-Mac.zip` | macOS 14 vagy újabb, Apple Silicon és Intel. Csomagold ki, és húzd a `NovaLLM.app`-ot az Alkalmazások mappába. A háttérben fut, a felülete a böngészőben nyílik meg. |
+| `NovaLLM-Setup.msi` | Windows 10 and 11, 64-bit. Double-click and it installs itself, puts a shortcut on the desktop and starts. No administrator rights and no .NET needed. To uninstall: Settings, Apps. Your chats are kept. |
+| `NovaLLM-Mac.dmg` | macOS 14 or newer, Apple silicon and Intel. Open it and drag `NovaLLM.app` into Applications. It runs in the background and its interface opens in your browser. (`NovaLLM-Mac.zip` is the same app as a zip.) |
+| `NovaLLM-Android.apk` | Android 7 or newer. Turns your phone into a remote for NovaLLM on your computer. |
 
-**Figyelmeztetés az első indításkor.** A telepítők nincsenek digitálisan aláírva, mert ahhoz fizetős tanúsítvány kell.
+**Warning on first start.** The installers are not digitally signed yet, because that needs a paid certificate.
 
-- Windowson a SmartScreen szólhat: **További információ**, aztán **Futtatás mindenképpen**.
-- Macen az első indítást letiltja a rendszer: **Rendszerbeállítások, Adatvédelem és biztonság**, lent **Megnyitás mindenképpen**.
+- **Windows:** SmartScreen may warn you: press **More info**, then **Run anyway**.
+- **Mac:** macOS blocks the first start. Click the **?** on the message, then the link to **Privacy & Security**, press **Open Anyway** and confirm with your password. If NovaLLM can't start, it tells you why in a window, and the details are in `~/Library/Logs/NovaLLM.log`.
+- **Android:** allow installs from your browser when Android asks (Settings → Allow from this source). The current APK is signed with a temporary key, so to install a newer one you may have to uninstall the old one first.
 
-**Letöltés a weboldalról.** A weboldal gombjai a `website/downloads/` mappában keresik a két fájlt. Mindkettő közel 100 MB, és sok ingyenes tárhely ekkora fájlt nem enged. Ilyenkor tedd őket GitHub Releases alá, és a `website/index.html`-ben cseréld le a két `downloads/...` címet a GitHub-linkekre. (A `website-src/page.html`-ben is, hogy a következő `build.py` ne írja vissza.)
+## Getting started (development)
 
-**Új telepítő készítése** Linuxon: `installer/make-msi.py` és `installer/make-mac.py`. A használatuk a fájlok elején olvasható. Új kiadásnál mindig növeld a verziószámot.
+1. Open `NovaLLM.sln` in Visual Studio.
+2. **Ctrl+Shift+B** (build), then **F5** (run).
+3. On first start, pick the engine: Ollama, LM Studio or your own server. If Ollama is missing, NovaLLM can install it for you, or show one command to paste into PowerShell or Terminal.
 
-## Memória, gépfigyelő, felolvasás
+Chats from the earlier NOVA app show up here too (`%APPDATA%\NOVA`). On first start a copy is saved as `state.before-novallm.json`. Don't run the old NOVA at the same time.
 
-- **Memória:** írd a chatbe, hogy „Jegyezd meg, hogy...” vagy „Remember that...”, és minden beszélgetésben tudni fogja. A Settings lapon látod és törölheted, amit megjegyzett. Csak a gépeden tárolja.
-- **This PC** (Ctrl+P): processzor, memória, tárhely, NVIDIA videokártya élőben. Egy gombbal megkérdezheted róla a modellt. (Macen nincs.)
-- **Felolvasás:** a hangszóró gomb a válaszok alatt. Magyar hanghoz a Windowsban a magyar beszédcsomagnak telepítve kell lennie.
+## Memory, system monitor, read aloud
 
-## Toolok és pluginok (3.2.0-tól)
+- **Memory:** write "Remember that..." in the chat, and it will know it in every chat. You can see and delete what it remembered on the Settings page. It is stored only on your computer.
+- **This PC** (Ctrl+P): processor, memory, storage and NVIDIA graphics card, live. One button asks the model about it. (Not on Mac.)
+- **Read aloud:** the speaker button under the answers. Uses the voices installed in Windows.
 
-A modell magától használhat toolokat, ha szüksége van rájuk: **óra** (mai dátum, idő) és **számológép** (pontos számolás). A Settings lap **Tools and plugins** részén ki-be kapcsolhatod őket. Csak olyan modellel működik, amelyik tud toolt használni (pl. Llama 3.1, Qwen 2.5, Qwen 3, Mistral). A többi modell ugyanúgy válaszol, mint eddig.
+## Tools and plugins (from 3.2.0)
 
-**Saját tool (plugin):** a `%APPDATA%\NOVA\plugins` mappában minden almappa egy plugin, benne egy `plugin.json`. Egy tool vagy egy webcímet hív meg (`http`), vagy egy programot futtat (`command`, pl. Python-szkript). Részletes leírás és 4 példa (időjárás, Wikipédia, szószámláló, Home Assistant) az első indításkor oda kerül: `plugins\README.txt` és `plugins\_examples`. Egy példa kipróbálása: másold a mappáját eggyel feljebb, a Settingsben nyomd meg a **Reload** gombot, és kapcsold be.
+The model can use tools by itself when it needs them: a **clock** (today's date and time) and a **calculator** (exact math). You can turn them on and off in Settings under **Tools and plugins**. This only works with models that support tools (e.g. Llama 3.1, Qwen 2.5, Qwen 3, Mistral). Other models answer the same way as before.
 
-Biztonság:
-- Az új pluginok alapból ki vannak kapcsolva.
-- Programot futtató tool előtt mindig megkérdez (van „Always allow” is, a Settingsben visszavonható).
-- Webes tool akkor kérdez, ha nem csak lekérdez (POST stb.), vagy ha a plugin kéri.
-- A modell által adott értékek nem tudnak új parancsot „becsempészni”: minden argumentum külön megy át, parancsértelmező nélkül.
-- Titkot (pl. API-tokent) ne a plugin.json-ba írj, hanem környezeti változóba, és így hivatkozz rá: `{env_NEV}`.
+**Your own tool (plugin):** every subfolder of `%APPDATA%\NOVA\plugins` is a plugin with a `plugin.json` in it. A tool either calls a web address (`http`) or runs a program (`command`, e.g. a Python script). A detailed guide and 4 examples (weather, Wikipedia, word count, Home Assistant) are put there on first start: `plugins\README.txt` and `plugins\_examples`. To try an example: copy its folder one level up, press **Reload** in Settings, and turn it on.
 
-A kód: `Services/Tools/` (Tool.cs az alap, BuiltInTools.cs, PluginTool.cs, ToolRegistry.cs, PluginExamples.cs). Új beépített toolhoz elég egy új `Tool` osztály, és felvenni a `ToolRegistry.BuiltIn()` listába.
+Safety:
+- New plugins are off by default.
+- It always asks before a tool runs a program (there is also "Always allow", which you can undo in Settings).
+- A web tool asks when it does more than read (POST etc.), or when the plugin asks for it.
+- Values from the model can't "sneak in" a new command: every argument is passed separately, without a shell.
+- Don't put secrets (e.g. API tokens) in plugin.json. Use an environment variable and refer to it as `{env_NAME}`.
 
-## Új verzió kiadása (automatikusan)
+The code: `Services/Tools/` (Tool.cs is the base, BuiltInTools.cs, PluginTool.cs, ToolRegistry.cs, PluginExamples.cs). For a new built-in tool, write a new `Tool` class and add it to the `ToolRegistry.BuiltIn()` list.
 
-A telepítőket a GitHub készíti el, minden új verziónál magától:
+## Making a release (automatic)
 
-1. Írd be a változásokat a `CHANGELOG.md` tetejére (első sor: rövid összefoglaló, utána `- New:`, `- Improved:`, `- Fixed:` sorok).
-2. Írd át a verziót a `NovaLLM/NovaLLM.csproj` és a `NovaLLM.Mac/NovaLLM.Mac.csproj` fájlban.
-3. Commit, push, aztán egy tag: `git tag v3.2.0` és `git push origin v3.2.0` (GitHub Desktopban: History → jobb klikk a commitra → Create tag, majd Push).
+GitHub builds the installers by itself for every new version:
 
-Kb. 10 perc múlva a GitHub Releases alatt ott a `NovaLLM-Setup.msi` (Windows) és a `NovaLLM-Mac.dmg` (Mac), a CHANGELOG szövegével és a fájlok SHA-256 kódjával.
-A weboldal ezeket magától beolvassa: a Releases lapon megjelenik az új verzió, a letöltőgombok pedig mindig a legújabb telepítőt töltik le, közvetlenül, oldal megnyitása nélkül.
-A folyamat leírása: `.github/workflows/release.yml`.
+1. Write the changes at the top of `CHANGELOG.md` (first line: a short summary, then `- New:`, `- Improved:`, `- Fixed:` lines).
+2. Change the version in `NovaLLM/NovaLLM.csproj` and `NovaLLM.Mac/NovaLLM.Mac.csproj`.
+3. Commit and push, then either push a tag (`git tag v3.2.3` and `git push origin v3.2.3`), or run the **Release** workflow from the Actions tab with the version number.
 
-## Csatlakozás másik gépről
+About 10 minutes later GitHub Releases has `NovaLLM-Setup.msi` (Windows), `NovaLLM-Mac.dmg` (Mac) and `NovaLLM-Android.apk` (Android), with the CHANGELOG text and the SHA-256 of every file.
+The website reads them by itself: the new version appears on the Releases page, and the download buttons always fetch the newest installer, directly.
+How it works: `.github/workflows/release.yml`.
 
-1. A NovaLLM-ben nyomd meg a **Connect** gombot, és kapcsold be az **Allow connections** kapcsolót. Megjelenik egy 8 karakteres kód.
-2. A másik eszközön nyisd meg a weboldalt, és írd be a kódot.
-3. A gépeden nyomd meg az **Allow** gombot. Kész.
+## Website
 
-A kód egyszer használható, és 10 percig él. A weboldal két helyről nyitható meg:
+The source is in `website-src` (the page built into the apps) and `site/` (the public website):
 
-- **Azonos Wi-Fin:** a Connect lapon látható címen (például `http://192.168.1.20:8765`). Nem kell hozzá internet. Ha a Windows tűzfala kérdez, a „Magánhálózatok” lehetőséget engedélyezd.
-- **Bárhonnan:** tedd fel a `website` mappát egy ingyenes tárhelyre. A legegyszerűbb: húzd rá a mappát a https://app.netlify.com/drop oldalra. Ingyenes fiókkal vedd birtokba (Claim), különben az oldal rövid időn belül törlődik. Jó a GitHub Pages és a Cloudflare is.
-
-### Mennyire biztonságos?
-
-- Az interneten át menő üzenetek ingyenes nyilvános közvetítőkön (EMQX, HiveMQ) haladnak át, de végponttól végpontig titkosítva (ECDH P-256, AES-256-GCM). A közvetítő nem tudja elolvasni őket. Azt látja, hogy mikor és milyen IP-címekről beszél egymással két eszköz.
-- A Wi-Fis kapcsolat sima http, nincs titkosítva. Otthoni hálózaton rendben van, nyilvános Wi-Fin ne használd.
-- Aki csatlakozott, minden beszélgetésedet látja. A Connect lapon bármikor eltávolíthatod.
-- Ezek a közvetítők tesztelésre valók, nincs rájuk garancia. Ha egyszer megszűnnek, a cím két helyen cserélhető: `NovaLLM/Remote/RemoteHub.cs` (Brokers) és `website-src/page.js` (RELAYS).
-
-## Szerkesztés a Visual Studio tervezőjében
-
-Előbb fordítsd le a projektet (Ctrl+Shift+B), aztán dupla kattintás egy `.xaml` fájlra.
-
-| Fájl | Mi ez |
+| Path | What it is |
 |---|---|
-| `MainWindow.xaml` | a főablak |
-| `Views/BootView.xaml` | boot animáció. A `Scene` elem `Progress` értékével (0..1) végignézheted. A hossza a `Boot` storyboardban állítható |
-| `Views/SetupView.xaml` | motorválasztó |
-| `Views/ModelsView.xaml`, `Views/ModelRow.xaml` | modellkönyvtár |
-| `Views/DevicesView.xaml` | csatlakozás kóddal |
-| `Views/SettingsView.xaml` | beállítások |
-| `Views/WelcomeView.xaml` | kezdőképernyő és a kártyák |
-| `Views/BotMessage.xaml`, `Views/UserMessage.xaml` | üzenetek |
-| `Themes/Colors.xaml` | a tervezőben látható alapszínek és betűk |
-| `Themes/ThemeManager.cs` | **a hat színtéma**. Új témához elég egy új sor |
-| `Themes/Styles.xaml` | gombok, mezők, kapcsolók formája |
+| `site/pages/` | the website for **GitHub Pages**. Turn it on once: **Settings → Pages → Source: GitHub Actions**. Then it is at `https://crimezxc.github.io/NovaLLM/`, and the **Website** workflow updates it after every change |
+| `site/neocities/` | the same site for Neocities (upload these files, or add a `NEOCITIES_API_KEY` repository secret and the Website workflow uploads them) |
+| `site/novallm-google-sites.html` | the same site as embed code for Google Sites |
+| `site/releases.js` | the release list, refreshed by GitHub after every release |
 
-Az elemek `x:Name` nevét ne írd át, mert a kód ezen a néven keresi őket.
+Short addresses work too: `/blog`, `/download`, `/releases`, `/help` and so on.
 
-## A kód
+After changing `website-src`, run `python website-src/build.py`. It updates the `website` folder and the page built into the Windows, Mac and Android apps.
 
-| Fájl | Mi ez |
+## Connecting from another device
+
+1. In NovaLLM, press **Connect** and turn on **Allow connections**. An 8-character code appears.
+2. On the other device, open the website (or the Android app) and type the code.
+3. Press **Allow** on your computer. Done.
+
+The code works once and lasts 10 minutes. The website can be opened in two ways:
+
+- **On the same Wi-Fi:** at the address shown on the Connect page (for example `http://192.168.1.20:8765`). No internet needed. If the Windows firewall asks, allow "Private networks".
+- **From anywhere:** on the public website.
+
+### How safe is it?
+
+- Messages over the internet pass through free public relays (EMQX, HiveMQ), but encrypted end to end (ECDH P-256, AES-256-GCM). The relay can't read them. It can see when, and from which IP addresses, two devices talk.
+- The Wi-Fi connection is plain http, not encrypted. Fine on a home network; don't use it on public Wi-Fi.
+- A connected device sees all your chats. You can remove it on the Connect page at any time.
+- These relays are meant for testing and come with no guarantee. If one ever shuts down, the address can be changed in two places: `NovaLLM/Remote/RemoteHub.cs` (Brokers) and `website-src/page.js` (RELAYS).
+
+## Editing in the Visual Studio designer
+
+Build the project first (Ctrl+Shift+B), then double-click a `.xaml` file.
+
+| File | What it is |
 |---|---|
-| `Services/ChatEngine.cs` | a csevegés |
-| `Services/OllamaProvider.cs`, `Services/OpenAiProvider.cs` | a motorok |
-| `Assets/models-ollama.txt`, `Assets/models-lmstudio.txt` | a beépített modell-lista, kézzel bővíthető |
-| `Models/AppState.cs` | beállítások és a szerepek (Persona) |
-| `Remote/` | távoli kapcsolat és titkosítás |
-| `Services/Memory.cs`, `Services/Speaker.cs`, `Services/SystemInfo.cs` | memória, felolvasás, gépfigyelő |
-| `NovaLLM.Mac/` | a Mac-változat. Ugyanazt a motort használja, a felülete a weboldal |
-| `Controls/` | csillag, háttér, animációk, formázott szöveg |
+| `MainWindow.xaml` | the main window |
+| `Views/BootView.xaml` | boot animation. Step through it with the `Progress` value (0..1) of the `Scene` element. Its length is set in the `Boot` storyboard |
+| `Views/SetupView.xaml` | engine picker and install assistant |
+| `Views/ModelsView.xaml`, `Views/ModelRow.xaml` | model library |
+| `Views/DevicesView.xaml` | connecting with a code |
+| `Views/SettingsView.xaml` | settings |
+| `Views/WelcomeView.xaml` | start screen and its cards |
+| `Views/BotMessage.xaml`, `Views/UserMessage.xaml` | messages |
+| `Themes/Colors.xaml` | the base colors and fonts shown in the designer |
+| `Themes/ThemeManager.cs` | **the six color themes**. One new line is enough for a new theme |
+| `Themes/Styles.xaml` | the shape of buttons, boxes and switches |
 
-A weboldal forrása a `website-src` mappa. Módosítás után futtasd: `python website-src/build.py`. Ez frissíti a `website` mappát és az appba épített oldalt is.
+Don't rename the elements' `x:Name`, because the code looks them up by that name.
 
-## Exe készítése
+## The code
 
-Dupla kattintás a `build.bat`-ra, az eredmény a `dist\NovaLLM.exe`. Másik gépen .NET 11 Desktop Runtime és ASP.NET Core Runtime kell hozzá. Ha ezek nélkül is működnie kell, a `build.bat`-ban írd át: `--self-contained true`.
+| Path | What it is |
+|---|---|
+| `Services/ChatEngine.cs` | the chat |
+| `Services/OllamaProvider.cs`, `Services/OpenAiProvider.cs` | the engines |
+| `Services/EngineInstaller.cs` | the Ollama install assistant |
+| `Assets/models-ollama.txt`, `Assets/models-lmstudio.txt` | the built-in model list, can be extended by hand |
+| `Models/AppState.cs` | settings and roles (Persona) |
+| `Remote/` | remote connection and encryption |
+| `Services/Memory.cs`, `Services/Speaker.cs`, `Services/SystemInfo.cs` | memory, read aloud, system monitor |
+| `NovaLLM.Mac/` | the Mac version. It uses the same engine; its interface is the web page |
+| `android/` | the Android app (a WebView around the same web page) |
+| `installer/` | scripts that build the MSI, the Mac app and DMG, and the release notes |
+| `Controls/` | star, background, animations, formatted text |
 
-## Licencek
+## Building an exe
 
-A telepítőkben benne van a Microsoft .NET futtatókörnyezete (MIT licenc, a szövege a `runtime` mappában).
+Double-click `build.bat`; the result is `dist\NovaLLM.exe`. Another computer needs the .NET 11 Desktop Runtime and the ASP.NET Core Runtime for it. If it has to work without them, change it to `--self-contained true` in `build.bat`.
 
-A betűtípusok (Onest, Unbounded) a SIL Open Font License alatt használhatók, a szövegük az `Assets/Fonts` mappában van.
+## Licences
 
-## Weboldal a Neocities-en
+The installers include the Microsoft .NET runtime (MIT licence; its text is in the `runtime` folder).
 
-A `site/neocities` mappa a teljes weboldal a Neocities-hez. Ezeket a fájlokat kell feltölteni a Neocities-oldalra
-(Dashboard → Upload, vagy húzd rá őket): `index.html`, `releases.json`, és a rövid címekhez a többi `.html`
-(így működik pl. a `/blog`, `/download`, `/releases`, `/help`).
-
-Az ingyenes Neocities-oldal nem kérhet le adatot más oldalakról, ezért:
-- a kiadások listáját a `site/releases.js`-ből olvassa (a jsDelivr-en keresztül); ezt minden kiadás után a GitHub magától frissíti,
-  így a Releases lap és a letöltőgombok újrafeltöltés nélkül is naprakészek;
-- a **Connect** lap a GitHub Pages-en futó példányt mutatja beágyazva. Ehhez egyszer be kell kapcsolni:
-  a repóban **Settings → Pages → Source: GitHub Actions**;
-- a **Join the team** űrlap a kitöltött Google-űrlapot nyitja meg, ott kell a Submit gombot megnyomni.
-
-Ha azt szeretnéd, hogy a Neocities-oldal is magától frissüljön: a Neocities-en **Settings → API Key** alatt
-készíts kulcsot, és a GitHub-repóban **Settings → Secrets and variables → Actions → New repository secret**
-névvel `NEOCITIES_API_KEY` add hozzá. Onnantól minden változás után a Website workflow tölti fel.
+The fonts (Onest, Unbounded) are used under the SIL Open Font License; their text is in the `Assets/Fonts` folder.

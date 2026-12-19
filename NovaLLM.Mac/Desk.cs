@@ -9,7 +9,7 @@ using Nova.Services;
 
 namespace Nova;
 
-/// <summary>Amit Windowson a főablak csinál: mentés, beállítások, letöltés, eszközök. A saját oldal kéri.</summary>
+/// <summary>What the main window does on Windows: saving, settings, downloads, devices. The local page asks for it.</summary>
 public sealed class Desk
 {
     private readonly Dispatcher _ui;
@@ -54,7 +54,7 @@ public sealed class Desk
     {
         if (_dirty) { _dirty = false; StateStore.Save(_state); }
         if (_pages.Count > 0 || _engine.AnyBusy || _pull.Active || _hub.Enabled) _lastPage = DateTime.Now;
-        // Ha senki nem nézi és nincs dolga, öt perc után magától kilép.
+        // If nobody is looking and there is nothing to do, it quits by itself after five minutes.
         if (DateTime.Now - _lastPage > TimeSpan.FromMinutes(5)) _quit.TrySetResult("nobody used it for 5 minutes");
     }
 
@@ -69,7 +69,7 @@ public sealed class Desk
         return why;
     }
 
-    // ==================== események az oldalnak ====================
+    // ==================== events for the page ====================
 
     private void Push(string kind) { foreach (var p in _pages.ToList()) p(new JsonObject { ["e"] = kind }); }
 
@@ -92,7 +92,7 @@ public sealed class Desk
         return done == mine.Task && mine.Task.Result;
     }
 
-    // ==================== kérések ====================
+    // ==================== requests ====================
 
     public async Task<JsonNode?> Call(string method, JsonObject p)
     {
@@ -161,7 +161,7 @@ public sealed class Desk
         return Setup();
     }
 
-    /// <summary>Letölti és megnyitja a motor hivatalos telepítőjét, közben mutatja, hol tart.</summary>
+    /// <summary>Downloads and opens the engine's official installer, showing the progress.</summary>
     private async Task InstallEngine(string provider)
     {
         var progress = new Progress<(double Percent, string Detail)>(x => { _installing = $"{x.Detail}"; Push("setup"); });

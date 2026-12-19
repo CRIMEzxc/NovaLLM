@@ -5,10 +5,10 @@ using System.Net.Http;
 namespace Nova.Services;
 
 /// <summary>
-/// Segít feltenni a motort (Ollama). Két út van:
-///   1. a NovaLLM letölti a hivatalos telepítőt és elindítja,
-///   2. kiír egy parancsot, amit bemásolsz a PowerShellbe vagy a Terminálba.
-/// A parancsok és címek az ollama.com letöltési oldaláról valók (2026. december).
+/// Helps install the engine (Ollama). There are two ways:
+///   1. NovaLLM downloads the official installer and starts it,
+///   2. it shows a command you paste into PowerShell or Terminal.
+/// The commands and addresses come from the ollama.com download page (December 2026).
 /// </summary>
 public static class EngineInstaller
 {
@@ -16,7 +16,7 @@ public static class EngineInstaller
 
     public static bool IsMac => OperatingSystem.IsMacOS();
 
-    /// <summary>A bemásolandó parancs, vagy üres, ha ehhez a motorhoz nincs ilyen.</summary>
+    /// <summary>The command to paste, or empty if this engine has none.</summary>
     public static string Command(string provider) => provider switch
     {
         "ollama" when IsMac => "curl -fsSL https://ollama.com/install.sh | sh",
@@ -24,10 +24,10 @@ public static class EngineInstaller
         _ => ""
     };
 
-    /// <summary>Hova kell bemásolni: „PowerShell” vagy „Terminal”.</summary>
+    /// <summary>Where to paste it: "PowerShell" or "Terminal".</summary>
     public static string Shell => IsMac ? "Terminal" : "PowerShell";
 
-    /// <summary>A hivatalos telepítő közvetlen címe.</summary>
+    /// <summary>Direct address of the official installer.</summary>
     public static string InstallerUrl(string provider) => provider switch
     {
         "ollama" when IsMac => "https://ollama.com/download/Ollama.dmg",
@@ -35,7 +35,7 @@ public static class EngineInstaller
         _ => ""
     };
 
-    /// <summary>Letölti a hivatalos telepítőt az ideiglenes mappába, és elindítja (Macen megnyitja a lemezképet).</summary>
+    /// <summary>Downloads the official installer to the temp folder and starts it (on Mac it opens the disk image).</summary>
     public static async Task Install(string provider, IProgress<(double Percent, string Detail)> progress, CancellationToken ct)
     {
         var url = InstallerUrl(provider);
@@ -60,13 +60,13 @@ public static class EngineInstaller
             }
         }
         progress.Report((100, IsMac ? "Opening the installer..." : "Starting the installer..."));
-        // Windowson a telepítő a saját ablakában fut; Macen a lemezkép nyílik meg, onnan kell áthúzni az Alkalmazásokba.
+        // On Windows the installer runs in its own window; on Mac the disk image opens, and you drag it into Applications from there.
         var info = IsMac ? new ProcessStartInfo("open") : new ProcessStartInfo(file) { UseShellExecute = true };
         if (IsMac) info.ArgumentList.Add(file);
         Process.Start(info)?.Dispose();
     }
 
-    /// <summary>Megnyit egy PowerShell- vagy Terminál-ablakot, hogy oda be tudd másolni a parancsot.</summary>
+    /// <summary>Opens a PowerShell or Terminal window, so you can paste the command there.</summary>
     public static void OpenShell()
     {
         var info = IsMac ? new ProcessStartInfo("open") { ArgumentList = { "-a", "Terminal" } } : new ProcessStartInfo("powershell.exe") { UseShellExecute = true };

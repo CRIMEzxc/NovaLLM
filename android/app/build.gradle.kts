@@ -1,4 +1,4 @@
-// NovaLLM Android: távirányító a gépeden futó NovaLLM-hez. A felület ugyanaz a weboldal, az appba építve.
+// NovaLLM Android: a remote for NovaLLM running on your computer. The interface is the same web page, built into the app.
 plugins {
     id("com.android.application")
 }
@@ -18,7 +18,7 @@ android {
         versionName = novaVersion
     }
 
-    // Ha a GitHubon be van állítva az aláíró kulcs (ANDROID_KEYSTORE), azzal írja alá, így a frissítések települnek a régire.
+    // If the signing key (ANDROID_KEYSTORE) is set on GitHub, it signs with it, so updates install over the old version.
     val ks = file("../release.jks")
     signingConfigs {
         if (ks.exists()) create("release") {

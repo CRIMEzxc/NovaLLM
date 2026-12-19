@@ -25,7 +25,7 @@ public partial class DevicesView : UserControl
         Hub.Changed += Changed;
         _clock.Tick += async (_, _) =>
         {
-            // Lejárt vagy már felhasználták: jön az új.
+            // Expired or already used: here comes the new one.
             bool need = Hub.Enabled && (Hub.CodeExpires is { } t ? t < DateTime.Now : !Hub.IsAsking);
             if (need && !_making && !_switching)
             {
@@ -40,7 +40,7 @@ public partial class DevicesView : UserControl
             if (Hub.Enabled && Hub.Code is null) await Hub.NewCode();
             _clock.Start();
         };
-        // A kód csak addig él, amíg ez a lap nyitva van.
+        // The code only lives while this sheet is open.
         Unloaded += (_, _) => { Hub.Changed -= Changed; _clock.Stop(); Hub.EndPairing(); };
         Show();
     }
@@ -76,7 +76,7 @@ public partial class DevicesView : UserControl
 
     private async void OnSwitch_Click(object sender, RoutedEventArgs e)
     {
-        if (_switching) return; // dupla kattintás ellen
+        if (_switching) return; // against double clicks
         _switching = true;
         bool on = OnSwitch.IsChecked == true;
         await _main!.SetRemote(on);

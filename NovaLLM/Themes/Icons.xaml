@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Ikonok 24x24-es rácson. Használat: <c:Icon Data="{StaticResource IconPlus}" Width="17" /> -->
+    <!-- Icons on a 24x24 grid. Usage: <c:Icon Data="{StaticResource IconPlus}" Width="17" /> -->
     <Geometry x:Key="IconPlus">M12 5V19M5 12H19</Geometry>
     <Geometry x:Key="IconMenu">M4 6H20M4 12H20M4 18H14</Geometry>
     <Geometry x:Key="IconSend">M12 19V5M5 12L12 5 19 12</Geometry>

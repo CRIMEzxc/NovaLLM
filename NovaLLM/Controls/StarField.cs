@@ -3,7 +3,7 @@ using System.Windows.Media;
 
 namespace Nova.Controls;
 
-/// <summary>Álló csillagok. Csak átméretezéskor rajzolja újra, így nem terheli a gépet.</summary>
+/// <summary>Still stars. Only redrawn on resize, so it doesn't load the computer.</summary>
 public class StarField : FrameworkElement
 {
     public static readonly DependencyProperty SeedProperty = DependencyProperty.Register(nameof(Seed), typeof(int), typeof(StarField), new FrameworkPropertyMetadata(1, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -19,7 +19,7 @@ public class StarField : FrameworkElement
         var rnd = new Random(Seed);
         for (int i = 0; i < Count; i++)
         {
-            // 2560x1440-es égboltból vágjuk ki az ablaknyit, így átméretezéskor a csillagok a helyükön maradnak
+            // we cut the window's part out of a 2560x1440 sky, so the stars stay in place on resize
             var p = new Point(rnd.NextDouble() * 2560, rnd.NextDouble() * 1440);
             double size = .5 + Math.Pow(rnd.NextDouble(), 5) * 1.3, light = .15 + rnd.NextDouble() * .5;
             if (p.X > ActualWidth || p.Y > ActualHeight) continue;

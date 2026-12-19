@@ -1,6 +1,6 @@
-/* ==================== nyitóoldal: animációk, videók, blog, letöltés ==================== */
-/* A két telepítő címe. Lehet saját tárhely (downloads/...), GitHub Releases, vagy Google Drive megosztási link:
-   a Drive-linkből az oldal magától közvetlen letöltési címet csinál, így a gombra kattintva a fájl azonnal töltődik, a Drive nem nyílik meg. */
+/* ==================== landing page: animations, videos, blog, download ==================== */
+/* The addresses of the two installers. Can be your own hosting (downloads/...), GitHub Releases, or a Google Drive share link:
+   the page turns a Drive link into a direct download address by itself, so clicking the button downloads the file right away without opening Drive. */
 const DOWNLOADS=window.NOVA_DOWNLOADS||{
  win:'downloads/NovaLLM-Setup.msi',
  mac:'downloads/NovaLLM-Mac.zip'
@@ -9,7 +9,7 @@ const DOWNLOADS=window.NOVA_DOWNLOADS||{
 const G=$('#gate'),APP=!!window.NOVA_APP,bare=LAN||LOCAL||APP,html=String.raw;
 if(bare)document.body.classList.add('bare');
 if(APP){$('#get').hidden=true;document.body.classList.add('app');const k=$('.keep span');if(k)k.textContent=hu?'Emlékezzen erre a gépre az app':'Remember this PC in the app'}
-/* Az Android-app vissza gombja: előbb azt zárja be, ami nyitva van. Igaz, ha bezárt valamit. */
+/* The Android app's back button: first closes whatever is open. True if it closed something. */
 window.novaBack=()=>{
  if($('#reader')?.classList.contains('open')){closePost();return true}
  if(G.classList.contains('menu-open')){menu(false);return true}
@@ -18,7 +18,7 @@ window.novaBack=()=>{
  return false};
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),eo=k=>1-(1-k)**3,eio=k=>k<.5?4*k*k*k:1-(-2*k+2)**3/2,back=k=>{const c=1.7;return 1+(c+1)*(k-1)**3+c*(k-1)**2};
 
-/* ---------- szövegek ---------- */
+/* ---------- texts ---------- */
 const L={
  nHome:['Kezdőlap','Home'],nDemo:['Videó','Video'],nHow:['Működés','How it works'],nFeat:['Funkciók','Features'],nGet:['Letöltés','Download'],nBlog:['Blog','Blog'],nDl:['Letöltés','Download'],
  chip:['Ingyenes · a saját gépeden · titkosítva','Free · on your own PC · encrypted'],cue:['Nézd meg működés közben','See it in action'],
@@ -42,18 +42,18 @@ const tx=k=>{const v=L[k];return v?v[hu?0:1]:k},H=(a,b)=>hu?a:b;
 document.querySelectorAll('[data-l]').forEach(e=>e.textContent=tx(e.dataset.l));
 const ICON=$('.brand img').src;document.querySelectorAll('img[data-icon]').forEach(i=>i.src=ICON);
 
-/* ---------- szavankénti animáció ---------- */
+/* ---------- word-by-word animation ---------- */
 function split(el,grad){const w=el.textContent.trim().split(/\s+/);el.innerHTML=w.map((x,k)=>`<span class="w"><i style="--k:${k}"${grad&&k>=w.length-grad?' class="grad"':''}>${esc(x)}</i></span>`).join(' ')}
 split($('#gate h1'),hu?2:2);
 document.querySelectorAll('.split').forEach(e=>split(e,1));
 
-/* ---------- görgetésre beúszó elemek ---------- */
+/* ---------- elements that slide in on scroll ---------- */
 const noIO=calm||!('IntersectionObserver'in window);
 if(noIO)document.body.classList.add('noanim');
 else{const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const t=e.target;t.classList.add('in');io.unobserve(t);setTimeout(()=>t.classList.add('rd'),1900)}},{root:G,threshold:.14,rootMargin:'0px 0px -5% 0px'});
  document.querySelectorAll('.rv').forEach(e=>io.observe(e))}
 
-/* ---------- fejléc, menü, sima görgetés ---------- */
+/* ---------- header, menu, smooth scrolling ---------- */
 const top=$('#top'),bar=$('#bar2'),links=[...document.querySelectorAll('#links a')],secs=['#demo','#how','#feat','#get','#blog'].map(s=>$(s));
 let raf=0;G.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;const y=G.scrollTop,max=G.scrollHeight-G.clientHeight;top.classList.toggle('stuck',y>8);bar.style.transform=`scaleX(${max>0?y/max:0})`;
  let on=-1;secs.forEach((s,i)=>{if(s&&s.getBoundingClientRect().top<innerHeight*.45)on=i});links.forEach((a,i)=>a.classList.toggle('on',i===on))})},{passive:true});
@@ -67,10 +67,10 @@ $('#burger').onclick=()=>menu(!G.classList.contains('menu-open'));
 addEventListener('keydown',e=>{if(e.key==='Escape'){menu(false);closePost()}});
 G.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||a.matches('.dlb'))return;e.preventDefault();menu(false);goTo(a.getAttribute('href'))});
 
-/* kártyák fénye az egér alatt */
+/* card glow under the mouse */
 G.addEventListener('pointermove',e=>{const c=e.target.closest('.card');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--mx',e.clientX-r.left+'px');c.style.setProperty('--my',e.clientY-r.top+'px')},{passive:true});
 
-/* ---------- videólejátszó: minden kép az időből számolódik, így tekerni is lehet ---------- */
+/* ---------- video player: every frame is computed from the time, so seeking works ---------- */
 const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function path(pts,t){if(t<=pts[0][0])return pts[0].slice(1);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(t<=b[0]){const k=eio(seg(t,a[0],b[0]));return a.slice(1).map((v,j)=>v+(b[j+1]-v)*k)}}return pts[pts.length-1].slice(1)}
@@ -87,17 +87,17 @@ class Player{
   this.loop=this.loop.bind(this)}
  load(scene){this.stop();Object.assign(this,scene);this.stage.innerHTML=scene.html;this.k={};this.stage.querySelectorAll('[k]').forEach(e=>this.k[e.getAttribute('k')]=e);this.pos={};
   this.track.firstElementChild.querySelectorAll('.mk').forEach(m=>m.remove());for(const c of this.chapters.slice(1)){const m=document.createElement('i');m.className='mk';m.style.left=c[0]/this.dur*100+'%';this.track.firstElementChild.append(m)}
-  for(const w of this.cursor)if(typeof w[1]==='string'){this.frame(w[0]);this.at(w[1])}  // a célpontok helyét előre megjegyezzük
+  for(const w of this.cursor)if(typeof w[1]==='string'){this.frame(w[0]);this.at(w[1])}  // remember the target positions in advance
   this.ci=-1;this.t=0;this.fit();this.frame(0);this.ui();if(this.vis&&!this.held)this.play();else this.paused()}
  at(key){const el=this.k[key];if(el&&el.offsetParent){let x=el.offsetWidth/2,y=el.offsetHeight/2;for(let e=el;e&&e!==this.stage;e=e.offsetParent){x+=e.offsetLeft;y+=e.offsetTop}this.pos[key]=[x,y]}return this.pos[key]||[480,270]}
  fit(){const w=this.screen.clientWidth,h=this.screen.clientHeight;if(!w)return;this.s=w/960;this.zb=Math.max(1,h/w*960/540);this.zmax=w<520?1.75:w<780?1.35:1;this.frame(this.t)}
  frame(t){if(!this.k)return;this.render(t,this.k);
-  // egér
+  // mouse
   const c=this.cursor,P=c.map(w=>[w[0],...(typeof w[1]==='string'?this.at(w[1]):w[1])]),[x,y]=path(P,t);let press=0;
   for(const ck of this.clicks){const d=t-ck;if(d>=0&&d<.55){const k=d/.55;this.k.rip.style.cssText=`left:${x}px;top:${y}px;opacity:${1-k};transform:scale(${.3+k*1.1})`;press=1-k}}
   if(!this.clicks.some(ck=>t-ck>=0&&t-ck<.55))this.k.rip.style.opacity=0;
   this.k.cur.style.transform=`translate(${x-3}px,${y-2}px) scale(${1-press*.15})`;this.k.cur.style.opacity=this.curOn?this.curOn(t):1;this.cx=x;this.cy=y;
-  // kamera (kis képernyőn ráközelít oda, ahol történik valami)
+  // camera (on small screens it zooms in where something happens)
   const[fx,fy,fz]=path(this.cam,t),z=Math.max(this.zb,1+(this.zmax-1)*fz),vw=960/z,vh=this.screen.clientHeight/this.s/z,lx=cl(fx-vw/2,0,960-vw),ly=cl(fy-vh/2,0,540-vh);
   this.stage.style.transform=`scale(${this.s*z}) translate(${-lx}px,${-ly}px)`}
  ui(){const p=this.t/this.dur*100;this.fill.style.width=p+'%';this.knob.style.left=p+'%';const tt=mmss(this.t)+' / '+mmss(this.dur);if(this.timeEl.textContent!==tt)this.timeEl.textContent=tt;
@@ -114,7 +114,7 @@ const vis=(el,p,dy=14,sc=0,dx=0)=>{if(p<=.001){if(el.style.display!=='none')el.s
 const typed=(el,s,p,caret)=>{const v=s.slice(0,Math.round(s.length*cl(p)));if(el._v!==v){el.textContent=v;el._v=v}el.classList.toggle('caret',!!caret)};
 const CUR='<div class="ripple" k="rip"></div><div class="cur" k="cur"><svg viewBox="0 0 22 28"><path d="M2 2v21l5.500-5 3.600 8 3.400-1.500-3.500-7.800H18z"/></svg></div>';
 
-/* ---------- 1. demóvideó ---------- */
+/* ---------- 1. demo video ---------- */
 const DQ1=H('Magyarázd el röviden: mi az a fekete lyuk?','Explain briefly: what is a black hole?'),
  DA1=H('A fekete lyuk olyan sűrű térrész, ahonnan a gravitáció miatt még a fény sem tud kijutni. Általában akkor jön létre, amikor egy nagy tömegű csillag élete végén összeomlik.','A black hole is a region so dense that not even light can escape its gravity. It usually forms when a massive star collapses at the end of its life.'),
  DQ2=H('És ezt telefonról is folytathatom?','Can I continue this from my phone?'),
@@ -163,7 +163,7 @@ const demo={dur:27,
   const e=Math.min(eo(seg(t,23,23.8)),1-seg(t,26.4,27));vis(k.end,e,0,-.08)}
 };
 
-/* ---------- 2. telepítési útmutató ---------- */
+/* ---------- 2. install guide ---------- */
 const STAR='radial-gradient(circle,#fff8ea 0 14%,#ffae57 34%,#ff5277 58%,#1d1530 60%)';
 const SITE=(w,m)=>`<div class="site"><h6>NovaLLM</h6><p>${H('Helyi MI-csevegő a saját gépeden','Local AI chat on your own PC')}</p><div class="sb"><span${w}>${H('Letöltés Windowsra','Download for Windows')}</span><span${m}>${H('Letöltés Macre','Download for Mac')}</span></div></div>`;
 const WIN={dur:31,
@@ -316,7 +316,7 @@ function closePost(){if(!R.classList.contains('open'))return;R.classList.remove(
 $('#rClose').onclick=closePost;R.onclick=e=>{if(e.target===R)closePost()};
 RS.addEventListener('scroll',()=>{const m=RS.scrollHeight-RS.clientHeight;R.querySelector('.rp').style.width=(m>0?RS.scrollTop/m*100:0)+'%'},{passive:true});
 
-/* ---------- 4. letöltés: közvetlenül, Drive nélkül ---------- */
+/* ---------- 4. download: direct, without Drive ---------- */
 function direct(u){let m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{20,})/)||u.match(/drive\.usercontent\.google\.com\/[^#]*[?&]id=([\w-]{20,})/);
  if(m)return'https://drive.usercontent.google.com/download?id='+m[1]+'&export=download&confirm=t';
  if(/dropbox\.com\//.test(u))return u.replace(/([?&])dl=0/,'$1dl=1').replace(/^(?!.*[?&]dl=1)(.*)$/,(s)=>s+(s.includes('?')?'&':'?')+'dl=1');
@@ -331,7 +331,7 @@ async function download(os,btn){const url=direct(DOWNLOADS[os]),abs=new URL(url,
  if(!bare){setOS(os);setTimeout(()=>{goTo('#tut');tutP.held=false;tutP.seek(0);tutP.play()},900)}}
 document.querySelectorAll('.dlb').forEach(b=>{b.href=direct(DOWNLOADS[b.dataset.os]);b.addEventListener('click',e=>{e.preventDefault();download(b.dataset.os,b)})});
 
-/* ---------- lejátszók indítása ---------- */
+/* ---------- starting the players ---------- */
 const demoP=new Player($('#demoP'),$('#demoS')),tutP=new Player($('#tutP'),$('#tutS'));
 const slist=$('#slist'),tabs=[...document.querySelectorAll('.tab')],pill=$('.pill2');
 function setOS(os){const sc=os==='mac'?MAC:WIN;tabs.forEach(t=>t.setAttribute('aria-selected',t.dataset.os===os));
@@ -345,7 +345,7 @@ demoP.load(demo);setOS(/Macintosh|Mac OS X/.test(navigator.userAgent)&&!/iPhone|
 if(noIO){demoP.vis=tutP.vis=true}
 window.__nova={demoP,tutP,setOS};new MutationObserver(()=>{if(!G.classList.contains('away'))for(const p of[demoP,tutP])if(p.vis&&!p.held)p.play()}).observe(G,{attributes:true,attributeFilter:['class']});
 
-/* ---------- egy idő után magától legördül a videóhoz ---------- */
+/* ---------- after a while it scrolls down to the video by itself ---------- */
 let touched=false;const mark=()=>touched=true;
 ['wheel','touchstart','pointerdown'].forEach(e=>G.addEventListener(e,mark,{passive:true}));addEventListener('keydown',mark);
 function autoScroll(){if(bare||touched||G.classList.contains('away')||G.scrollTop>40||$('#codeIn').value||!$('#paired').hidden||pairing)return;

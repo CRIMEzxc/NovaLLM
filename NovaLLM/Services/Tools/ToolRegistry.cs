@@ -4,7 +4,7 @@ using Nova.Models;
 namespace Nova.Services.Tools;
 
 /// <summary>
-/// Az összes tool: a beépítettek és a plugins mappából betöltöttek.
+/// All tools: the built-in ones and those loaded from the plugins folder.
 /// Plugins mappa: %APPDATA%\NOVA\plugins (Macen ~/Library/Application Support/NOVA/plugins).
 /// </summary>
 public class ToolRegistry
@@ -16,7 +16,7 @@ public class ToolRegistry
     public List<Plugin> Plugins { get; private set; } = [];
     public static string PluginsFolder => Path.Combine(StateStore.Folder, "plugins");
 
-    /// <summary>Betöltéskor vagy újratöltéskor.</summary>
+    /// <summary>On loading or reloading.</summary>
     public event Action? Changed;
 
     public ToolRegistry(AppSettings settings)
@@ -36,16 +36,16 @@ public class ToolRegistry
             WriteExamples();
             foreach (var dir in Directory.GetDirectories(PluginsFolder).Order(StringComparer.OrdinalIgnoreCase))
             {
-                if (Path.GetFileName(dir).StartsWith('_') || !File.Exists(Path.Combine(dir, "plugin.json"))) continue; // _examples és társai
+                if (Path.GetFileName(dir).StartsWith('_') || !File.Exists(Path.Combine(dir, "plugin.json"))) continue; // _examples and the like
                 plugins.Add(PluginTool.Load(dir));
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* nincs jogunk a mappához: csak a beépítettek */ }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* no access to the folder: only the built-in ones */ }
 
         var all = BuiltIn().ToList();
         foreach (var t in plugins.SelectMany(p => p.Tools))
         {
-            if (all.Any(x => x.Name == t.Name)) continue; // két plugin ugyanazzal a névvel: az első nyer
+            if (all.Any(x => x.Name == t.Name)) continue; // two plugins with the same name: the first one wins
             all.Add(t);
         }
         Plugins = plugins;
@@ -65,14 +65,14 @@ public class ToolRegistry
         if (!t.OnByDefault && on) _s.ToolsOn.Add(t.Name);
     }
 
-    /// <summary>Megkérdezés nélkül futhat-e (mert egyszer azt mondtad: mindig engedd).</summary>
+    /// <summary>Whether it may run without asking (because you once said: always allow).</summary>
     public bool IsTrusted(Tool t) => !t.Confirm || _s.ToolsTrusted.Contains(t.Name);
     public void Trust(Tool t) { if (!_s.ToolsTrusted.Contains(t.Name)) _s.ToolsTrusted.Add(t.Name); }
 
-    /// <summary>A bekapcsolt toolok leírása a modellnek. Üres, ha a toolok ki vannak kapcsolva.</summary>
+    /// <summary>The description of the enabled tools for the model. Empty if tools are turned off.</summary>
     public IReadOnlyList<ToolSpec> Specs => _s.UseTools ? [.. _all.Where(IsOn).Select(t => t.Spec)] : [];
 
-    /// <summary>Példa pluginok a _examples mappába, hogy legyen mit lemásolni. Ezek nem töltődnek be.</summary>
+    /// <summary>Example plugins for the _examples folder, so there is something to copy. These are not loaded.</summary>
     private static void WriteExamples()
     {
         var dir = Path.Combine(PluginsFolder, "_examples");

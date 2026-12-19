@@ -16,8 +16,8 @@ using Nova.Services;
 namespace Nova.Remote;
 
 /// <summary>
-/// Ugyanazt a weboldalt az app is kiszolgálja a saját Wi-Fi-den, internet nélkül.
-/// Itt is kell a kód, és itt is neked kell jóváhagynod az eszközt.
+/// The app also serves the same web page on your own Wi-Fi, without the internet.
+/// Here too you need the code, and here too you have to approve the device.
 /// </summary>
 public class LanServer(RemoteHub hub, RemoteApi api)
 {
@@ -38,7 +38,7 @@ public class LanServer(RemoteHub hub, RemoteApi api)
                 (_app, _port) = (app, port);
                 return null;
             }
-            catch (IOException) { await app.DisposeAsync(); } // foglalt port: jöhet a következő
+            catch (IOException) { await app.DisposeAsync(); } // port in use: try the next one
         }
         return "No free port for the same Wi-Fi address.";
     }
@@ -66,7 +66,7 @@ public class LanServer(RemoteHub hub, RemoteApi api)
         app.Use(async (ctx, next) =>
         {
             ctx.Response.Headers.CacheControl = "no-store";
-            // Idegen weboldal nem tud ilyen fejlécet küldeni, így nem élhet vissza a böngésződdel.
+            // A foreign website can't send such a header, so it can't misuse your browser.
             if (HttpMethods.IsPost(ctx.Request.Method) && !ctx.Request.Headers.ContainsKey("X-Nova")) { ctx.Response.StatusCode = 403; return; }
             await next(ctx);
         });
@@ -113,7 +113,7 @@ public class LanServer(RemoteHub hub, RemoteApi api)
         await Json(ctx, 200, reply);
     }
 
-    /// <summary>Nyitva maradó válasz: soronként egy esemény.</summary>
+    /// <summary>A response that stays open: one event per line.</summary>
     private async Task Watch(HttpContext ctx)
     {
         var queue = Channel.CreateUnbounded<JsonObject>();
@@ -129,13 +129,13 @@ public class LanServer(RemoteHub hub, RemoteApi api)
                 wait.CancelAfter(4_000);
                 var line = "{\"e\":\"beat\"}";
                 try { line = (await queue.Reader.ReadAsync(wait.Token)).ToJsonString(); }
-                catch (OperationCanceledException) when (!ctx.RequestAborted.IsCancellationRequested) { /* csak életjel */ }
-                if (FindDevice(ctx) is null) break; // közben eltávolítottad az eszközt
+                catch (OperationCanceledException) when (!ctx.RequestAborted.IsCancellationRequested) { /* just a keep-alive */ }
+                if (FindDevice(ctx) is null) break; // you removed the device meanwhile
                 await ctx.Response.WriteAsync(line + "\n", ctx.RequestAborted);
                 await ctx.Response.Body.FlushAsync(ctx.RequestAborted);
             }
         }
-        catch (Exception e) when (e is OperationCanceledException or IOException) { /* bezárták az oldalt */ }
+        catch (Exception e) when (e is OperationCanceledException or IOException) { /* the page was closed */ }
         finally { unwatch(); }
     }
 
@@ -165,7 +165,7 @@ public class LanServer(RemoteHub hub, RemoteApi api)
         try
         {
             using var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
-            s.Connect("10.255.255.255", 1); // nem küld semmit, csak megmutatja, melyik hálózati címünk él
+            s.Connect("10.255.255.255", 1); // sends nothing, only shows which of our network addresses is live
             return ((IPEndPoint)s.LocalEndPoint!).Address.ToString();
         }
         catch (SocketException) { return "127.0.0.1"; }
