@@ -30,9 +30,11 @@ android {
     signingConfigs {
         if (ks.exists()) create("release") {
             storeFile = ks
-            storePassword = System.getenv("ANDROID_KEY_PASSWORD")
+            // the keystore itself is the secret (ANDROID_KEYSTORE); its password may be set too
+            val pw = System.getenv("ANDROID_KEY_PASSWORD").takeUnless { it.isNullOrEmpty() } ?: "novallm-release"
+            storePassword = pw
             keyAlias = "novallm"
-            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            keyPassword = pw
         }
     }
 
@@ -51,4 +53,5 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.core:core:1.13.1")
 }

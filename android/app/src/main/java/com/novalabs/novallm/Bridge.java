@@ -42,10 +42,21 @@ final class Bridge {
     private final ExecutorService brain = Executors.newSingleThreadExecutor(); // one answer at a time
     private final Map<String, AtomicBoolean> stops = new ConcurrentHashMap<>();
     private final Map<String, HttpURLConnection> open = new ConcurrentHashMap<>();
+    private final Runnable checkUpdate;
 
-    Bridge(Context context, WebView web) {
+    Bridge(Context context, WebView web, Runnable checkUpdate) {
         this.context = context;
         this.web = web;
+        this.checkUpdate = checkUpdate;
+    }
+
+    /** "Check for updates" in the settings: asks GitHub for a newer NovaLLM. */
+    @JavascriptInterface
+    public void checkUpdate() { checkUpdate.run(); }
+
+    @JavascriptInterface
+    public String version() {
+        try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
     private File folder() {

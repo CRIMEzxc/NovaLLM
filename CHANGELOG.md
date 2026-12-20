@@ -4,6 +4,16 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.3.0
+Much more from your phone, and the app can run AI by itself.
+- New: Android app: AI on the phone itself, with no computer and no internet (llama.cpp). Download a small model from the settings
+- New: Android app: connect straight to your own server (Ollama, LM Studio, llama.cpp or any OpenAI-compatible server)
+- New: Android app: it checks for a newer version and asks whether to update, instead of downloading it again from the website
+- New: Settings from your phone: model, thinking, creativity, roles, memory, tools and plugins, and connected devices
+- New: Run any tool or plugin by hand from the settings, and allow a tool the model wants to use from your phone
+- Improved: Typing the code shown on your computer is enough to connect a new device. If you want, NovaLLM can still ask first (Connect, "Ask me before a new device joins")
+- Improved: Text in the app and on the website can't be selected by accident any more
+
 ## 3.2.2
 Mac: if NovaLLM can't start, it now tells you why.
 - Fixed: On Mac, NovaLLM no longer fails silently. If it can't start, a window says why, and every start is written to the log

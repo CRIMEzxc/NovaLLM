@@ -342,9 +342,12 @@ function drawSetup(){if(!my)return;const asks=my.asks||[],show=open||!!my.asking
  ${(!LOCAL||my.remote)?my.devices.map(d=>`<div class="item"><span>${esc(d.name)}<small>${esc(d.info)}</small></span><button class="soft" data-m="remove" data-id="${d.id}">${P.rem}</button></div>`).join(''):''}
  <div class="item"><span>${P.askNew}<small>${P.askNewP}</small></span>${sw('asknew',my.askNew)}</div>
  ${LOCAL?(my.remote?`<div class="line" style="margin-top:10px"><button class="soft" data-m="code">${P.fresh}</button><button class="soft" data-m="remote">${P.toff}</button></div>`:`<div class="line" style="margin-top:10px"><button class="soft" data-m="remote" data-on="1">${P.ton}</button></div>`):''}
+ ${appRow()}
  ${LOCAL?`<div style="margin-top:28px"><button class="plain" data-quit>${P.quit}</button></div>`:''}`:''}`}
  for(const i in vals){if(i.startsWith('arg:')){const[,tn,an]=i.split(':');const e=b.querySelector(`[data-tool="${CSS.escape(tn)}"] [data-arg="${CSS.escape(an)}"]`);if(e)e.value=vals[i];continue}const e=document.getElementById(i);if(e&&b.contains(e)&&i!=='sys'&&i!=='temp')e.value=vals[i]}
  if(names&&$('#names'))$('#names').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');b.scrollTop=top;if(keep){const e=document.getElementById(keep[0]);e?.focus();try{e?.setSelectionRange(keep[1],keep[1])}catch(x){}}}
+/* The Android app: its version, and a manual check for a newer one (it also checks by itself at start). */
+const appRow=()=>NN?.checkUpdate?`<h3>${hu?'Az alkalmazás':'The app'}</h3><div class="item"><span>NovaLLM ${esc(NN.version?.()||'')}</span><button class="soft" data-upd>${hu?'Frissítés keresése':'Check for updates'}</button></div>`:'';
 function drawPhone(b){const dev=my.mode==='device',mb=n=>(n/1048576).toFixed(0)+' MB',ramGb=my.ram?Math.round(my.ram/1073741824):0;
  b.innerHTML=`<h2>${P.set}<button class="ic" data-close aria-label="Close">✕</button></h2>
  <h3>${hu?'Hol fusson az AI?':'Where the AI runs'}</h3><div class="line"><button class="soft" aria-pressed="${dev}" data-m="mode" data-id="device">${hu?'A telefonon':'On this phone'}</button><button class="soft" aria-pressed="${!dev}" data-m="mode" data-id="server">${hu?'Saját szerveren':'On my own server'}</button></div>
@@ -360,7 +363,7 @@ function drawPhone(b){const dev=my.mode==='device',mb=n=>(n/1048576).toFixed(0)+
   ${my.models.length?`<h3>${P.use2}</h3><div class="line"><select id="msel">${my.models.map(m=>`<option ${m===my.model?'selected':''}>${esc(m)}</option>`).join('')}</select></div><div class="item"><span>${P.think}</span>${sw('think',my.think)}</div>`:''}`}
  <div class="item"><span>${P.temp}<small>${my.temp}</small></span><input type="range" id="temp" min="0" max="1.5" step="0.05" value="${my.temp}"></div>
  <h3>${P.role}</h3><div class="line chips">${my.personas.map((x,i)=>`<button class="soft" aria-pressed="${x.prompt===my.system}" data-persona="${i}">${esc(x.name)}</button>`).join('')}</div><textarea id="sys">${esc(my.system)}</textarea>
- <h3>${hu?'Számítógép':'Computer'}</h3><p>${hu?'A saját gépeden futó NovaLLM-hez kóddal csatlakozhatsz.':'Connect to NovaLLM on your own computer with a code.'}</p><button class="soft" data-leave>${hu?'Csatlakozás a gépemhez':'Connect to my computer'}</button>`}
+ <h3>${hu?'Számítógép':'Computer'}</h3><p>${hu?'A saját gépeden futó NovaLLM-hez kóddal csatlakozhatsz.':'Connect to NovaLLM on your own computer with a code.'}</p><button class="soft" data-leave>${hu?'Csatlakozás a gépemhez':'Connect to my computer'}</button>${appRow()}`}
 
 const shut=()=>{open=false;runOpen=null;drawSetup();if(LOCAL&&my?.code)ask('my.codeend')};
 $('#gear').hidden=false;if(LOCAL)$('#leave').hidden=true;
@@ -369,7 +372,7 @@ $('#panel').onclick=async e=>{if(e.target.id==='panel'&&(my?.provider||!LOCAL)&&
  if('cmd'in d){try{await navigator.clipboard.writeText(t.closest('.cb').querySelector('code').textContent);t.textContent=T('copied');setTimeout(()=>t.textContent=T('copy'),1600)}catch(x){}return}
  if('close'in d)shut();else if(d.pick==='custom'){$('#own').hidden=false;$('#curl').focus()}else if(d.pick){const r=await setup('provider',{id:d.pick});if(r){names=await ask(PF+'catalog');open=true;drawSetup()}}else if('own'in d)setup('provider',{id:'custom',url:$('#curl').value,key:$('#ckey').value});
  else if('pull'in d)setup('pull',{name:$('#pull').value});else if('mem'in d){const v=$('#mem').value;$('#mem').value='';setup('remember',{text:v})}
- else if('pgurl'in d)setup('pdl',{text:$('#gurl').value});else if('psrv'in d){setup('server',{text:$('#surl').value,name:$('#skey').value});$('#skey').value=''}else if('leave'in d){shut();$('#leave').click()}
+ else if('upd'in d)NN?.checkUpdate();else if('pgurl'in d)setup('pdl',{text:$('#gurl').value});else if('psrv'in d){setup('server',{text:$('#surl').value,name:$('#skey').value});$('#skey').value=''}else if('leave'in d){shut();$('#leave').click()}
  else if('persona'in d){const x=my.personas[+d.persona];if(x){$('#sys').value=x.prompt;setup('system',{text:x.prompt})}}
  else if('run'in d){runOpen=runOpen===d.run?null:d.run;drawSetup()}
  else if('go'in d){const box2=t.closest('[data-tool]'),args={};for(const i of box2.querySelectorAll('[data-arg]')){if(i.value==='')continue;args[i.dataset.arg]=/number|integer/.test(i.dataset.type)?Number(i.value):i.value}

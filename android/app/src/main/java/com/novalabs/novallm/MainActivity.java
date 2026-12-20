@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     private static final int PICK = 1;
     private WebView web;
     private ValueCallback<Uri[]> picked;
+    private final Updater updater = new Updater(this);
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -45,7 +46,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
 
         // Your own server and the on-phone AI (see Bridge.java). Only this app's own page is ever loaded here.
-        web.addJavascriptInterface(new Bridge(this, web), "NovaNative");
+        web.addJavascriptInterface(new Bridge(this, web, () -> runOnUiThread(() -> updater.check(false))), "NovaNative");
 
         final WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
@@ -80,7 +81,10 @@ public class MainActivity extends Activity {
         });
 
         if (saved != null) web.restoreState(saved);
-        else web.loadUrl(withCode(getIntent()));
+        else {
+            web.loadUrl(withCode(getIntent()));
+            updater.check(true); // a newer NovaLLM? then it asks whether to update
+        }
     }
 
     /** A novallm://code/ABCD2345 link or a shared code is filled in right away. */
@@ -98,6 +102,12 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(request, result, data);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (updater.waiting()) updater.install(); // back from allowing NovaLLM to install updates
     }
 
     @Override
