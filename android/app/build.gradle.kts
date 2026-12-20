@@ -16,6 +16,13 @@ android {
         targetSdk = 35
         versionCode = parts[0] * 10000 + parts[1] * 100 + parts[2]
         versionName = novaVersion
+        // the on-phone AI is built for 64-bit ARM, which nearly every phone from the last years has
+        ndk { abiFilters += listOf("arm64-v8a") }
+        externalNativeBuild { cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release") } }
+    }
+
+    externalNativeBuild {
+        cmake { path = file("src/main/cpp/CMakeLists.txt") }
     }
 
     // If the signing key (ANDROID_KEYSTORE) is set on GitHub, it signs with it, so updates install over the old version.

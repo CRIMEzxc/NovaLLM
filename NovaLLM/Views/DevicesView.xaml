@@ -55,6 +55,15 @@
             </Grid>
         </StackPanel>
 
+        <!-- Typing the code shown here is proof enough; this switch adds one more question on this PC -->
+        <Grid Margin="0,22,0,0">
+            <StackPanel Margin="0,0,70,0">
+                <TextBlock Text="Ask me before a new device joins" FontWeight="SemiBold" />
+                <TextBlock Text="Off: typing the code shown here is enough. A device that joined once reconnects by itself, until you remove it." Style="{StaticResource Hint}" />
+            </StackPanel>
+            <ToggleButton x:Name="AskSwitch" Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="AskSwitch_Click" />
+        </Grid>
+
         <StackPanel x:Name="DevicesPanel" d:Visibility="Visible">
             <TextBlock Text="Trusted devices" Style="{StaticResource Section}" />
             <ItemsControl x:Name="DeviceList" Focusable="False" d:ItemsSource="{x:Static m:DesignData.Devices}">

@@ -64,6 +64,7 @@ public class RemoteHub
     {
         _api = api;
         _lan = new LanServer(this, api);
+        api.Control.Hub = this;
         foreach (var d in Devices) AddRoom(d);
     }
 

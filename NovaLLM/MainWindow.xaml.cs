@@ -48,8 +48,9 @@ public partial class MainWindow : Window
         Motion.Enabled = State.Settings.Motion;
         Engine = new ChatEngine(State);
         Downloads = new Downloader(Engine);
-        _api = new RemoteApi(Engine, Dispatcher);
-        Hub = new RemoteHub(_api) { Approve = (name, kind) => Dispatcher.InvokeAsync(() => AskDevice(name)).Task.Unwrap() };
+        _api = new RemoteApi(Engine, Dispatcher, Downloads);
+        // A new device only has to be approved here if you asked for that in Settings: typing the code shown here is proof enough.
+        Hub = new RemoteHub(_api) { Approve = (name, kind) => State.Settings.AskNewDevices ? Dispatcher.InvokeAsync(() => AskDevice(name)).Task.Unwrap() : Task.FromResult(true) };
         InitializeComponent();
         AttachmentList.ItemsSource = _attachments;
 
@@ -62,7 +63,7 @@ public partial class MainWindow : Window
         Engine.StatusChanged += ShowEngine;
         Engine.SaveNeeded += SaveSoon;
         Engine.Remembered += fact => ShowToast("I'll remember: " + fact);
-        Engine.AskTool = (tool, step) => Dispatcher.InvokeAsync(() => AskTool(tool, step)).Task.Unwrap();
+        _api.Control.LocalAsk = (tool, step, ct) => Dispatcher.InvokeAsync(() => AskTool(tool, step, ct)).Task.Unwrap();
         _api.SettingsEdited += () => { ShowThinking(); ShowEngine(); SaveSoon(); };
         Hub.Changed += () => Dispatcher.InvokeAsync(ShowConnect);
         Downloads.PropertyChanged += (_, _) => ShowLibraryButton();
@@ -517,22 +518,23 @@ public partial class MainWindow : Window
 
     /// <summary>Asks whether you let the new device in. Refuses by itself after a minute.</summary>
     private async Task<bool> AskDevice(string name) => await Ask("Let this device in?", name,
-        "It will be able to read all your chats and use your models. Only allow it if you just typed the code there yourself.", false) is true;
+        "It will be able to read all your chats and use your models. Only allow it if you just typed the code there yourself.", false) == 1;
 
     /// <summary>Asks whether a tool the model wants to use may run. After "Always allow" it doesn't ask again.</summary>
-    private async Task<bool> AskTool(Services.Tools.Tool tool, ToolStep step)
+    /// A phone can answer the same question; then this dialog closes (ct), and a dialog nobody answered counts as no answer.
+    private async Task<bool?> AskTool(Services.Tools.Tool tool, ToolStep step, CancellationToken ct)
     {
         var what = tool is Services.Tools.PluginTool { Kind: "command" } ? "It runs a program on this PC" : "It sends a request to the internet or your network";
         var answer = await Ask($"Use {tool.Title}?", step.Detail.Length > 0 ? step.Detail : tool.Title,
-            $"{what}. It comes from: {tool.Source}. Only allow it if you trust it and you asked for this.", true);
-        if (answer is null) { Engine.Tools.Trust(tool); SaveSoon(); return true; }
-        return answer is true;
+            $"{what}. It comes from: {tool.Source}. Only allow it if you trust it and you asked for this.", true, ct);
+        if (answer == 2) { Engine.Tools.Trust(tool); SaveSoon(); return true; }
+        return answer < 0 ? null : answer == 1;
     }
 
-    /// <summary>Igen: true, nem: false, „mindig engedd”: null.</summary>
-    private async Task<bool?> Ask(string title, string text, string hint, bool canAlways)
+    /// <summary>1: yes, 0: no, 2: always allow, -1: no answer (it timed out, or it was answered elsewhere).</summary>
+    private async Task<int> Ask(string title, string text, string hint, bool canAlways, CancellationToken ct = default)
     {
-        await _askTurn.WaitAsync();
+        await _askTurn.WaitAsync(ct);
         try
         {
             _ask = new TaskCompletionSource<bool?>();
@@ -547,8 +549,8 @@ public partial class MainWindow : Window
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             AskNo.Focus(); // an accidental Enter must not let anything in
-            var done = await Task.WhenAny(_ask.Task, Task.Delay(TimeSpan.FromSeconds(60)));
-            return done == _ask.Task ? _ask.Task.Result : false;
+            var done = await Task.WhenAny(_ask.Task, Task.Delay(TimeSpan.FromSeconds(60), ct));
+            return done != _ask.Task ? -1 : _ask.Task.Result switch { true => 1, false => 0, null => 2 };
         }
         finally
         {

@@ -10,7 +10,8 @@
         android:theme="@style/Nova"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/backup"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

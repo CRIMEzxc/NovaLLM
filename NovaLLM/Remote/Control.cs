@@ -1,0 +1,207 @@
+using System.IO;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Nova.Models;
+using Nova.Services;
+using Nova.Services.Tools;
+
+namespace Nova.Remote;
+
+/// <summary>
+/// Everything the settings panel of the web page can change: engine and models, roles, tools and plugins,
+/// memory and devices. The Mac version's own page and every connected phone use it.
+/// It also asks for permission when the model wants to run a tool: in the window on the PC and on every
+/// open page at the same time, and the first answer counts. So you can allow a tool from your phone too.
+/// All of its calls happen on the UI thread.
+/// </summary>
+public sealed class Control
+{
+    private readonly ChatEngine _engine;
+    private readonly Downloader _pull;
+    private readonly Dictionary<string, (Tool Tool, ToolStep Step, TaskCompletionSource<bool> Done)> _asks = [];
+    private string _pulled = "";
+
+    public Control(ChatEngine engine, Downloader pull)
+    {
+        (_engine, _pull) = (engine, pull);
+        engine.AskTool = Ask;
+        pull.PropertyChanged += (_, _) => Changed();
+        pull.Finished += (name, problem) => { _pulled = problem ?? name + " is ready to use"; Changed(); };
+        engine.Tools.Changed += Changed;
+        engine.StatusChanged += Changed;
+    }
+
+    /// <summary>Set by the remote hub, so devices can be listed and removed.</summary>
+    public RemoteHub? Hub { get; set; }
+
+    /// <summary>Sends an event to every open page (the PC's own page and connected phones).</summary>
+    public event Action<JsonObject>? Push;
+
+    /// <summary>A setting changed: save, and refresh the window on the PC.</summary>
+    public event Action? Edited;
+
+    /// <summary>The permission dialog in the window on the PC (Windows). It is cancelled when a phone answers first.</summary>
+    public Func<Tool, ToolStep, CancellationToken, Task<bool?>>? LocalAsk { get; set; }
+
+    private void Changed() => Push?.Invoke(new JsonObject { ["e"] = "setup" });
+
+    private void Save()
+    {
+        Edited?.Invoke();
+        Changed();
+    }
+
+    // ==================== asking before a tool runs ====================
+
+    private async Task<bool> Ask(Tool tool, ToolStep step)
+    {
+        var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
+        var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _asks[id] = (tool, step, done);
+        Push?.Invoke(new JsonObject { ["e"] = "ask", ["id"] = id });
+        Changed();
+        using var stop = new CancellationTokenSource();
+        if (LocalAsk is { } local) _ = Local(local(tool, step, stop.Token));
+        var first = await Task.WhenAny(done.Task, Task.Delay(TimeSpan.FromMinutes(3)));
+        stop.Cancel();
+        _asks.Remove(id);
+        Push?.Invoke(new JsonObject { ["e"] = "asked", ["id"] = id });
+        Changed();
+        return first == done.Task && done.Task.Result;
+
+        async Task Local(Task<bool?> answer)
+        {
+            // null: nobody answered there; a phone can still answer
+            try { if (await answer is bool yes) done.TrySetResult(yes); }
+            catch (OperationCanceledException) { /* a phone answered first */ }
+        }
+    }
+
+    // ==================== requests ====================
+
+    /// <summary>Methods that only the PC's own page may call (not a phone).</summary>
+    public static bool IsLocalOnly(string method) => method is "provider";
+
+    public async Task<JsonNode?> Handle(string method, JsonObject p)
+    {
+        string Text(string key) => p[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : "";
+        bool On(string key = "on") => p[key] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+        Tool FindTool() => _engine.Tools.Find(Text("name")) ?? throw new LlmException("This tool no longer exists. Press Reload.");
+        var s = _engine.State.Settings;
+
+        switch (method)
+        {
+            case "get": break;
+            case "provider":
+                if (Text("id") is not ("ollama" or "lmstudio" or "custom")) throw new LlmException("Unknown engine.");
+                if (Text("id") == "custom")
+                {
+                    var url = Text("url");
+                    if (!Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+                        throw new LlmException("This address doesn't look right. Example: http://127.0.0.1:8080");
+                    s.CustomUrl = url;
+                    if (Text("key").Length > 0) s.CustomKey = StateStore.Protect(Encoding.UTF8.GetBytes(Text("key")));
+                }
+                s.Provider = Text("id");
+                Save();
+                await _engine.UseProvider();
+                if (!_engine.Status.Running && _engine.Status.Installed && _engine.Provider.CanStart) _ = _engine.Start();
+                break;
+            case "start":
+                if (await _engine.Start() is { } problem) throw new LlmException(problem);
+                break;
+            case "catalog":
+                var all = s.Provider == "lmstudio" ? ModelCatalog.LmStudio : ModelCatalog.Ollama;
+                return new JsonArray([.. all.SelectMany(m => m.Sizes).Select(z => (JsonNode)z.PullName)]);
+            case "pull":
+                if (!_engine.Provider.CanDownload) throw new LlmException("This engine manages its own models.");
+                if (_pull.Active) throw new LlmException("One download at a time.");
+                if (Text("name").Length == 0) throw new LlmException("Type a model name first.");
+                _pulled = "";
+                _ = _pull.Start(Text("name"));
+                break;
+            case "pullstop": _pull.Cancel(); break;
+            case "model":
+                if (!_engine.ModelIds.Contains(Text("id"))) throw new LlmException("This model is not installed.");
+                s.Model = Text("id");
+                Save();
+                break;
+            case "think": s.Think = On(); Save(); break;
+            case "system":
+                if (Text("text").Length > 20_000) throw new LlmException("This is too long.");
+                s.System = Text("text");
+                Save();
+                break;
+            case "temp":
+                if (p["value"] is not JsonValue tv || !tv.TryGetValue<double>(out var t) || t is < 0 or > 2) throw new LlmException("Pick a value between 0 and 2.");
+                s.Temperature = Math.Round(t, 2);
+                Save();
+                break;
+            case "remember":
+                if (Text("text").Length is 0 or > 300) throw new LlmException("Type something short to remember.");
+                _engine.Remember(Text("text"));
+                Save();
+                break;
+            case "forget": _engine.State.Memories.Remove(Text("text")); Save(); break;
+            case "tools": s.UseTools = On(); Save(); break;
+            case "tool": _engine.Tools.Set(FindTool(), On()); Save(); break;
+            case "untrust": s.ToolsTrusted.Remove(Text("name")); Save(); break;
+            case "reload": _engine.Tools.Reload(); Save(); break;
+            case "run":
+                var tool = FindTool();
+                if (!_engine.Tools.IsOn(tool)) throw new LlmException("Turn this tool on first.");
+                var args = p["args"] as JsonObject ?? [];
+                try
+                {
+                    using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+                    return new JsonObject { ["result"] = Tool.Trim(await tool.RunAsync((JsonObject)args.DeepClone(), limit.Token), 20_000) };
+                }
+                catch (OperationCanceledException) { throw new LlmException("The tool took too long and was stopped."); }
+                catch (Exception e) when (e is ToolException or HttpRequestException or IOException or UnauthorizedAccessException or InvalidOperationException or System.Text.Json.JsonException)
+                {
+                    throw new LlmException(e.Message);
+                }
+            case "answer":
+                if (_asks.TryGetValue(Text("id"), out var a))
+                {
+                    if (On() && On("always")) { _engine.Tools.Trust(a.Tool); Save(); }
+                    a.Done.TrySetResult(On());
+                }
+                break;
+            case "remove":
+                if (Hub?.Devices.FirstOrDefault(d => d.Id == Text("id")) is { } device) Hub.RemoveDevice(device);
+                break;
+            case "asknew": s.AskNewDevices = On(); Save(); break;
+            default: throw new LlmException("Unknown request.");
+        }
+        return State();
+    }
+
+    public JsonObject State()
+    {
+        var s = _engine.State.Settings;
+        var tools = _engine.Tools;
+        return new JsonObject
+        {
+            ["provider"] = s.Provider, ["name"] = _engine.Provider.Name, ["url"] = s.CustomUrl, ["running"] = _engine.Status.Running,
+            ["installed"] = _engine.Status.Installed, ["canStart"] = _engine.Provider.CanStart, ["canPull"] = _engine.Provider.CanDownload,
+            ["get"] = _engine.Provider.InstallUrl, ["starting"] = _engine.IsStarting,
+            ["model"] = s.Model, ["models"] = new JsonArray([.. _engine.ModelIds.Select(m => (JsonNode)m)]), ["think"] = s.Think, ["temp"] = s.Temperature,
+            ["pull"] = _pull.Active ? new JsonObject { ["name"] = _pull.Name, ["percent"] = _pull.Percent, ["detail"] = _pull.Detail } : null, ["pulled"] = _pulled,
+            ["system"] = s.System, ["personas"] = new JsonArray([.. Persona.All.Select(x => new JsonObject { ["name"] = x.Name, ["prompt"] = x.Prompt })]),
+            ["memories"] = new JsonArray([.. _engine.State.Memories.Select(m => (JsonNode)m)]),
+            ["useTools"] = s.UseTools,
+            ["tools"] = new JsonArray([.. tools.All.Select(t => new JsonObject
+            {
+                ["name"] = t.Name, ["title"] = t.Title, ["desc"] = t.Description, ["source"] = t.Source, ["on"] = tools.IsOn(t),
+                ["confirm"] = t.Confirm, ["trusted"] = t.Confirm && s.ToolsTrusted.Contains(t.Name), ["params"] = t.Parameters.DeepClone()
+            })]),
+            ["problems"] = new JsonArray([.. tools.Plugins.Where(x => x.Problem is not null).Select(x => (JsonNode)(x.Folder + ": " + x.Problem))]),
+            ["asks"] = new JsonArray([.. _asks.Select(x => new JsonObject { ["id"] = x.Key, ["title"] = x.Value.Tool.Title, ["source"] = x.Value.Tool.Source, ["detail"] = x.Value.Step.Detail })]),
+            ["askNew"] = s.AskNewDevices,
+            ["devices"] = new JsonArray([.. (Hub?.Devices ?? []).Select(d => new JsonObject { ["id"] = d.Id, ["name"] = d.Name, ["info"] = d.Info })])
+        };
+    }
+}

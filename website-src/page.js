@@ -5,7 +5,7 @@ const LAN=!!window.NOVA_LAN,LOCAL=!!window.NOVA_LOCAL,$=s=>document.querySelecto
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ==================== texts ==================== */
-const HU={get:'Töltsd le a NovaLLM-et',getp:'Ingyenes. A saját gépeden futó MI-modellekkel beszélgethetsz vele.',win:'Letöltés Windowsra',winp:'Windows 10 és 11, 64 bites, 97 MB',mac:'Letöltés Macre',macp:'macOS 14 vagy újabb, 96 MB',getn:'A modellek futtatásához Ollama vagy LM Studio is kell. A NovaLLM megmutatja, honnan töltheted le.',title:'Írd be a kódot a gépedről',lead:'Nyisd meg a NovaLLM-et a számítógépeden, nyomd meg a Connect gombot, és írd be a nyolc karaktert, amit mutat.',forget:'Gép elfelejtése',keep:'Emlékezzen erre a gépre ez a böngésző',how:'Így működik',
+const HU={get:'Töltsd le a NovaLLM-et',getp:'Ingyenes. A saját gépeden futó MI-modellekkel beszélgethetsz vele.',win:'Letöltés Windowsra',winp:'Windows 10 és 11, 64 bites, 97 MB',mac:'Letöltés Macre',macp:'macOS 14 vagy újabb, 96 MB',getn:'A modellek futtatásához Ollama vagy LM Studio is kell. A NovaLLM megmutatja, honnan töltheted le.',title:'Írd be a kódot a gépedről',lead:'Nyisd meg a NovaLLM-et a számítógépeden, nyomd meg a Connect gombot, és írd be a nyolc karaktert, amit mutat.',forget:'Gép elfelejtése',keep:'Emlékezzen erre a gépre ez a böngésző',alt:'Vagy számítógép nélkül:',goPhone:'AI a telefonon',goServer:'Saját szerver',how:'Így működik',
 s1:'Nyomd meg a Connect gombot',s1p:'A NovaLLM jobb felső sarkában. Kapsz egy kódot, ami egyszer használható és tíz percig él.',s2:'Írd be itt',s2p:'Bármilyen telefonon vagy gépen. Nem kell telepíteni semmit, nem kell fiók, és ingyenes.',s3:'Engedélyezd a gépen',s3p:'A NovaLLM megkérdez, mielőtt beenged egy új eszközt. Utána mindkét képernyőn ugyanazok a beszélgetések látszanak, élőben.',
 new:'Új beszélgetés',think:'Gondolkodjon',lost:'Megszakadt a kapcsolat. Újrapróbálom...',safeR:'Az üzeneteid egy ingyenes nyilvános közvetítőn mennek át, de a böngésződben titkosítjuk őket, és csak a saját géped tudja elolvasni. A közvetítő annyit lát, hogy két eszköz mikor beszél egymással és milyen címről.',safeL:'Közvetlenül a gépedhez kapcsolódsz a saját hálózatodon. Semmi nem megy ki az internetre.',
 find:'Keresem a géped...',wait:'Megvan! Most nyomd meg az Allow gombot a gépeden.',deny:'A gépen elutasították a csatlakozást.',none:'Nem találok gépet ezzel a kóddal. Nézd meg, hogy a NovaLLM-ben nyitva van-e a Connect ablak, és nem járt-e le a kód.',net:'Nem érem el a közvetítőt. Ellenőrizd az internetkapcsolatot.',badcode:'Ez a kód nem jó vagy már lejárt. Nézd meg a gépen az aktuálisat.',gone:'Ez a gép már nem engedi be ezt a böngészőt. Kérj új kódot.',asleep:'A géped most nem válaszol. Fut rajta a NovaLLM, és be van kapcsolva a csatlakozás? Ha ott eltávolították ezt a böngészőt, kérj új kódot.',old:'Ez a böngésző nem tud titkosítani ezen a címen. Nyisd meg https címről.',
@@ -121,6 +121,97 @@ const Lan={
 };
 const Wire=LAN?Lan:Relay;
 
+/* ==================== the phone on its own (Android app): AI on the phone, or your own server ==================== */
+/* It answers the same requests as a computer, so the rest of the page works unchanged. Chats stay on the phone. */
+const NN=window.NovaNative||null,natH={};let natN=0;
+window.novaNative=(id,kind,data)=>{const h=natH[id];if(h)h(kind,data)};
+const natStart=(fn,args,h)=>{const id='n'+(++natN);natH[id]=h;NN[fn](id,...args);return id};
+const natDone=id=>{delete natH[id]};
+/* HTTP from the app goes through Android itself: no browser limits (CORS, http addresses). In a browser it falls back to fetch. */
+function phoneHttp(method,url,headers,body,onLine,signal){return new Promise((ok,no)=>{
+ if(NN){let st=0;const id=natStart('http',[method,url,JSON.stringify(headers||{}),body||''],(k,d)=>{if(k==='status')st=+d;else if(k==='line')onLine?.(d);else if(k==='end'){natDone(id);ok(st)}else if(k==='error'){natDone(id);no(new Error(d))}});signal?.addEventListener('abort',()=>NN.cancel(id));return}
+ fetch(url,{method,headers,body:body||undefined,signal}).then(async r=>{const rd=r.body.getReader();let b='';for(;;){const{done,value}=await rd.read();if(done)break;b+=dec.decode(value,{stream:true});let i;while((i=b.indexOf('\n'))>=0){onLine?.(b.slice(0,i).replace(/\r$/,''));b=b.slice(i+1)}}if(b)onLine?.(b);ok(r.status)},no)})}
+const PERSONAS=[['Nova','You are NOVA, a helpful, friendly assistant. Reply in the same language the user writes in. Be clear and concise.'],['Coder',"You are a senior software engineer. Reply in the user's language. Give complete, working code first, then a short explanation. Point out bugs and edge cases."],['Teacher',"You are a patient teacher. Reply in the user's language. Explain step by step with simple words and one everyday example, then ask one question to check understanding."],['Writer',"You are a skilled editor and writer. Reply in the user's language. Keep the author's voice, cut filler, and prefer concrete words."],['Translator',"You are a professional translator. Translate the user's text between Hungarian and English, keeping tone and formatting. Output only the translation."],['Brainstorm',"You are a creative partner. Reply in the user's language. Offer several clearly different ideas, including one bold one, and say which you would pick and why."]];
+/* Small models that run well on a phone (GGUF files from Hugging Face). */
+const PHONE_MODELS=[
+ {name:'Qwen 2.5 0.5B',file:'qwen2.5-0.5b-instruct-q4_k_m.gguf',url:'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf',mb:491,note:{hu:'A leggyorsabb. Bármelyik telefonon fut.',en:'The fastest. Runs on any phone.'}},
+ {name:'Llama 3.2 1B',file:'Llama-3.2-1B-Instruct-Q4_K_M.gguf',url:'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf',mb:808,note:{hu:'Okosabb, még mindig gyors.',en:'Smarter, still quick.'}},
+ {name:'Qwen 2.5 1.5B',file:'qwen2.5-1.5b-instruct-q4_k_m.gguf',url:'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf',mb:1120,note:{hu:'A legjobb válaszok. 6 GB memória fölött ajánlott.',en:'The best answers. Best with 6 GB of memory or more.'}}];
+const PH_KEY='novallm-phone',PH_CHATS='novallm-phone-chats';
+const Phone={
+ s:null,chats:[],models:[],dl:null,gen:new Map(),ev:null,api:'',problem:'',
+ load(){try{this.s=JSON.parse(localStorage.getItem(PH_KEY))||{}}catch(e){this.s={}}this.s={mode:'device',url:'',key:'',model:'',system:PERSONAS[0][1],temp:.7,think:false,...this.s};try{this.chats=JSON.parse(localStorage.getItem(PH_CHATS))||[]}catch(e){this.chats=[]}},
+ save(){try{localStorage.setItem(PH_KEY,JSON.stringify(this.s))}catch(e){}},
+ keep(){clearTimeout(this.kt);this.kt=setTimeout(()=>{try{localStorage.setItem(PH_CHATS,JSON.stringify(this.chats.map(c=>({...c,messages:c.messages.map(m=>({...m,live:false}))}))))}catch(e){toast(hu?'Megtelt a tárhely: törölj régi beszélgetéseket.':'Storage is full: delete some old chats.')}},300)},
+ emit(o){setTimeout(()=>this.ev?.(o),0)},
+ hello(){return{e:'hello',pc:this.s.mode==='device'?(hu?'Ez a telefon':'This phone'):(hu?'Saját szerver':'Your server'),provider:this.s.mode==='device'?(hu?'AI a telefonon':'AI on this phone'):(this.api==='ollama'?'Ollama':this.api?'OpenAI-compatible':this.s.url||'—'),running:this.models.length>0,starting:false,model:this.s.model,think:this.s.think,models:this.models.slice()}},
+ status(){this.emit(this.hello())},
+ async refresh(){this.problem='';
+  if(this.s.mode==='device'){if(!NN){this.models=[];this.problem=hu?'Ez csak az Android-appban működik.':'This only works in the Android app.'}else{try{this.models=JSON.parse(NN.models()).map(m=>m.file)}catch(e){this.models=[]}}}
+  else{const u=this.base();this.models=[];this.api='';if(!u){this.problem=hu?'Add meg a szervered címét.':'Type your server address.'}else{
+   const h=this.heads();let lines=[];
+   try{if(await phoneHttp('GET',u+'/api/tags',h,'',l=>lines.push(l))===200){this.api='ollama';this.models=(JSON.parse(lines.join('\n')).models||[]).map(m=>m.name)}}catch(e){}
+   if(!this.api){lines=[];try{const st=await phoneHttp('GET',u+'/v1/models',h,'',l=>lines.push(l));if(st===200){this.api='openai';this.models=(JSON.parse(lines.join('\n')).data||[]).map(m=>m.id)}else this.problem=(hu?'A szerver hibát adott: ':'The server answered with an error: ')+st}catch(e){this.problem=(hu?'Nem érem el a szervert: ':'Can’t reach the server: ')+e.message}}}}
+  if(this.models.length&&!this.models.includes(this.s.model)){this.s.model=this.models[0];this.save()}this.status()},
+ base(){let u=(this.s.url||'').trim().replace(/\/+$/,'').replace(/\/v1$/,'');if(u&&!/^https?:\/\//i.test(u))u='http://'+u;return u},
+ heads(){const h={'Content-Type':'application/json'};if(this.s.key)h.Authorization='Bearer '+this.s.key;return h},
+ async connect(c,onEvent){this.load();this.s.mode=c.mode||this.s.mode;this.save();this.ev=onEvent;await this.refresh();return{call:(m,p)=>this.call(m,p||{}),close:()=>{this.ev=null;for(const g of this.gen.values())g.stop()}}},
+ brief(c){return{id:c.id,title:c.title,pinned:false,updated:c.updated,busy:this.gen.has(c.id)}},
+ find(id){const c=this.chats.find(x=>x.id===id);if(!c)throw new Error(hu?'Ez a beszélgetés már nincs meg.':'This chat no longer exists.');return c},
+ async call(m,p){
+  switch(m){
+   case'hello':return this.hello();
+   case'chats':return this.chats.slice().sort((a,b)=>b.updated-a.updated).map(c=>this.brief(c));
+   case'chat':{const c=this.find(p.id);return{...this.brief(c),messages:c.messages}}
+   case'send':{if(p.images?.length)throw new Error(hu?'Képet csak a számítógéphez csatlakozva tudsz küldeni.':'Pictures only work when you are connected to your computer.');
+    const text=(p.text||'').trim();if(!text)throw new Error(hu?'Az üzenet üres.':'The message is empty.');if(!this.s.model)throw new Error(hu?'Előbb válassz vagy tölts le egy modellt (fogaskerék).':'Pick or download a model first (the gear button).');
+    let c=p.id&&this.chats.find(x=>x.id===p.id);if(!c){c={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),title:text.slice(0,40),updated:Date.now(),messages:[]};this.chats.push(c)}
+    if(this.gen.has(c.id))throw new Error(hu?'Még válaszol ebben a beszélgetésben.':'Still answering in this chat.');
+    c.messages.push({role:'user',content:text});this.answer(c);return{id:c.id}}
+   case'redo':{const c=this.find(p.id);if(this.gen.has(c.id))return true;while(c.messages.length&&c.messages.at(-1).role!=='user')c.messages.pop();if(c.messages.length)this.answer(c);return true}
+   case'stop':{this.gen.get(p.id)?.stop();return true}
+   case'delete':{this.gen.get(p.id)?.stop();this.chats=this.chats.filter(c=>c.id!==p.id);this.keep();this.emit({e:'list'});return true}
+   case'rename':{const c=this.find(p.id);c.title=(p.title||'').trim().slice(0,80)||c.title;this.keep();this.emit({e:'list'});return true}
+   case'model':{if(!this.models.includes(p.id))throw new Error(hu?'Ez a modell nincs meg.':'This model is not available.');this.s.model=p.id;this.save();this.status();return true}
+   case'think':{this.s.think=!!p.on;this.save();this.status();return true}
+   case'start':await this.refresh();return true}
+  if(m.startsWith('set.'))return this.set(m.slice(4),p);
+  throw new Error('Unknown request.')},
+ /* one answer: the user's question is already the last message */
+ answer(c){const msgs=[{role:'system',content:this.s.system||PERSONAS[0][1]},...c.messages.filter(x=>!x.error).map(x=>({role:x.role,content:x.content}))];
+  const a={role:'assistant',content:'',thinking:'',live:true,stats:''};c.messages.push(a);c.updated=Date.now();this.keep();this.emit({e:'list'});this.emit({e:'chat',id:c.id});
+  let sent=0,sentT=0,timer=0,stopped=false;const flush=()=>{timer=0;if(a.content.length>sent||a.thinking.length>sentT){this.emit({e:'delta',id:c.id,co:sent,c:a.content.slice(sent),to:sentT,t:a.thinking.slice(sentT)});sent=a.content.length;sentT=a.thinking.length}};
+  const add=(t,th)=>{if(t)a.content+=t;if(th)a.thinking+=th;if(!timer)timer=setTimeout(flush,120)};
+  const ctl=new AbortController(),t0=performance.now();let natId=null,tokens=0;
+  const g={stop:()=>{stopped=true;ctl.abort();if(natId&&NN)NN.cancel(natId)}};this.gen.set(c.id,g);
+  const end=err=>{clearTimeout(timer);flush();a.live=false;if(err&&!stopped)a.error=err;const s=(performance.now()-t0)/1000;a.stats=this.s.model+(tokens&&s>0?` · ${(tokens/s).toFixed(1)} tok/s`:'');this.gen.delete(c.id);c.updated=Date.now();this.keep();this.emit({e:'chat',id:c.id});this.emit({e:'list'})};
+  if(this.s.mode==='device'){if(!NN)return end('Android app needed.');
+   natId=natStart('chat',[this.s.model,JSON.stringify(msgs),Number(this.s.temp)||.7],(k,d)=>{if(k==='tok'){tokens++;add(d)}else if(k==='end'){natDone(natId);end()}else if(k==='error'){natDone(natId);end(d)}});return}
+  const u=this.base(),h=this.heads();
+  const run=this.api==='ollama'
+   ?phoneHttp('POST',u+'/api/chat',h,JSON.stringify({model:this.s.model,messages:msgs,stream:true,think:this.s.think||undefined,options:{temperature:Number(this.s.temp)}}),l=>{if(!l.trim())return;try{const o=JSON.parse(l);if(o.error)throw new Error(o.error);tokens+=o.message?.content?1:0;add(o.message?.content,o.message?.thinking)}catch(e){if(e.message&&!(e instanceof SyntaxError))a.error=e.message}},ctl.signal)
+   :phoneHttp('POST',u+'/v1/chat/completions',h,JSON.stringify({model:this.s.model,messages:msgs,stream:true,temperature:Number(this.s.temp)}),l=>{if(!l.startsWith('data:'))return;const d=l.slice(5).trim();if(d==='[DONE]')return;try{const o=JSON.parse(d),x=o.choices?.[0]?.delta||{};if(x.content)tokens++;add(x.content,x.reasoning_content||x.reasoning)}catch(e){}},ctl.signal);
+  run.then(st=>end(st>=400?(a.error||((hu?'A szerver hibát adott: ':'The server answered with an error: ')+st)):a.error||null),e=>end(stopped?null:e.message))},
+ state(){return{phone:true,provider:'phone',mode:this.s.mode,name:this.hello().provider,running:this.models.length>0,model:this.s.model,models:this.models,think:this.s.think,temp:this.s.temp,
+  system:this.s.system,personas:PERSONAS.map(([name,prompt])=>({name,prompt})),url:this.s.url,hasKey:!!this.s.key,api:this.api,problem:this.problem,dl:this.dl,ram:NN?.ram?.()||0,app:!!NN,memories:[],tools:[],devices:[]}},
+ async set(m,p){const s=this.s;
+  switch(m){
+   case'get':break;
+   case'mode':s.mode=p.id==='server'?'server':'device';this.save();await this.refresh();break;
+   case'server':s.url=(p.text||'').trim();if(p.name!==undefined&&p.name!=='')s.key=p.name.trim();if(p.on)s.key='';this.save();await this.refresh();break;
+   case'model':return this.call('model',p).then(()=>this.state());
+   case'think':s.think=!!p.on;this.save();this.status();break;
+   case'system':s.system=(p.text||'').slice(0,20000);this.save();break;
+   case'temp':s.temp=Math.min(2,Math.max(0,Number(p.value)||0));this.save();break;
+   case'pdl':{if(!NN)throw new Error(hu?'Ez csak az Android-appban működik.':'This only works in the Android app.');if(this.dl)throw new Error(hu?'Egyszerre egy letöltés.':'One download at a time.');
+    let url=p.text||'',file=p.name||'';if(!/^https:\/\//i.test(url))throw new Error(hu?'Egy https:// kezdetű .gguf linket adj meg.':'Give an https:// link to a .gguf file.');if(!file)file=decodeURIComponent(url.split('?')[0].split('/').pop()||'model.gguf');if(!/\.gguf$/i.test(file))throw new Error(hu?'Csak .gguf fájl tölthető le.':'Only .gguf files can be used.');
+    this.dl={file,done:0,total:0};const id=natStart('download',[url,file],(k,d)=>{if(k==='progress'){const[a,b]=String(d).split('/');this.dl={file,done:+a,total:+b,id};this.emit({e:'setup'})}else if(k==='end'||k==='error'){natDone(id);this.dl=null;if(k==='error')toast(d);this.refresh().then(()=>{if(k==='end'&&!this.s.model){this.s.model=file;this.save()}this.emit({e:'setup'})})}});this.dl.id=id;break}
+   case'pdlstop':if(this.dl?.id)NN?.cancel(this.dl.id);break;
+   case'pdel':if(NN)NN.remove(p.name||'');if(s.model===p.name)s.model='';this.save();await this.refresh();break;
+   default:throw new Error(hu?'Ezt csak a számítógépen lehet beállítani.':'This can only be set on a computer.')}
+  return this.state()}
+};
+
 /* ==================== saved computer ==================== */
 const KEY='novallm-'+(LAN?'lan':'relay');
 const store={get(){for(const s of['localStorage','sessionStorage'])try{const v=window[s].getItem(KEY);if(v)return JSON.parse(v)}catch(e){}return null},
@@ -139,18 +230,19 @@ async function pair(){pairing=true;inp.disabled=true;$('#code').className='code 
  pairing=false}
 function gate(){const c=store.get();$('#paired').hidden=!c;if(c)$('#again').textContent=T('open')+(c.pc||'PC');$('#gate').classList.remove('away');$('#app').classList.add('away');$('#code').className='code';inp.disabled=false;inp.value='';showCode();sky.live(false);sky.chat(false)}
 $('#again').onclick=async()=>{const c=store.get();if(!c)return gate();$('#again').disabled=true;say('find');sky.charge(1);sky.live(true);try{await enter(c)}catch(e){say(T(e.message)?e.message:'asleep',true);sky.charge(0);sky.live(false);if(e.message==='gone'){store.drop();$('#paired').hidden=true}}$('#again').disabled=false};
+if(window.NOVA_APP){$('#alt').hidden=false;const go=async mode=>{say('');try{await enter({kind:'phone',mode,pc:''});if(!Phone.models.length||!Phone.s.model){open=true;await setup()}}catch(e){say(e.message,true)}};$('#goPhone').onclick=()=>go('device');$('#goServer').onclick=()=>go('server')}
 $('#forget').onclick=()=>{store.drop();$('#paired').hidden=true;say('');inp.focus()};
 
 /* ==================== a program ==================== */
 let wire=null,cred=null,info={},chats=[],cur=null,chat=null,pics=[],stick=true,retry=0;
-async function enter(c){cred=c;wire=await Wire.connect(c,event,lost);info=await wire.call('hello');chats=await wire.call('chats');retry=0;$('#lost').hidden=true;
+async function enter(c){cred=c;wire=await (c.kind==='phone'?Phone:Wire).connect(c,event,lost);info=await wire.call('hello');chats=await wire.call('chats');retry=0;$('#lost').hidden=true;
  if($('#app').classList.contains('away')){sky.boom();sky.charge(0);$('#gate').classList.add('away');$('#app').classList.remove('away');if(innerWidth>820)$('#app').classList.remove('noside');sky.chat(true);sky.live(false)}
- if(LOCAL)setup();showInfo();showChats();cur&&chats.some(x=>x.id===cur)?await load():(cur=null,chat=null,showChat());if(innerWidth>820)$('#text').focus()}
+ wire.call(PF+'get',{}).then(r=>{if(r&&'provider'in r){my=r;drawSetup()}},()=>{});showInfo();showChats();cur&&chats.some(x=>x.id===cur)?await load():(cur=null,chat=null,showChat());if(innerWidth>820)$('#text').focus()}
 async function lost(){wire=null;$('#lost').hidden=false;while(cred&&!wire){await sleep(Math.min(1500*2**retry++,20000));if(!cred)return;try{await enter(cred)}catch(e){if(e.message==='gone'){store.drop();cred=null;gate();say('gone',true);return}}}}
 async function ask(m,p){if(!wire){toast(T('lost'));return}try{return await wire.call(m,p)}catch(e){if(e.message==='gone'){const c=wire;wire=null;c?.close();store.drop();cred=null;gate();say('gone',true)}else if(e.message!=='lost')toast(e.message)}}
 let listT;
 function event(o){if(o.e==='status'||o.e==='hello'){info=o;showInfo()}
- else if(o.e==='setup'){clearTimeout(event.s);event.s=setTimeout(()=>setup(),90)}
+ else if(o.e==='setup'||o.e==='ask'||o.e==='asked'){if(o.e==='setup'&&!LOCAL&&!open&&!(my?.asks||[]).length)return;clearTimeout(event.s);event.s=setTimeout(()=>setup().catch(()=>{}),90)}
  else if(o.e==='list'){clearTimeout(listT);listT=setTimeout(async()=>{const l=await ask('chats');if(l){chats=l;showChats();if(cur&&!l.some(c=>c.id===cur)){cur=null;chat=null;showChat()}}},120)}
  else if(o.e==='chat'&&o.id===cur)load();
  else if(o.e==='delta'&&o.id===cur&&chat){const m=chat.messages[chat.messages.length-1];const join=(have,at,add)=>at+add.length>have.length?have.slice(0,at)+add:have; // the full download may have come before this piece
@@ -208,36 +300,84 @@ $('#leave').onclick=()=>{cred=null;const w=wire;wire=null;w?.close();cur=null;ch
 function speak(t){const y=speechSynthesis;if(y.speaking){y.cancel();return}t=t.replace(/```[\s\S]*?(```|$)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`#>|~]|-{3,}/g,'');const u=new SpeechSynthesisUtterance(t),h=(t.match(/[őűŐŰ]|(^|\s)(és|hogy|nem|egy|van|az|is|vagy)(?=\s)/gi)||[]).length*25>t.length/6;u.lang=h?'hu-HU':'en-US';y.speak(u)}
 
 /* ==================== settings (only on the Mac version's own page) ==================== */
-const P={hu:{set:'Beállítások',eng:'Motor',engp:'Ez futtatja a modelleket a gépeden.',run:'fut',off:'nem fut',miss:'nincs telepítve',start:'Indítás',get:'Letöltés',addr:'Szerver címe',key:'API-kulcs (ha kell)',use:'Használat',mod:'Modellek',modp:'Írd be a modell nevét, vagy válassz a listából.',down:'Letöltés',stop:'Leállítás',mem:'Memória',memp:'Ezeket minden beszélgetésben tudja. Csevegés közben is megjegyzi, ha így kezded: „Jegyezd meg, hogy...”',add:'Megjegyzés',role:'Hogyan viselkedjen',dev:'Csatlakozás másik gépről',devp:'Telefonról vagy másik gépről a kóddal éred el a modelljeidet.',ton:'Bekapcsolás',toff:'Kikapcsolás',fresh:'Új kód',lan:'Azonos Wi-Fin itt írd be: ',rem:'Eltávolítás',askt:'Beengeded ezt az eszközt?',askp:'Látni fogja az összes beszélgetésedet. Csak akkor engedd be, ha most te írtad be a kódot.',yes:'Engedélyezem',no:'Nem',quit:'Kilépés a NovaLLM-ből',bye:'A NovaLLM leállt. Bezárhatod ezt a lapot.',left:'perc múlva lejár',app:'Indítsd el a NovaLLM-et az Alkalmazások mappából.'},
-en:{set:'Settings',eng:'Engine',engp:'This runs the models on your computer.',run:'running',off:'not running',miss:'not installed',start:'Start',get:'Download',addr:'Server address',key:'API key (if needed)',use:'Use',mod:'Models',modp:'Type a model name, or pick one from the list.',down:'Download',stop:'Stop',mem:'Memory',memp:'NovaLLM knows these in every chat. It also remembers messages that start with "Remember that".',add:'Remember',role:'How it should behave',dev:'Connect a device',devp:'Use your models from a phone or another computer with a code.',ton:'Turn on',toff:'Turn off',fresh:'New code',lan:'On the same Wi-Fi, type it at: ',rem:'Remove',askt:'Let this device in?',askp:'It will see all your chats. Only allow it if you just typed the code there yourself.',yes:'Allow',no:"Don't allow",quit:'Quit NovaLLM',bye:'NovaLLM has stopped. You can close this tab.',left:'minutes left',app:'Start NovaLLM from your Applications folder.'}}[hu?'hu':'en'];
-let my=null,open=false,names=null;const box=()=>$('#panel>div');
-async function setup(m='my.setup',p){const r=await ask(m,p);if(r&&typeof r==='object'){my=r;drawSetup()}return r}
-function drawSetup(){if(!my)return;const show=open||!!my.asking||!my.provider;$('#panel').hidden=!show;if(!show)return;
- const b=box(),f=document.activeElement,keep=b.contains(f)&&f.id?[f.id,f.selectionStart]:null,vals={};b.querySelectorAll('input,textarea').forEach(i=>{if(i.id)vals[i.id]=i.value});const top=b.scrollTop;
- if(my.asking)b.innerHTML=`<h2>${P.askt}</h2><h3>${esc(my.asking)}</h3><p>${P.askp}</p><div class="line"><button class="soft" data-m="my.answer">${P.no}</button><button class="big" data-m="my.answer" data-on="1">${P.yes}</button></div>`;
+const P={hu:{set:'Beállítások',eng:'Motor',engp:'Ez futtatja a modelleket a gépeden.',run:'fut',off:'nem fut',miss:'nincs telepítve',start:'Indítás',get:'Letöltés',addr:'Szerver címe',key:'API-kulcs (ha kell)',use:'Használat',mod:'Modellek',modp:'Írd be a modell nevét, vagy válassz a listából.',down:'Letöltés',stop:'Leállítás',mem:'Memória',memp:'Ezeket minden beszélgetésben tudja. Csevegés közben is megjegyzi, ha így kezded: „Jegyezd meg, hogy...”',add:'Megjegyzés',role:'Hogyan viselkedjen',dev:'Csatlakozás másik gépről',devp:'Telefonról vagy másik gépről a kóddal éred el a modelljeidet.',ton:'Bekapcsolás',toff:'Kikapcsolás',fresh:'Új kód',lan:'Azonos Wi-Fin itt írd be: ',rem:'Eltávolítás',askt:'Beengeded ezt az eszközt?',askp:'Látni fogja az összes beszélgetésedet. Csak akkor engedd be, ha most te írtad be a kódot.',yes:'Engedélyezem',no:'Nem',quit:'Kilépés a NovaLLM-ből',bye:'A NovaLLM leállt. Bezárhatod ezt a lapot.',left:'perc múlva lejár',app:'Indítsd el a NovaLLM-et az Alkalmazások mappából.',
+ use2:'Használt modell',think:'Gondolkodás',temp:'Kreativitás',tools:'Toolok és pluginok',toolsp:'A modell maga használhatja őket, ha kell. Innen te is lefuttathatod őket.',toolsOn:'A modell használhat toolokat',again:'Kérdezzen újra',runT:'Futtatás',reload:'Újratöltés',res:'Eredmény',trusted:'mindig engedve',devs:'Eszközök',devsp:'Ezek csatlakozhatnak a gépedhez. Aki egyszer beírta a kódot, kód nélkül visszacsatlakozik.',askNew:'Kérdezzen a gépen, mielőtt egy új eszköz csatlakozik',askNewP:'Kikapcsolva elég beírni a gépen látható kódot.',
+ toolT:'Lefuthat ez a tool?',always:'Mindig engedd',toolP:'A modell használni szeretné. Csak akkor engedd, ha megbízol benne, és te kérted.',from:'Innen jön: ',pcOnly:'A motort csak a gépen lehet átállítani.',none:'Nincs letöltött modell.'},
+en:{set:'Settings',eng:'Engine',engp:'This runs the models on your computer.',run:'running',off:'not running',miss:'not installed',start:'Start',get:'Download',addr:'Server address',key:'API key (if needed)',use:'Use',mod:'Models',modp:'Type a model name, or pick one from the list.',down:'Download',stop:'Stop',mem:'Memory',memp:'NovaLLM knows these in every chat. It also remembers messages that start with "Remember that".',add:'Remember',role:'How it should behave',dev:'Connect a device',devp:'Use your models from a phone or another computer with a code.',ton:'Turn on',toff:'Turn off',fresh:'New code',lan:'On the same Wi-Fi, type it at: ',rem:'Remove',askt:'Let this device in?',askp:'It will see all your chats. Only allow it if you just typed the code there yourself.',yes:'Allow',no:"Don't allow",quit:'Quit NovaLLM',bye:'NovaLLM has stopped. You can close this tab.',left:'minutes left',app:'Start NovaLLM from your Applications folder.',
+ use2:'Model in use',think:'Thinking',temp:'Creativity',tools:'Tools and plugins',toolsp:'The model uses them by itself when it needs them. You can also run them from here.',toolsOn:'The model may use tools',again:'Ask again',runT:'Run',reload:'Reload',res:'Result',trusted:'always allowed',devs:'Devices',devsp:'These can connect to your computer. A device that typed the code once reconnects without it.',askNew:'Ask on the computer before a new device joins',askNewP:'Off: typing the code shown on the computer is enough.',
+ toolT:'Let this tool run?',always:'Always allow',toolP:'The model wants to use it. Only allow it if you trust it and you asked for this.',from:'Comes from: ',pcOnly:'The engine can only be changed on the computer.',none:'No models downloaded yet.'}}[hu?'hu':'en'];
+/* The settings panel: the Mac page's own (my.*) and on a connected phone (set.*). The same code on the computer serves both (Remote/Control.cs). */
+const PF=LOCAL?'my.':'set.';
+let my=null,open=false,names=null,results={},runOpen=null;const box=()=>$('#panel>div');
+async function setup(m='get',p){const r=await ask(PF+m,p);if(r&&typeof r==='object'&&!Array.isArray(r)&&'provider'in r){my=r;drawSetup()}return r}
+const sw=(m,on,extra='')=>`<button class="sw" role="switch" aria-checked="${!!on}" data-m="${m}" data-on="${on?'':'1'}" ${extra}><i></i></button>`;
+function argsForm(t){const ps=t.params?.properties||{},req=t.params?.required||[];return Object.entries(ps).map(([k,v])=>`<label class="arg"><span>${esc(k)}${req.includes(k)?' *':''}<small>${esc(v.description||'')}</small></span><input type="${v.type==='number'||v.type==='integer'?'number':'text'}" data-arg="${esc(k)}" data-type="${esc(v.type||'string')}" autocapitalize="off" spellcheck="false"></label>`).join('')}
+function drawSetup(){if(!my)return;const asks=my.asks||[],show=open||!!my.asking||asks.length>0||(LOCAL&&!my.provider);$('#panel').hidden=!show;if(!show)return;
+ const b=box(),f=document.activeElement,keep=b.contains(f)&&f.id?[f.id,f.selectionStart]:null,vals={};b.querySelectorAll('input,textarea').forEach(i=>{if(i.id)vals[i.id]=i.value;else if(i.dataset.arg)vals['arg:'+i.closest('[data-tool]').dataset.tool+':'+i.dataset.arg]=i.value});const top=b.scrollTop;
+ if(my.phone)drawPhone(b);
+ else if(my.asking)b.innerHTML=`<h2>${P.askt}</h2><h3>${esc(my.asking)}</h3><p>${P.askp}</p><div class="line"><button class="soft" data-m="allow">${P.no}</button><button class="big" data-m="allow" data-on="1">${P.yes}</button></div>`;
+ else if(asks.length){const a=asks[0];b.innerHTML=`<h2>${P.toolT}</h2><h3>${esc(a.title)}</h3>${a.detail?`<p style="color:var(--text)">${esc(a.detail)}</p>`:''}<p>${P.from}${esc(a.source)}. ${P.toolP}</p><div class="line"><button class="soft" data-m="answer" data-id="${a.id}">${P.no}</button><button class="soft" data-m="answer" data-id="${a.id}" data-on="1" data-always="1">${P.always}</button><button class="big" data-m="answer" data-id="${a.id}" data-on="1">${P.yes}</button></div>`}
  else{const pr=vals.pick||my.provider;b.innerHTML=`<h2>${P.set}${my.provider?'<button class="ic" data-close aria-label="Close">✕</button>':''}</h2>
- <h3>${P.eng}</h3><p>${my.provider?esc(my.name)+' '+(my.running?P.run:my.installed?P.off:P.miss):P.engp}</p><div class="line">${[['ollama','Ollama'],['lmstudio','LM Studio'],['custom',hu?'Saját szerver':'Custom server']].map(([i,n])=>`<button class="soft" aria-pressed="${pr===i}" data-pick="${i}">${n}</button>`).join('')}${my.provider&&!my.running&&my.canStart&&my.installed?`<button class="big" data-m="my.start">${P.start}</button>`:''}${my.provider&&!my.installed&&my.get?`<a class="soft" style="display:grid;place-items:center;color:inherit" href="${esc(my.get)}" target="_blank" rel="noopener">${P.get}: ${esc(my.name)}</a>`:''}</div>
- ${my.provider&&!my.installed&&my.cmd?`<div class="assist"><h3>${hu?'Telepítsd egy lépésben':'Install it in one step'}</h3><p>${hu?'Válassz egyet. A NovaLLM magától észreveszi, ha kész.':'Pick one. NovaLLM notices by itself when it is ready.'}</p>
-  <div class="line"><button class="big" data-m="my.install" ${my.installing?'disabled':''}>${hu?'Telepítsd nekem':'Install it for me'}</button>${my.installing?`<p style="margin:0">${esc(my.installing)}</p>`:''}</div>
+ <h3>${P.eng}</h3><p>${my.provider?esc(my.name)+' '+(my.running?P.run:my.starting?'…':my.installed?P.off:P.miss):P.engp}</p>
+ ${LOCAL?`<div class="line">${[['ollama','Ollama'],['lmstudio','LM Studio'],['custom',hu?'Saját szerver':'Custom server']].map(([i,n])=>`<button class="soft" aria-pressed="${pr===i}" data-pick="${i}">${n}</button>`).join('')}${my.provider&&!my.running&&my.canStart&&my.installed?`<button class="big" data-m="start">${P.start}</button>`:''}${my.provider&&!my.installed&&my.get?`<a class="soft" style="display:grid;place-items:center;color:inherit" href="${esc(my.get)}" target="_blank" rel="noopener">${P.get}: ${esc(my.name)}</a>`:''}</div>`
+  :`${!my.running&&my.canStart&&my.installed?`<div class="line"><button class="big" data-m="start">${P.start}</button></div>`:''}`}
+ ${LOCAL&&my.provider&&!my.installed&&my.cmd?`<div class="assist"><h3>${hu?'Telepítsd egy lépésben':'Install it in one step'}</h3><p>${hu?'Válassz egyet. A NovaLLM magától észreveszi, ha kész.':'Pick one. NovaLLM notices by itself when it is ready.'}</p>
+  <div class="line"><button class="big" data-m="install" ${my.installing?'disabled':''}>${hu?'Telepítsd nekem':'Install it for me'}</button>${my.installing?`<p style="margin:0">${esc(my.installing)}</p>`:''}</div>
   <p style="margin-top:14px">${hu?'Vagy másold be ezt a parancsot a(z) '+esc(my.shell)+' ablakba, és nyomj Entert:':'Or paste this command into '+esc(my.shell)+' and press Enter:'}</p>
   <div class="cb"><div><span>${esc(my.shell)}</span><button data-cmd>${T('copy')}</button></div><pre><code>${esc(my.cmd)}</code></pre></div>
-  <div class="line"><button class="soft" data-m="my.shell">${hu?'Megnyitom: ':'Open '}${esc(my.shell)}</button>${my.installer?`<a class="soft" style="display:grid;place-items:center;color:inherit" href="${esc(my.installer)}" target="_blank" rel="noopener">${hu?'Telepítő letöltése kézzel':'Download the installer yourself'}</a>`:''}</div></div>`:''}
- <div class="line" id="own" style="margin-top:10px" ${my.provider==='custom'?'':'hidden'}><input type="text" id="curl" placeholder="${P.addr}" value="${esc(my.url)}"><input type="password" id="ckey" placeholder="${P.key}"><button class="soft" data-own>${P.use}</button></div>
- ${my.canPull&&my.provider?`<h3>${P.mod}</h3>${my.pull?`<p>${esc(my.pull.name)}</p><div class="meter"><i style="width:${my.pull.percent}%"></i></div><div class="line"><p style="flex:1">${esc(my.pull.detail)}</p><button class="soft" data-m="my.pullstop">${P.stop}</button></div>`:`<p>${esc(my.pulled)||P.modp}</p><div class="line"><input type="text" id="pull" list="names" placeholder="qwen3.5:4b" autocapitalize="off" spellcheck="false"><datalist id="names"></datalist><button class="big" data-pull>${P.down}</button></div>`}`:''}
- ${my.provider?`<h3>${P.mem}</h3><p>${P.memp}</p>${my.memories.map(m=>`<div class="item"><span>${esc(m)}</span><button class="ic" data-m="my.forget" data-text="${esc(m)}" aria-label="Forget">✕</button></div>`).join('')}<div class="line" style="margin-top:10px"><input type="text" id="mem" maxlength="300"><button class="soft" data-mem>${P.add}</button></div>
- <h3>${P.role}</h3><textarea id="sys">${esc(my.system)}</textarea>
- <h3>${P.dev}</h3><p>${P.devp}</p>${my.remote?(my.code?`<div class="bigcode">${my.code}</div><p>${Math.ceil(my.until/60)} ${P.left}. ${P.lan}<b>${esc(my.lan)}</b></p>`:'')+my.devices.map(d=>`<div class="item"><span>${esc(d.name)}<small>${esc(d.info)}</small></span><button class="soft" data-m="my.remove" data-id="${d.id}">${P.rem}</button></div>`).join('')+`<div class="line" style="margin-top:10px"><button class="soft" data-m="my.code">${P.fresh}</button><button class="soft" data-m="my.remote">${P.toff}</button></div>`:`<button class="soft" data-m="my.remote" data-on="1">${P.ton}</button>`}
- <div style="margin-top:28px"><button class="plain" data-quit>${P.quit}</button></div>`:''}`;
- for(const i in vals){const e=document.getElementById(i);if(e&&b.contains(e)&&i!=='sys')e.value=vals[i]}if(names&&$('#names'))$('#names').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');b.scrollTop=top;if(keep){const e=document.getElementById(keep[0]);e?.focus();try{e?.setSelectionRange(keep[1],keep[1])}catch(x){}}}}
-if(LOCAL){$('#gear').hidden=false;$('#leave').hidden=true;const shut=()=>{open=false;drawSetup();if(my?.code)ask('my.codeend')};
- $('#gear').onclick=async()=>{open=true;await setup();names=await ask('my.catalog');drawSetup()};
- $('#panel').onclick=async e=>{if(e.target.id==='panel'&&my?.provider&&!my.asking)return shut();const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  if('cmd'in d){try{await navigator.clipboard.writeText(t.closest('.cb').querySelector('code').textContent);t.textContent=T('copied');setTimeout(()=>t.textContent=T('copy'),1600)}catch(x){}return}
-  if('close'in d)shut();else if(d.pick==='custom'){$('#own').hidden=false;$('#curl').focus()}else if(d.pick){const r=await setup('my.provider',{id:d.pick});if(r){names=await ask('my.catalog');open=true;drawSetup()}}else if('own'in d)setup('my.provider',{id:'custom',url:$('#curl').value,key:$('#ckey').value});
-  else if('pull'in d)setup('my.pull',{name:$('#pull').value});else if('mem'in d){const v=$('#mem').value;$('#mem').value='';setup('my.remember',{text:v})}
-  else if('quit'in d){cred=null;await ask('my.quit').catch(()=>{});wire?.close();document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;z-index:9;background:var(--back);display:grid;place-items:center;padding:20px;text-align:center">'+P.bye+'</div>')}
-  else if(d.m)setup(d.m,{on:!!d.on,text:d.text||'',id:d.id||''})};
- $('#panel').addEventListener('change',e=>{if(e.target.id==='sys')ask('my.system',{text:e.target.value})});$('#panel').addEventListener('keydown',e=>{if(e.key==='Escape'&&my?.provider&&!my.asking)shut();if(e.key==='Enter'&&e.target.id==='pull')$('[data-pull]').click();if(e.key==='Enter'&&e.target.id==='mem')$('[data-mem]').click()})}
+  <div class="line"><button class="soft" data-m="shell">${hu?'Megnyitom: ':'Open '}${esc(my.shell)}</button>${my.installer?`<a class="soft" style="display:grid;place-items:center;color:inherit" href="${esc(my.installer)}" target="_blank" rel="noopener">${hu?'Telepítő letöltése kézzel':'Download the installer yourself'}</a>`:''}</div></div>`:''}
+ ${LOCAL?`<div class="line" id="own" style="margin-top:10px" ${my.provider==='custom'?'':'hidden'}><input type="text" id="curl" placeholder="${P.addr}" value="${esc(my.url)}"><input type="password" id="ckey" placeholder="${P.key}"><button class="soft" data-own>${P.use}</button></div>`:''}
+ ${my.provider?`<h3>${P.use2}</h3>${my.models.length?`<div class="line"><select id="msel">${my.models.map(m=>`<option ${m===my.model?'selected':''}>${esc(m)}</option>`).join('')}</select></div>`:`<p>${P.none}</p>`}
+  <div class="item"><span>${P.think}</span>${sw('think',my.think)}</div>
+  <div class="item"><span>${P.temp}<small>${my.temp}</small></span><input type="range" id="temp" min="0" max="1.5" step="0.05" value="${my.temp}"></div>`:''}
+ ${my.canPull&&my.provider?`<h3>${P.mod}</h3>${my.pull?`<p>${esc(my.pull.name)}</p><div class="meter"><i style="width:${my.pull.percent}%"></i></div><div class="line"><p style="flex:1">${esc(my.pull.detail)}</p><button class="soft" data-m="pullstop">${P.stop}</button></div>`:`<p>${esc(my.pulled)||P.modp}</p><div class="line"><input type="text" id="pull" list="names" placeholder="qwen3.5:4b" autocapitalize="off" spellcheck="false"><datalist id="names"></datalist><button class="big" data-pull>${P.down}</button></div>`}`:''}
+ ${my.provider?`<h3>${P.role}</h3><div class="line chips">${(my.personas||[]).map((x,i)=>`<button class="soft" aria-pressed="${x.prompt===my.system}" data-persona="${i}">${esc(x.name)}</button>`).join('')}</div><textarea id="sys">${esc(my.system)}</textarea>
+ <h3>${P.mem}</h3><p>${P.memp}</p>${my.memories.map(m=>`<div class="item"><span>${esc(m)}</span><button class="ic" data-m="forget" data-text="${esc(m)}" aria-label="Forget">✕</button></div>`).join('')}<div class="line" style="margin-top:10px"><input type="text" id="mem" maxlength="300"><button class="soft" data-mem>${P.add}</button></div>
+ <h3>${P.tools}</h3><p>${P.toolsp}</p><div class="item"><span>${P.toolsOn}</span>${sw('tools',my.useTools)}</div>
+ ${(my.tools||[]).map(t=>`<div class="tool" data-tool="${esc(t.name)}"><div class="item"><span>${esc(t.title)}<small>${esc(t.source)}${t.trusted?' · '+P.trusted:''} · ${esc(t.desc)}</small></span><span class="line" style="flex:none;flex-wrap:nowrap">${t.trusted?`<button class="soft" data-m="untrust" data-name="${esc(t.name)}">${P.again}</button>`:''}${t.on?`<button class="soft" data-run="${esc(t.name)}">${P.runT}</button>`:''}${sw('tool',t.on,`data-name="${esc(t.name)}"`)}</span></div>
+  ${runOpen===t.name?`<div class="runbox">${argsForm(t)}<div class="line"><button class="big" data-go="${esc(t.name)}">${P.runT}</button></div>${results[t.name]!=null?`<p>${P.res}</p><pre class="res">${esc(results[t.name])}</pre>`:''}</div>`:''}</div>`).join('')}
+ ${(my.problems||[]).map(x=>`<p class="err">${esc(x)}</p>`).join('')}<div class="line" style="margin-top:10px"><button class="soft" data-m="reload">${P.reload}</button></div>
+ <h3>${LOCAL?P.dev:P.devs}</h3><p>${LOCAL?P.devp:P.devsp}</p>
+ ${LOCAL&&my.remote&&my.code?`<div class="bigcode">${my.code}</div><p>${Math.ceil(my.until/60)} ${P.left}. ${P.lan}<b>${esc(my.lan)}</b></p>`:''}
+ ${(!LOCAL||my.remote)?my.devices.map(d=>`<div class="item"><span>${esc(d.name)}<small>${esc(d.info)}</small></span><button class="soft" data-m="remove" data-id="${d.id}">${P.rem}</button></div>`).join(''):''}
+ <div class="item"><span>${P.askNew}<small>${P.askNewP}</small></span>${sw('asknew',my.askNew)}</div>
+ ${LOCAL?(my.remote?`<div class="line" style="margin-top:10px"><button class="soft" data-m="code">${P.fresh}</button><button class="soft" data-m="remote">${P.toff}</button></div>`:`<div class="line" style="margin-top:10px"><button class="soft" data-m="remote" data-on="1">${P.ton}</button></div>`):''}
+ ${LOCAL?`<div style="margin-top:28px"><button class="plain" data-quit>${P.quit}</button></div>`:''}`:''}`}
+ for(const i in vals){if(i.startsWith('arg:')){const[,tn,an]=i.split(':');const e=b.querySelector(`[data-tool="${CSS.escape(tn)}"] [data-arg="${CSS.escape(an)}"]`);if(e)e.value=vals[i];continue}const e=document.getElementById(i);if(e&&b.contains(e)&&i!=='sys'&&i!=='temp')e.value=vals[i]}
+ if(names&&$('#names'))$('#names').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');b.scrollTop=top;if(keep){const e=document.getElementById(keep[0]);e?.focus();try{e?.setSelectionRange(keep[1],keep[1])}catch(x){}}}
+function drawPhone(b){const dev=my.mode==='device',mb=n=>(n/1048576).toFixed(0)+' MB',ramGb=my.ram?Math.round(my.ram/1073741824):0;
+ b.innerHTML=`<h2>${P.set}<button class="ic" data-close aria-label="Close">✕</button></h2>
+ <h3>${hu?'Hol fusson az AI?':'Where the AI runs'}</h3><div class="line"><button class="soft" aria-pressed="${dev}" data-m="mode" data-id="device">${hu?'A telefonon':'On this phone'}</button><button class="soft" aria-pressed="${!dev}" data-m="mode" data-id="server">${hu?'Saját szerveren':'On my own server'}</button></div>
+ ${my.problem?`<p class="err">${esc(my.problem)}</p>`:''}
+ ${dev?`<p>${hu?'A modell a telefonodon fut, internet és számítógép nélkül. A beszélgetések a telefonon maradnak.':'The model runs on your phone, with no internet and no computer. Your chats stay on the phone.'}${ramGb?(hu?` Ennek a telefonnak ${ramGb} GB memóriája van.`:` This phone has ${ramGb} GB of memory.`):''}</p>
+  <h3>${hu?'Modellek a telefonon':'Models on this phone'}</h3>${my.models.length?my.models.map(f=>`<div class="item"><span>${esc(f)}${f===my.model?`<small>${hu?'ezt használja':'in use'}</small>`:''}</span><span class="line" style="flex:none;flex-wrap:nowrap">${f!==my.model?`<button class="soft" data-m="model" data-id="${esc(f)}">${P.use}</button>`:''}<button class="soft" data-m="pdel" data-name="${esc(f)}">${hu?'Törlés':'Delete'}</button></span></div>`).join(''):`<p>${hu?'Még nincs. Tölts le egyet lent.':'None yet. Download one below.'}</p>`}
+  ${my.dl?`<p>${esc(my.dl.file)}</p><div class="meter"><i style="width:${my.dl.total?my.dl.done/my.dl.total*100:2}%"></i></div><div class="line"><p style="flex:1">${mb(my.dl.done)}${my.dl.total?' / '+mb(my.dl.total):''}</p><button class="soft" data-m="pdlstop">${P.stop}</button></div>`:''}
+  <h3>${hu?'Modell letöltése':'Download a model'}</h3>${PHONE_MODELS.map(x=>`<div class="item"><span>${x.name}<small>${x.mb} MB · ${x.note[hu?'hu':'en']}</small></span>${my.models.includes(x.file)?`<small>${hu?'megvan':'downloaded'}</small>`:`<button class="soft" data-m="pdl" data-text="${esc(x.url)}" data-name="${esc(x.file)}" ${my.dl?'disabled':''}>${P.down}</button>`}</div>`).join('')}
+  <p style="margin-top:12px">${hu?'Vagy bármelyik .gguf modell linkje (pl. a Hugging Face-ről):':'Or a link to any .gguf model (e.g. from Hugging Face):'}</p><div class="line"><input type="text" id="gurl" placeholder="https://huggingface.co/…/model-Q4_K_M.gguf" autocapitalize="off" spellcheck="false"><button class="soft" data-pgurl ${my.dl?'disabled':''}>${P.down}</button></div>`
+ :`<p>${hu?'Ollama, LM Studio, llama.cpp vagy bármilyen OpenAI-kompatibilis szerver. A telefon közvetlenül hozzá csatlakozik.':'Ollama, LM Studio, llama.cpp or any OpenAI-compatible server. The phone talks to it directly.'}</p>
+  <div class="line"><input type="text" id="surl" placeholder="http://192.168.1.20:11434" value="${esc(my.url)}" autocapitalize="off" spellcheck="false"><input type="password" id="skey" placeholder="${my.hasKey?(hu?'API-kulcs elmentve':'API key saved'):P.key}"><button class="big" data-psrv>${P.use}</button></div>
+  ${my.api?`<p style="margin-top:8px">${my.api==='ollama'?'Ollama':'OpenAI-compatible'} · ${my.models.length} ${hu?'modell':'models'}</p>`:''}
+  ${my.models.length?`<h3>${P.use2}</h3><div class="line"><select id="msel">${my.models.map(m=>`<option ${m===my.model?'selected':''}>${esc(m)}</option>`).join('')}</select></div><div class="item"><span>${P.think}</span>${sw('think',my.think)}</div>`:''}`}
+ <div class="item"><span>${P.temp}<small>${my.temp}</small></span><input type="range" id="temp" min="0" max="1.5" step="0.05" value="${my.temp}"></div>
+ <h3>${P.role}</h3><div class="line chips">${my.personas.map((x,i)=>`<button class="soft" aria-pressed="${x.prompt===my.system}" data-persona="${i}">${esc(x.name)}</button>`).join('')}</div><textarea id="sys">${esc(my.system)}</textarea>
+ <h3>${hu?'Számítógép':'Computer'}</h3><p>${hu?'A saját gépeden futó NovaLLM-hez kóddal csatlakozhatsz.':'Connect to NovaLLM on your own computer with a code.'}</p><button class="soft" data-leave>${hu?'Csatlakozás a gépemhez':'Connect to my computer'}</button>`}
+
+const shut=()=>{open=false;runOpen=null;drawSetup();if(LOCAL&&my?.code)ask('my.codeend')};
+$('#gear').hidden=false;if(LOCAL)$('#leave').hidden=true;
+$('#gear').onclick=async()=>{open=true;await setup();if(my?.canPull){names=await ask(PF+'catalog');drawSetup()}};$('#gear2').onclick=()=>$('#gear').onclick();
+$('#panel').onclick=async e=>{if(e.target.id==='panel'&&(my?.provider||!LOCAL)&&!my?.asking&&!(my?.asks||[]).length)return shut();const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if('cmd'in d){try{await navigator.clipboard.writeText(t.closest('.cb').querySelector('code').textContent);t.textContent=T('copied');setTimeout(()=>t.textContent=T('copy'),1600)}catch(x){}return}
+ if('close'in d)shut();else if(d.pick==='custom'){$('#own').hidden=false;$('#curl').focus()}else if(d.pick){const r=await setup('provider',{id:d.pick});if(r){names=await ask(PF+'catalog');open=true;drawSetup()}}else if('own'in d)setup('provider',{id:'custom',url:$('#curl').value,key:$('#ckey').value});
+ else if('pull'in d)setup('pull',{name:$('#pull').value});else if('mem'in d){const v=$('#mem').value;$('#mem').value='';setup('remember',{text:v})}
+ else if('pgurl'in d)setup('pdl',{text:$('#gurl').value});else if('psrv'in d){setup('server',{text:$('#surl').value,name:$('#skey').value});$('#skey').value=''}else if('leave'in d){shut();$('#leave').click()}
+ else if('persona'in d){const x=my.personas[+d.persona];if(x){$('#sys').value=x.prompt;setup('system',{text:x.prompt})}}
+ else if('run'in d){runOpen=runOpen===d.run?null:d.run;drawSetup()}
+ else if('go'in d){const box2=t.closest('[data-tool]'),args={};for(const i of box2.querySelectorAll('[data-arg]')){if(i.value==='')continue;args[i.dataset.arg]=/number|integer/.test(i.dataset.type)?Number(i.value):i.value}
+  t.disabled=true;results[d.go]='…';drawSetup();try{const r=await wire.call(PF+'run',{name:d.go,args});results[d.go]=r?.result??''}catch(x){results[d.go]=x.message||String(x)}drawSetup()}
+ else if('quit'in d){cred=null;await ask('my.quit').catch(()=>{});wire?.close();document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;z-index:9;background:var(--back);display:grid;place-items:center;padding:20px;text-align:center">'+P.bye+'</div>')}
+ else if(d.m)setup(d.m,{on:!!d.on,always:!!d.always,text:d.text||'',id:d.id||'',name:d.name||''})};
+$('#panel').addEventListener('change',e=>{const i=e.target;if(i.id==='sys')setup('system',{text:i.value});else if(i.id==='msel')setup('model',{id:i.value});else if(i.id==='temp')setup('temp',{value:Number(i.value)})});
+$('#panel').addEventListener('keydown',e=>{if(e.key==='Escape'&&(my?.provider||!LOCAL)&&!my?.asking&&!(my?.asks||[]).length)shut();if(e.key==='Enter'&&e.target.id==='pull')$('[data-pull]').click();if(e.key==='Enter'&&e.target.id==='mem')$('[data-mem]').click();if(e.key==='Enter'&&e.target.dataset.arg)e.target.closest('[data-tool]').querySelector('[data-go]').click()});
 
 /* images: JPEG of at most 1280 pixels */
 $('#clip').onclick=()=>$('#file').click();$('#file').onchange=e=>{add([...e.target.files]);e.target.value=''};

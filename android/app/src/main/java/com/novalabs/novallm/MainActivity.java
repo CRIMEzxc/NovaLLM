@@ -44,6 +44,9 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
 
+        // Your own server and the on-phone AI (see Bridge.java). Only this app's own page is ever loaded here.
+        web.addJavascriptInterface(new Bridge(this, web), "NovaNative");
+
         final WebViewAssetLoader assets = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();

@@ -48,6 +48,7 @@ public partial class DevicesView : UserControl
     private void Show()
     {
         OnSwitch.IsChecked = Hub.Enabled;
+        AskSwitch.IsChecked = _main?.State.Settings.AskNewDevices == true;
         CodePanel.Visibility = Hub is { Enabled: true, Code: not null } ? Visibility.Visible : Visibility.Collapsed;
         WherePanel.Visibility = Hub.Enabled ? Visibility.Visible : Visibility.Collapsed;
         StateText.Text = !Hub.Enabled ? "Off. Nobody can reach this PC."
@@ -83,6 +84,12 @@ public partial class DevicesView : UserControl
         if (on) await Hub.NewCode();
         _switching = false;
         Show();
+    }
+
+    private void AskSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        _main!.State.Settings.AskNewDevices = AskSwitch.IsChecked == true;
+        _main.SaveSoon();
     }
 
     private void CopyCode_Click(object sender, RoutedEventArgs e) { if (Hub.Code is { } c) _main!.CopyText(c); }

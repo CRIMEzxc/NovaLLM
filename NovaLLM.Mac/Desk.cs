@@ -21,7 +21,7 @@ public sealed class Desk
     private readonly List<Action<JsonObject>> _pages = [];
     private readonly TaskCompletionSource<string> _quit = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private TaskCompletionSource<bool>? _ask;
-    private string _asking = "", _pullResult = "", _installing = "";
+    private string _asking = "", _installing = "";
     private DateTime _lastPage = DateTime.Now;
     private bool _dirty;
 
@@ -29,14 +29,13 @@ public sealed class Desk
     {
         _ui = ui;
         _engine = new ChatEngine(_state);
-        _api = new RemoteApi(_engine, ui);
-        _hub = new RemoteHub(_api) { Approve = Ask };
         _pull = new Downloader(_engine);
+        _api = new RemoteApi(_engine, ui, _pull);
+        // A new device only has to be approved here if you asked for that: typing the code shown here is proof enough.
+        _hub = new RemoteHub(_api) { Approve = (name, kind) => _state.Settings.AskNewDevices ? Ask(name, kind) : Task.FromResult(true) };
         _engine.SaveNeeded += () => _dirty = true;
         _api.SettingsEdited += () => _dirty = true;
         _hub.Changed += () => ui.InvokeAsync(() => { Push("setup"); return true; });
-        _pull.PropertyChanged += (_, _) => Push("setup");
-        _pull.Finished += (name, problem) => { _pullResult = problem ?? name + " is ready to use"; Push("setup"); };
         _ = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Normal, (_, _) => Tick(), ui);
         _ = new DispatcherTimer(TimeSpan.FromSeconds(4), DispatcherPriority.Normal, async (_, _) => { if (_state.Settings.Provider.Length > 0) await _engine.Refresh(); }, ui);
         _ = Begin();
@@ -108,43 +107,12 @@ public sealed class Desk
         var s = _state.Settings;
         switch (method)
         {
-            case "my.setup": break;
-            case "my.provider":
-                if (Text("id") is not ("ollama" or "lmstudio" or "custom")) throw new LlmException("Unknown engine.");
-                if (Text("id") == "custom")
-                {
-                    var url = Text("url");
-                    if (!Uri.TryCreate(url.Contains("://") ? url : "http://" + url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
-                        throw new LlmException("This address doesn't look right. Example: http://127.0.0.1:8080");
-                    s.CustomUrl = url;
-                    if (Text("key").Length > 0) s.CustomKey = StateStore.Protect(Encoding.UTF8.GetBytes(Text("key")));
-                }
-                s.Provider = Text("id");
-                _dirty = true;
-                await _engine.UseProvider();
-                if (!_engine.Status.Running && _engine.Status.Installed && _engine.Provider.CanStart) _ = _engine.Start();
-                break;
-            case "my.start": if (await _engine.Start() is { } problem) throw new LlmException(problem); break;
-            case "my.catalog":
-                var all = s.Provider == "lmstudio" ? ModelCatalog.LmStudio : ModelCatalog.Ollama;
-                return new JsonArray([.. all.SelectMany(m => m.Sizes).Select(z => (JsonNode)z.PullName)]);
-            case "my.pull":
-                if (!_engine.Provider.CanDownload) throw new LlmException("This engine manages its own models.");
-                if (_pull.Active) throw new LlmException("One download at a time.");
-                if (Text("name").Length == 0) throw new LlmException("Type a model name first.");
-                _pullResult = "";
-                _ = _pull.Start(Text("name"));
-                break;
-            case "my.pullstop": _pull.Cancel(); break;
             case "my.install":
                 if (_installing.Length > 0) break;
                 _installing = "Starting the download...";
                 _ = InstallEngine(s.Provider);
                 break;
             case "my.shell": EngineInstaller.OpenShell(); break;
-            case "my.system": s.System = Text("text"); _dirty = true; break;
-            case "my.remember": _engine.Remember(Text("text")); break;
-            case "my.forget": _state.Memories.Remove(Text("text")); _dirty = true; break;
             case "my.remote":
                 s.Remote = on;
                 _dirty = true;
@@ -153,10 +121,13 @@ public sealed class Desk
                 break;
             case "my.code": if (_hub.Enabled) await _hub.NewCode(); break;
             case "my.codeend": _hub.EndPairing(); break;
-            case "my.answer": _ask?.TrySetResult(on); break;
-            case "my.remove": if (_hub.Devices.FirstOrDefault(d => d.Id == Text("id")) is { } device) _hub.RemoveDevice(device); break;
+            case "my.allow": _ask?.TrySetResult(on); break;
             case "my.quit": _quit.TrySetResult("Quit was pressed"); return true;
-            default: throw new LlmException("Unknown request.");
+            // everything else is shared with connected phones (Remote/Control.cs)
+            default:
+                var r = await _api.Control.Handle(method[3..], p);
+                if (r is not JsonObject || method == "my.run") return r;
+                break;
         }
         return Setup();
     }
@@ -170,15 +141,20 @@ public sealed class Desk
         Push("setup");
     }
 
-    private JsonObject Setup() => new()
+    private JsonObject Setup()
     {
-        ["provider"] = _state.Settings.Provider, ["name"] = _engine.Provider.Name, ["url"] = _state.Settings.CustomUrl, ["running"] = _engine.Status.Running,
-        ["installed"] = _engine.Status.Installed, ["canStart"] = _engine.Provider.CanStart, ["canPull"] = _engine.Provider.CanDownload, ["get"] = _engine.Provider.InstallUrl,
-        ["cmd"] = EngineInstaller.Command(_state.Settings.Provider), ["shell"] = EngineInstaller.Shell, ["installer"] = EngineInstaller.InstallerUrl(_state.Settings.Provider), ["installing"] = _installing,
-        ["system"] = _state.Settings.System, ["memories"] = new JsonArray([.. _state.Memories.Select(m => (JsonNode)m)]),
-        ["pull"] = _pull.Active ? new JsonObject { ["name"] = _pull.Name, ["percent"] = _pull.Percent, ["detail"] = _pull.Detail } : null, ["pulled"] = _pullResult,
-        ["remote"] = _hub.Enabled, ["relay"] = _hub.RelayOnline, ["lan"] = _hub.LanUrl, ["code"] = _hub.Code, ["asking"] = _asking,
-        ["until"] = _hub.CodeExpires is { } t ? (t - DateTime.Now).TotalSeconds : 0,
-        ["devices"] = new JsonArray([.. _hub.Devices.Select(d => new JsonObject { ["id"] = d.Id, ["name"] = d.Name, ["info"] = d.Info })])
-    };
+        var o = _api.Control.State();
+        o["local"] = true;
+        o["cmd"] = EngineInstaller.Command(_state.Settings.Provider);
+        o["shell"] = EngineInstaller.Shell;
+        o["installer"] = EngineInstaller.InstallerUrl(_state.Settings.Provider);
+        o["installing"] = _installing;
+        o["remote"] = _hub.Enabled;
+        o["relay"] = _hub.RelayOnline;
+        o["lan"] = _hub.LanUrl;
+        o["code"] = _hub.Code;
+        o["asking"] = _asking;
+        o["until"] = _hub.CodeExpires is { } t ? (t - DateTime.Now).TotalSeconds : 0;
+        return o;
+    }
 }

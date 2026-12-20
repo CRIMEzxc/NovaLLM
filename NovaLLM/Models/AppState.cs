@@ -35,6 +35,8 @@ public class AppSettings
 
     // ---- remote access ----
     public bool Remote { get; set; }
+    /// <summary>Ask on the PC before a new device joins. Off: typing the code shown on the PC is enough.</summary>
+    public bool AskNewDevices { get; set; }
 
     // ---- tools and plugins ----
     /// <summary>Whether the model may use tools (clock, calculator, plugins).</summary>

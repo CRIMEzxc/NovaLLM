@@ -1,0 +1,26 @@
+# Builds the Android app on every change to it, so problems show up before a release.
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', 'website-src/**', '.github/workflows/android.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: The app's page
+        run: python3 website-src/build.py
+      - name: llama.cpp (the on-phone AI)
+        run: android/get-llama.sh
+      - name: Build the .apk
+        run: cd android && gradle assembleRelease --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: { name: android-test, path: android/app/build/outputs/apk/release/*.apk }

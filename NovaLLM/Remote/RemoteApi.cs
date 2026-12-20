@@ -15,9 +15,15 @@ public class RemoteApi
     private readonly HashSet<ChatMessage> _dirty = [];
     private readonly DispatcherTimer _timer;
 
-    public RemoteApi(ChatEngine engine, Dispatcher ui)
+    /// <summary>Settings, models, tools, memory and devices (the settings panel of the page).</summary>
+    public Control Control { get; }
+
+    public RemoteApi(ChatEngine engine, Dispatcher ui, Downloader pull)
     {
         (_engine, _ui) = (engine, ui);
+        Control = new Control(engine, pull);
+        Control.Push += Push;
+        Control.Edited += () => SettingsEdited?.Invoke();
         // We send the answer in small batches, so there aren't too many messages.
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(140), DispatcherPriority.Normal, (_, _) => SendDeltas(), ui);
         engine.ListChanged += () => Push(new JsonObject { ["e"] = "list" });
@@ -61,7 +67,13 @@ public class RemoteApi
         _dirty.Clear();
     }
 
-    public Task<JsonNode?> Call(string method, JsonObject p) => _ui.InvokeAsync(() => Handle(method, p)).Task;
+    public async Task<JsonNode?> Call(string method, JsonObject p)
+    {
+        if (!method.StartsWith("set.")) return await _ui.InvokeAsync(() => Handle(method, p)).Task;
+        // A connected device may change the settings too, except the engine itself (that needs the PC).
+        if (Control.IsLocalOnly(method[4..])) throw new LlmException("This can only be changed on the PC.");
+        return await await _ui.InvokeAsync(() => Control.Handle(method[4..], p)).Task;
+    }
 
     private JsonNode? Handle(string method, JsonObject p)
     {

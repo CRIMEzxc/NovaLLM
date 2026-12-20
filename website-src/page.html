@@ -86,6 +86,7 @@ button,a,label,.code,.tab,.chip{-webkit-user-select:none;user-select:none;-webki
 .keep input{appearance:none;-webkit-appearance:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--focus);display:grid;place-items:center;margin:0;flex:none;transition:background .2s}
 .keep input:checked{background:var(--grad);border-color:transparent}
 .keep input:checked::after{content:"";width:6px;height:11px;border:solid var(--on);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+#alt{margin:26px auto 0;width:min(420px,100%);text-align:center}#alt p{color:var(--dim);font-size:14px;margin:0 0 10px}#alt div{display:grid;grid-template-columns:1fr 1fr;gap:10px}#alt .soft{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:46px;color:inherit;font:inherit}
 #paired{display:grid;gap:10px;margin:0 auto 28px;width:min(420px,100%)}
 .big{background:var(--grad);color:var(--on);font-weight:600;border-radius:14px;padding:15px 26px;min-height:50px;transition:transform .15s,filter .15s}
 .big:hover{filter:brightness(1.08)}.big:active{transform:scale(.97)}
@@ -433,6 +434,13 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 #panel .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#panel input[type=text],#panel input[type=password],#panel textarea{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;min-height:44px;font-size:16px}
 #panel textarea{width:100%;min-height:80px;resize:vertical}.soft{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 16px;min-height:44px}.soft:hover{background:var(--panel2)}.soft[aria-pressed=true]{background:var(--ink);color:var(--back)}
 #panel .item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);font-size:15px;min-height:46px}#panel .item small{display:block;color:var(--dim)}
+#panel .sw{flex:none;width:50px;height:30px;border-radius:15px;background:var(--panel2);border:1px solid var(--line);position:relative;padding:0;transition:background .2s}#panel .sw i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--dim);transition:left .2s,background .2s}#panel .sw[aria-checked=true]{background:linear-gradient(90deg,var(--amber,#ffae57),var(--rose,#ff5277));border-color:transparent}#panel .sw[aria-checked=true] i{left:23px;background:#fff}
+#panel select{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:0 12px;color:inherit;font:inherit}#panel input[type=range]{flex:0 1 180px;accent-color:#ffae57}
+#panel .chips{margin-bottom:10px}#panel .chips .soft{min-height:36px;padding:0 12px;font-size:14px}#panel .tool .item small{max-width:46ch}#panel .tool .soft{min-height:36px;padding:0 12px;font-size:13px}
+#panel .runbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:8px 0 4px}#panel .arg{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;font-size:14px}#panel .arg small{display:block;color:var(--dim)}#panel .arg input{background:var(--back);border:1px solid var(--line);border-radius:12px;min-height:42px;padding:0 12px;color:inherit;font:inherit}
+#panel .res{white-space:pre-wrap;word-break:break-word;background:var(--back);border-radius:12px;padding:10px 12px;font:13px/1.45 ui-monospace,monospace;max-height:260px;overflow:auto;margin:0}#panel p.err{color:#ff8a8a}
+/* nothing on the page can be selected or highlighted, only typed into */
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
 #panel .bigcode{font:600 clamp(24px,7vw,40px) var(--title);letter-spacing:.18em;text-align:center;background:var(--panel2);border-radius:20px;padding:20px 8px 20px 18px;margin:10px 0}
 .meter{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:10px 0 6px}.meter i{display:block;height:100%;background:var(--grad);transition:width .4s}
 #panel .assist{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 16px 14px}#panel .assist h3{margin-top:12px}#panel .assist .cb{margin:8px 0 10px}.big:disabled{opacity:.6;cursor:default}
@@ -473,6 +481,7 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
     <div class="code" id="code"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
       <input id="codeIn" maxlength="16" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" aria-label="Connection code"></div>
     <label class="keep in0" style="--d:1.35s"><input type="checkbox" id="keep" checked><span data-t="keep">Remember this PC in this browser</span></label>
+    <div id="alt" hidden><p data-t="alt">Or without a computer:</p><div><button class="soft" id="goPhone" data-t="goPhone">AI on this phone</button><button class="soft" id="goServer" data-t="goServer">My own server</button></div></div>
     <a class="cue in0 extra" href="#demo" style="--d:1.6s"><b></b><span data-l="cue"></span></a>
   </main>
 
@@ -539,7 +548,7 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
   </aside>
   <div id="shade"></div>
   <div id="main">
-    <div id="bar"><button class="ic" id="menu" aria-label="Chats"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><select id="model" aria-label="Model"></select><button class="pill" id="think" aria-pressed="false" data-t="think">Think first</button></div>
+    <div id="bar"><button class="ic" id="menu" aria-label="Chats"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><select id="model" aria-label="Model"></select><button class="pill" id="think" aria-pressed="false" data-t="think">Think first</button><button class="ic" id="gear2" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M10.3 2h3.400l.6 3a7.500 7.500 0 0 1 2.300 1.300l2.900-1 1.700 3-2.300 2a7.500 7.500 0 0 1 0 3.400l2.300 2-1.700 3-2.900-1a7.500 7.500 0 0 1-2.300 1.300l-.6 3h-3.400l-.6-3a7.500 7.500 0 0 1-2.300-1.300l-2.900 1-1.700-3 2.300-2a7.500 7.500 0 0 1 0-3.400l-2.300-2 1.700-3 2.900 1A7.500 7.500 0 0 1 9.700 5z"/></svg></button></div>
     <div id="lost" hidden data-t="lost">Connection lost. Trying again...</div>
     <div id="scroll"><div id="msgs"></div></div>
     <div id="comp"><div id="box"><div id="pics"></div><div>

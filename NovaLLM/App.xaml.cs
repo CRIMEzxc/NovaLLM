@@ -26,7 +26,24 @@ public partial class App : Application
             catch (Exception x) when (x is IOException or UnauthorizedAccessException) { /* carry on without a log */ }
             (MainWindow as MainWindow)?.ShowToast("Something went wrong. The details are in error.log, in %APPDATA%\\NOVA.");
         };
+        // Text that is only shown (answers, your messages, code) can't be selected or highlighted.
+        // Copying works with the Copy buttons; boxes you type into work as usual.
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.Primitives.TextBoxBase),
+            System.Windows.Controls.Primitives.TextBoxBase.SelectionChangedEvent, new RoutedEventHandler(NoSelection));
         base.OnStartup(e);
+    }
+
+    private static void NoSelection(object sender, RoutedEventArgs e)
+    {
+        switch (sender)
+        {
+            case System.Windows.Controls.TextBox { IsReadOnly: true, SelectionLength: > 0 } box:
+                box.Select(box.SelectionStart, 0);
+                break;
+            case System.Windows.Controls.RichTextBox { IsReadOnly: true } rich when !rich.Selection.IsEmpty:
+                rich.Selection.Select(rich.Selection.Start, rich.Selection.Start);
+                break;
+        }
     }
 
     private static void BringOtherToFront()
