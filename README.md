@@ -37,6 +37,8 @@ Chats from the earlier NOVA app show up here too (`%APPDATA%\NOVA`). On first st
 
 The model can use tools by itself when it needs them: a **clock** (today's date and time) and a **calculator** (exact math). You can turn them on and off in Settings under **Tools and plugins**. This only works with models that support tools (e.g. Llama 3.1, Qwen 2.5, Qwen 3, Mistral). Other models answer the same way as before.
 
+**Plugin gallery:** NovaLLM comes with ready plugins: Gmail, Outlook, Telegram, Discord, News, Web (search and read pages), Notes, Files, Python, Currency, This computer, Weather, Wikipedia, Home Assistant, Word count. Install them in Settings > Tools and plugins > Plugin gallery. Some need a key or an address first (Settings button next to them); NovaLLM stores these encrypted. Most of them need Python 3. Their source is in `NovaLLM/Plugins`.
+
 **Your own tool (plugin):** every subfolder of `%APPDATA%\NOVA\plugins` is a plugin with a `plugin.json` in it. A tool either calls a web address (`http`) or runs a program (`command`, e.g. a Python script). A detailed guide and 4 examples (weather, Wikipedia, word count, Home Assistant) are put there on first start: `plugins\README.txt` and `plugins\_examples`. To try an example: copy its folder one level up, press **Reload** in Settings, and turn it on.
 
 Safety:

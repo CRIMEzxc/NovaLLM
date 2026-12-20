@@ -11,6 +11,8 @@ Much more from your phone, and the app can run AI by itself.
 - New: Android app: it checks for a newer version and asks whether to update, instead of downloading it again from the website
 - New: Settings from your phone: model, thinking, creativity, roles, memory, tools and plugins, and connected devices
 - New: Run any tool or plugin by hand from the settings, and allow a tool the model wants to use from your phone
+- New: Plugin gallery with one-click install: Gmail (search, read, draft, send), Outlook, Telegram, Discord, News, Web search and reading, Notes, Files, Python, Currency, This computer (open a link, copy text), Weather, Wikipedia, Home Assistant
+- New: Plugins can ask for settings (an address, a key) that you fill in once in NovaLLM. They are stored encrypted
 - Improved: Typing the code shown on your computer is enough to connect a new device. If you want, NovaLLM can still ask first (Connect, "Ask me before a new device joins")
 - Improved: Text in the app and on the website can't be selected by accident any more
 
