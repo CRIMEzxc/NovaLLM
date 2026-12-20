@@ -1,13 +1,18 @@
-# Tries the published Mac disk image on real Macs (Apple silicon and Intel): opens it, copies the app
-# to Applications like a user would, starts it and checks that its page answers.
+# Tries the Mac app on real Macs (Apple silicon and Intel): builds it from this code (or downloads a release),
+# copies it to Applications like a user would, starts it, checks that its page answers and that its own
+# window opens (a screenshot is kept), then tries the one-command install.
 name: Mac test
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to test (e.g. v3.3.0)
-        required: true
+        description: Release to test (e.g. v3.4.0). Empty = build from this code
+        required: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
 
 jobs:
   test:
@@ -16,44 +21,67 @@ jobs:
       matrix:
         os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
-      - name: Download the disk image
+      - uses: actions/checkout@v4
+      - name: Download the release
+        if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "${{ inputs.tag }}" -R "$GITHUB_REPOSITORY" -p NovaLLM-Mac.dmg
-      - name: Open it and copy the app, like a user
+        run: gh release download "${{ inputs.tag }}" -R "$GITHUB_REPOSITORY" -p NovaLLM-Mac.zip
+      - uses: actions/setup-dotnet@v4
+        if: inputs.tag == ''
+        with:
+          dotnet-version: '11.0.x'
+      - name: Build it from this code
+        if: inputs.tag == ''
+        run: |
+          cd installer/mac-window
+          swiftc -O -swift-version 5 -target arm64-apple-macos14 main.swift -o w-arm64
+          swiftc -O -swift-version 5 -target x86_64-apple-macos14 main.swift -o w-x64
+          lipo -create w-arm64 w-x64 -output NovaLLM-window && codesign --force -s - NovaLLM-window
+          cd ../..
+          dotnet publish NovaLLM.Mac/NovaLLM.Mac.csproj -c Release -p:Version=0.0.1 -p:DebugType=none -o out/mac
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          for a in arm64 x64; do bash dotnet-install.sh --channel 11.0 --runtime aspnetcore --os osx --architecture $a --install-dir rt-$a --no-path; done
+          python3 -m venv .venv && .venv/bin/pip install --quiet pillow
+          .venv/bin/python installer/make-mac.py out/mac rt-arm64 rt-x64 rt-arm64/LICENSE.txt NovaLLM-Mac.zip 0.0.1 installer/mac-window/NovaLLM-window
+      - name: Copy it to Applications, like a user
         run: |
           uname -m; sw_vers
-          hdiutil attach -nobrowse -mountpoint /Volumes/NovaLLM NovaLLM-Mac.dmg
-          ls -la /Volumes/NovaLLM
-          ditto /Volumes/NovaLLM/NovaLLM.app /Applications/NovaLLM.app
-          hdiutil detach /Volumes/NovaLLM
-          ls -la /Applications/NovaLLM.app/Contents /Applications/NovaLLM.app/Contents/MacOS
+          ditto -x -k NovaLLM-Mac.zip /Applications
+          ls -la /Applications/NovaLLM.app/Contents/MacOS /Applications/NovaLLM.app/Contents/Resources
+          file /Applications/NovaLLM.app/Contents/MacOS/NovaLLM
           plutil -p /Applications/NovaLLM.app/Contents/Info.plist
-          file /Applications/NovaLLM.app/Contents/Resources/runtime-*/dotnet
-          codesign -dv /Applications/NovaLLM.app 2>&1 || true
-          codesign -dv /Applications/NovaLLM.app/Contents/Resources/runtime-x64/dotnet 2>&1 | head -5 || true
-          spctl -a -vv /Applications/NovaLLM.app 2>&1 || true
+          codesign -dv /Applications/NovaLLM.app/Contents/MacOS/NovaLLM 2>&1 || true
       - name: Start it from Finder (LaunchServices)
         run: |
           open /Applications/NovaLLM.app || echo "open failed: $?"
-          sleep 25
+          sleep 30
           echo "--- log"; cat ~/Library/Logs/NovaLLM.log || true
           echo "--- processes"; ps aux | grep -i "[N]ovaLLM\|[d]otnet" || true
-          echo "--- saved"; cat ~/.config/NOVA/local.json 2>/dev/null || ls -la ~/.config/NOVA || true
           PORT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.config/NOVA/local.json')))['port'])" 2>/dev/null || echo 8790)
-          curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/" || echo "page did not answer"
-      - name: The one-command install (what the website offers)
+          curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/"
+          pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "window app: running"
+          screencapture -x window-${{ runner.arch }}.png || echo "no screenshot"
+          osascript -e 'tell application "System Events" to get name of every window of process "NovaLLM"' 2>&1 || true
+      - name: Quit it, start it again (opens the running one)
+        run: |
+          osascript -e 'tell application "NovaLLM" to quit' || pkill -f "NovaLLM.app/Contents/MacOS/NovaLLM"
+          sleep 3; pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "still running?" || echo "window app quit"
+          open /Applications/NovaLLM.app; sleep 10
+          pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "window app: running again"
+          tail -5 ~/Library/Logs/NovaLLM.log
+          screencapture -x window2-${{ runner.arch }}.png || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-window-${{ matrix.os }}
+          path: window*.png
+      - name: The one-command install (what the website offers, the newest release)
         if: always()
         run: |
-          pkill -f NovaLLM.dll || true
           curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/${{ github.sha }}/installer/install-mac.sh" | bash
-          sleep 15
-          xattr -l /Applications/NovaLLM.app || true
+          sleep 20
           tail -4 ~/Library/Logs/NovaLLM.log
           curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:8790/" || echo "page did not answer"
-      - name: Start the launcher directly
-        if: always()
-        run: |
-          /Applications/NovaLLM.app/Contents/MacOS/NovaLLM; echo "exit $?"
-          sleep 5; tail -20 ~/Library/Logs/NovaLLM.log || true

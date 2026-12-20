@@ -1,0 +1,268 @@
+// NovaLLM's own window on a Mac. This is the app's main program (NovaLLM.app/Contents/MacOS/NovaLLM):
+// it starts NovaLLM in the background with Contents/Resources/start.sh (or finds the one already running),
+// then shows its page in a window, without a browser. Links to other websites open in the browser.
+// Closing the window keeps the app in the Dock; NovaLLM itself keeps running in the background only while
+// something needs it (your phone, a download), as before.
+// Build: swiftc -O -swift-version 5 -target arm64-apple-macos14 main.swift -o NovaLLM (and x86_64, then lipo)
+import Cocoa
+import WebKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    private var window: NSWindow!
+    private var web: WKWebView!
+    private var home: URL?
+    private var starting = false
+    private var retries = 0
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        buildMenu()
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        web = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 800), configuration: config)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.allowsBackForwardNavigationGestures = false
+        web.allowsMagnification = false
+        web.setValue(false, forKey: "drawsBackground") // the window's dark color shows while the page loads
+        web.autoresizingMask = [.width, .height]
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                          backing: .buffered, defer: false)
+        window.title = "NovaLLM"
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = NSColor(red: 0.07, green: 0.06, blue: 0.10, alpha: 1)
+        window.minSize = NSSize(width: 420, height: 480)
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.contentView = web
+        window.center()
+        window.setFrameAutosaveName("NovaLLM")
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        showWaiting()
+        start()
+    }
+
+    // Clicking the Dock icon brings the window back (and starts NovaLLM again if it stopped meanwhile)
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { window.makeKeyAndOrderFront(nil); retries = 0; start() }
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    // MARK: Starting NovaLLM
+
+    private func showWaiting() {
+        web.loadHTMLString("""
+        <html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#120f1a;color:#cfc8e0;
+        font:15px -apple-system,system-ui;-webkit-user-select:none;cursor:default">
+        <div style="text-align:center"><div style="width:34px;height:34px;margin:0 auto 14px;border:3px solid #3a3150;
+        border-top-color:#ff8a5c;border-radius:50%;animation:s 1s linear infinite"></div>Starting NovaLLM…</div>
+        <style>@keyframes s{to{transform:rotate(360deg)}}</style></body></html>
+        """, baseURL: nil)
+    }
+
+    private func start() {
+        if starting { return }
+        starting = true
+        let script = Bundle.main.resourceURL!.appendingPathComponent("start.sh").path
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/bash")
+            p.arguments = [script, "--no-browser"]
+            p.standardInput = FileHandle.nullDevice
+            p.standardOutput = FileHandle.nullDevice
+            p.standardError = FileHandle.nullDevice
+            var ok = false
+            do { try p.run(); p.waitUntilExit(); ok = p.terminationStatus == 0 } catch { ok = false }
+            let url = ok ? AppDelegate.savedURL() : nil
+            DispatchQueue.main.async {
+                self.starting = false
+                if let url = url {
+                    self.home = url
+                    self.web.load(URLRequest(url: url))
+                } else if ok {
+                    self.fail("NovaLLM started, but its address could not be read. Details are in ~/Library/Logs/NovaLLM.log")
+                } else {
+                    NSApp.terminate(nil) // start.sh already said what is wrong
+                }
+            }
+        }
+    }
+
+    /// The address and key NovaLLM writes when it starts (~/.config/NOVA/local.json, only you can read it)
+    nonisolated private static func savedURL() -> URL? {
+        let env = ProcessInfo.processInfo.environment
+        let config = env["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config").path
+        let file = URL(fileURLWithPath: config).appendingPathComponent("NOVA/local.json")
+        guard let data = try? Data(contentsOf: file),
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let port = o["port"] as? Int, let token = o["token"] as? String, token.count == 64 else { return nil }
+        return URL(string: "http://127.0.0.1:\(port)/#t=\(token)")
+    }
+
+    private func fail(_ text: String) {
+        let a = NSAlert()
+        a.alertStyle = .critical
+        a.messageText = "NovaLLM could not start"
+        a.informativeText = text
+        a.runModal()
+        NSApp.terminate(nil)
+    }
+
+    // If the page doesn't answer (NovaLLM stopped while the window was closed), start it again
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard home != nil else { return }
+        if retries < 2 { retries += 1; showWaiting(); start() }
+        else { fail("Its page doesn't answer: \(error.localizedDescription)\n\nDetails are in ~/Library/Logs/NovaLLM.log") }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if webView.url?.host == "127.0.0.1" { retries = 0 }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if let home = home { webView.load(URLRequest(url: home)) }
+    }
+
+    // MARK: Links, dialogs, files
+
+    private static func isLocal(_ u: URL) -> Bool {
+        switch u.scheme {
+        case "about", "data", "blob": return true
+        case "http": return u.host == "127.0.0.1" || u.host == "localhost"
+        default: return false
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if action.shouldPerformDownload { decisionHandler(.download); return }
+        if let u = action.request.url, !AppDelegate.isLocal(u) {
+            NSWorkspace.shared.open(u) // other websites: in the browser
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        decisionHandler(response.canShowMIMEType ? .allow : .download)
+    }
+
+    // Links that want a new window
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let u = action.request.url { NSWorkspace.shared.open(u) }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let a = NSAlert(); a.messageText = message; a.addButton(withTitle: "OK")
+        a.beginSheetModal(for: window) { _ in completionHandler() }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = NSAlert(); a.messageText = message; a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn) }
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let a = NSAlert(); a.messageText = prompt; a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        field.stringValue = defaultText ?? ""
+        a.accessoryView = field
+        a.beginSheetModal(for: window) { r in completionHandler(r == .alertFirstButtonReturn ? field.stringValue : nil) }
+    }
+
+    // Choosing a file (for example a picture for the chat)
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let o = NSOpenPanel()
+        o.canChooseFiles = true
+        o.canChooseDirectories = parameters.allowsDirectories
+        o.allowsMultipleSelection = parameters.allowsMultipleSelection
+        o.beginSheetModal(for: window) { r in completionHandler(r == .OK ? o.urls : nil) }
+    }
+
+    // Downloads go into the Downloads folder
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String,
+                  completionHandler: @escaping (URL?) -> Void) {
+        let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        let name = (suggestedFilename as NSString).lastPathComponent
+        let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
+        var target = folder.appendingPathComponent(name)
+        var n = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = folder.appendingPathComponent(ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
+            n += 1
+        }
+        completionHandler(target)
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {}
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {}
+
+    // MARK: Menu
+
+    @objc private func reloadPage(_ sender: Any?) {
+        if let home = home { web.load(URLRequest(url: home)) }
+    }
+
+    private func buildMenu() {
+        let main = NSMenu()
+
+        let app = NSMenu()
+        app.addItem(withTitle: "About NovaLLM", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide NovaLLM", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        let others = app.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
+        others.keyEquivalentModifierMask = [.command, .option]
+        app.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        app.addItem(.separator())
+        app.addItem(withTitle: "Quit NovaLLM", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        main.addItem(withTitle: "NovaLLM", action: nil, keyEquivalent: "").submenu = app
+
+        let edit = NSMenu(title: "Edit")
+        edit.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        let redo = edit.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(.separator())
+        edit.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        main.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
+
+        let view = NSMenu(title: "View")
+        view.addItem(withTitle: "Reload", action: #selector(reloadPage(_:)), keyEquivalent: "r").target = self
+        let full = view.addItem(withTitle: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        full.keyEquivalentModifierMask = [.command, .control]
+        main.addItem(withTitle: "View", action: nil, keyEquivalent: "").submenu = view
+
+        let win = NSMenu(title: "Window")
+        win.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        win.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        win.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        main.addItem(withTitle: "Window", action: nil, keyEquivalent: "").submenu = win
+
+        NSApp.mainMenu = main
+        NSApp.windowsMenu = win
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

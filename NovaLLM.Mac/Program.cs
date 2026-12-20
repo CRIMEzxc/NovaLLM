@@ -17,7 +17,7 @@ using Nova.Services;
 namespace Nova;
 
 /// <summary>
-/// The Mac version: runs in the background, its interface opens in the browser. Only this computer can reach it,
+/// The Mac and Linux version: runs in the background, its interface opens in its own window (or, run by hand, in the browser). Only this computer can reach it,
 /// with a secret key. Other devices connect with a code, just like on Windows.
 /// </summary>
 public static class Program
@@ -47,7 +47,7 @@ public static class Program
             catch (IOException) { await app.DisposeAsync(); continue; } // port in use: try the next one
             Save(port, token);
             Console.WriteLine($"NovaLLM: ready on port {port}");
-            if (quiet) Console.WriteLine($"NovaLLM: http://127.0.0.1:{port}/#t={token}");
+            if (quiet && !Console.IsOutputRedirected) Console.WriteLine($"NovaLLM: http://127.0.0.1:{port}/#t={token}"); // not into a log file: the key is secret
             else Open(port, token);
             Console.WriteLine("NovaLLM: stopped (" + await desk.WaitForQuit() + ")");
             await app.StopAsync(new CancellationTokenSource(800).Token);

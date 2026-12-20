@@ -42,8 +42,27 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: NovaLLM-Setup.msi }
 
+  # The Mac app's window (Swift) can only be built on a Mac: for Apple silicon and Intel in one program
+  mac-window:
+    name: Mac app window
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cd installer/mac-window
+          swiftc -O -swift-version 5 -target arm64-apple-macos14 main.swift -o w-arm64
+          swiftc -O -swift-version 5 -target x86_64-apple-macos14 main.swift -o w-x64
+          lipo -create w-arm64 w-x64 -output NovaLLM-window
+          codesign --force -s - NovaLLM-window
+          lipo -info NovaLLM-window
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-window, path: installer/mac-window/NovaLLM-window }
+
   mac:
     name: Mac app (.zip)
+    needs: [mac-window]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,16 +79,23 @@ jobs:
           for a in arm64 x64; do
             bash dotnet-install.sh --channel 11.0 --runtime aspnetcore --os osx --architecture $a --install-dir rt-$a --no-path
           done
+      - uses: actions/download-artifact@v4
+        with: { name: mac-window, path: window }
       - name: Make NovaLLM.app
         run: |
           python3 -m venv .venv && .venv/bin/pip install --quiet pillow
-          .venv/bin/python installer/make-mac.py out/mac rt-arm64 rt-x64 rt-arm64/LICENSE.txt NovaLLM-Mac.zip "$VERSION"
+          .venv/bin/python installer/make-mac.py out/mac rt-arm64 rt-x64 rt-arm64/LICENSE.txt NovaLLM-Mac.zip "$VERSION" window/NovaLLM-window
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: NovaLLM-Mac.zip }
 
   linux:
     name: Linux app (.tar.gz)
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { arch: x64, os: ubuntu-22.04 }
+          - { arch: arm64, os: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -77,20 +103,29 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
-      - name: Build for Intel/AMD and ARM
+      - name: Tools for the window
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libwebkit2gtk-4.1-dev xvfb imagemagick
+      - name: Build
+        run: installer/make-linux.sh ${{ matrix.arch }} "$VERSION"
+      - name: Try it (start it, ask its page, open its window)
         run: |
-          installer/make-linux.sh x64 "$VERSION"
-          installer/make-linux.sh arm64 "$VERSION"
-      - name: Try it (start it and ask its page)
-        run: |
-          tar -xzf NovaLLM-Linux-x64.tar.gz -C /tmp
-          /tmp/novallm/novallm || true
-          sleep 5
+          tar -xzf NovaLLM-Linux-${{ matrix.arch }}.tar.gz -C /tmp
+          NOVALLM_NO_WINDOW=1 /tmp/novallm/novallm || true
+          sleep 3
           cat ~/.local/state/novallm/NovaLLM.log
           grep -q "NovaLLM: ready" ~/.local/state/novallm/NovaLLM.log
           curl -fsS -o /dev/null -w "page: %{http_code}\n" http://127.0.0.1:8790/
+          ldd /tmp/novallm/novallm-window | grep -i webkit
+          xvfb-run -a -s "-screen 0 1280x800x24" bash -c '/tmp/novallm/novallm-window ~/.config/NOVA/local.json /tmp/novallm/novallm.png & w=$!; sleep 12; import -window root window-${{ matrix.arch }}.png; kill -0 $w && echo "window: open"'
       - uses: actions/upload-artifact@v4
-        with: { name: linux, path: NovaLLM-Linux-*.tar.gz }
+        with:
+          name: linux-${{ matrix.arch }}
+          path: NovaLLM-Linux-*.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-window-${{ matrix.arch }}
+          path: window-*.png
 
   android:
     name: Android app (.apk)
@@ -129,7 +164,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: files, merge-multiple: true }
+        with: { path: files, merge-multiple: true, pattern: '{windows,mac,linux-x64,linux-arm64,android}' }
       - name: Release notes from CHANGELOG.md, with checksums
         run: |
           VERSION="${{ inputs.version || github.ref_name }}"; VERSION="${VERSION#v}"

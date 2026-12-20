@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Builds the Mac app (NovaLLM.app, zip) on Linux or a Mac.
 
-Usage: make-mac.py <publish folder of the Mac project> <.NET folder arm64> <.NET folder x64> <licence.txt> <output.zip> <version>
+Usage: make-mac.py <publish folder of the Mac project> <.NET folder arm64> <.NET folder x64> <licence.txt> <output.zip> <version> [window program]
 The runtime for both processors (Apple Silicon, Intel) is included, so .NET doesn't need to be installed.
+The window program (built from installer/mac-window on a Mac) is the app's main program: it starts NovaLLM with
+Contents/Resources/start.sh and shows it in its own window. Without it, the app opens NovaLLM in the browser.
 """
 import os, plistlib, shutil, subprocess, sys, tempfile
 from PIL import Image
 
 publish, arm, intel, licence, out, version = [os.path.abspath(a) for a in sys.argv[1:6]] + [sys.argv[6]]
+window = os.path.abspath(sys.argv[7]) if len(sys.argv) > 7 else None
 icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'icon.png')
 LAUNCH = r'''#!/bin/bash
-# Starts NovaLLM in the background (if it is already running, it just opens its page in the browser).
+# Starts NovaLLM in the background (if it is already running, it says so). The window program runs it with
+# --no-browser; run by itself, it opens NovaLLM's page in the browser.
 # If that fails, a window says what is wrong, and the details go into the log.
 app="$(cd "$(dirname "$0")/../.." && pwd)"; here="$app/Contents/Resources"
 cpu=x64; [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && cpu=arm64
@@ -29,7 +33,7 @@ export DOTNET_ROOT="$here/runtime-$cpu" DOTNET_CLI_TELEMETRY_OPTOUT=1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') starting NovaLLM __VERSION__ ($cpu, macOS $(/usr/bin/sw_vers -productVersion 2>/dev/null)) from $app" >>"$log"
 from=$(wc -c <"$log")
 set -m # its own process group, so it keeps running after the launcher exits
-(cd "$HOME" && umask 077 && exec nohup "$DOTNET_ROOT/dotnet" "$here/app/NovaLLM.dll" >>"$log" 2>&1 </dev/null) &
+(cd "$HOME" && umask 077 && exec nohup "$DOTNET_ROOT/dotnet" "$here/app/NovaLLM.dll" "$@" >>"$log" 2>&1 </dev/null) &
 pid=$!
 disown
 # Wait until it reports that it started (or that it opened the one already running)
@@ -56,12 +60,16 @@ with tempfile.TemporaryDirectory() as t:
         shutil.copy2(os.path.join(path, 'dotnet'), os.path.join(r, name, 'dotnet')); os.chmod(os.path.join(r, name, 'dotnet'), 0o755)
         shutil.copy(licence, os.path.join(r, name, 'LICENSE.txt'))
     Image.open(icon).convert('RGBA').resize((1024, 1024), Image.LANCZOS).save(os.path.join(r, 'NovaLLM.icns'))
-    exe = os.path.join(c, 'MacOS', 'NovaLLM'); open(exe, 'w').write(LAUNCH.replace('__VERSION__', version)); os.chmod(exe, 0o755)
+    start = os.path.join(r, 'start.sh'); open(start, 'w').write(LAUNCH.replace('__VERSION__', version)); os.chmod(start, 0o755)
+    exe = os.path.join(c, 'MacOS', 'NovaLLM')
+    shutil.copy2(window or start, exe); os.chmod(exe, 0o755)
     plistlib.dump({
         'CFBundleName': 'NovaLLM', 'CFBundleDisplayName': 'NovaLLM', 'CFBundleIdentifier': 'app.novallm.desktop',
         'CFBundleExecutable': 'NovaLLM', 'CFBundleIconFile': 'NovaLLM', 'CFBundlePackageType': 'APPL', 'CFBundleInfoDictionaryVersion': '6.0',
         'CFBundleShortVersionString': version, 'CFBundleVersion': version, 'LSMinimumSystemVersion': '14.0',
-        'LSArchitecturePriority': ['arm64', 'x86_64'], 'LSUIElement': True,
+        'LSArchitecturePriority': ['arm64', 'x86_64'], 'LSUIElement': window is None,
+        'NSPrincipalClass': 'NSApplication', 'NSHighResolutionCapable': True,
+        'NSAppTransportSecurity': {'NSAllowsLocalNetworking': True},
         'NSHumanReadableCopyright': '© 2026 NOVALabs',
         'NSLocalNetworkUsageDescription': 'Lets your phone or another computer on the same Wi-Fi connect to NovaLLM with a code.',
     }, open(os.path.join(c, 'Info.plist'), 'wb'))

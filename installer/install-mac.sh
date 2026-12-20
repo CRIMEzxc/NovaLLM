@@ -17,6 +17,7 @@ if [ ! -x "$tmp/x/NovaLLM.app/Contents/MacOS/NovaLLM" ]; then
 fi
 
 # An older NovaLLM that is still running would keep its files busy: stop it first (only NovaLLM's own program).
+pkill -f "NovaLLM.app/Contents/MacOS/NovaLLM" 2>/dev/null || true
 pkill -f "/Contents/Resources/app/NovaLLM.dll" 2>/dev/null || true
 sleep 1
 
@@ -31,4 +32,4 @@ for old in "$dest"/NovaLLM\ [0-9]*.app; do
 done
 
 open "$dest/NovaLLM.app"
-echo "It is starting: your browser opens NovaLLM in a few seconds. Next time, open it from Applications (or Launchpad)."
+echo "It is starting: NovaLLM opens in its own window in a few seconds. Next time, open it from Applications (or Launchpad)."
