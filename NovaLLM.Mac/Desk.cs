@@ -102,7 +102,6 @@ public sealed class Desk
 
     private async Task<JsonNode?> Handle(string method, JsonObject p)
     {
-        string Text(string key) => p[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s.Trim() : "";
         bool on = p["on"] is JsonValue b && b.TryGetValue<bool>(out var f) && f;
         var s = _state.Settings;
         switch (method)
