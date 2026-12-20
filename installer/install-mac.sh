@@ -17,7 +17,7 @@ if [ ! -x "$tmp/x/NovaLLM.app/Contents/MacOS/NovaLLM" ]; then
 fi
 
 # An older NovaLLM that is still running would keep its files busy: stop it first (only NovaLLM's own program).
-pkill -f "NovaLLM.app/Contents/Resources/app/NovaLLM.dll" 2>/dev/null || true
+pkill -f "/Contents/Resources/app/NovaLLM.dll" 2>/dev/null || true
 sleep 1
 
 dest="/Applications"

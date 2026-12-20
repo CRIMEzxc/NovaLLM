@@ -604,11 +604,27 @@ a,button,label,.chips button,#chap button,.tab{-webkit-user-select:none;user-sel
 
 /* nothing on the site can be selected or highlighted, only typed into */
 html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
+
+/* plugins page and "New in 3.3" */
+.plugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.plug,.new33>div{border:1px solid var(--line);border-radius:22px;background:color-mix(in srgb,var(--panel) 70%,transparent);padding:20px 20px 18px;transition:transform .25s,border-color .25s}
+.plug:hover,.new33>div:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--amber,#ffae57) 50%,var(--line))}
+.plug h3,.new33 h3{margin:12px 0 6px;font-size:18px}.plug p,.new33 p{margin:0;color:var(--dim);line-height:1.5}.plug small{display:block;margin-top:10px;color:var(--dim);opacity:.8;font-size:13px}
+.pi{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,rgb(255 174 87/.22),rgb(255 82 119/.22))}.pi svg{width:28px;height:28px;fill:none;stroke:#ffd9a8;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.new33{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}@media(max-width:860px){.new33{grid-template-columns:1fr}}
+.plnote{margin-top:22px;color:var(--dim)}
+.plcode{background:#0c0814;border:1px solid var(--line);border-radius:18px;padding:18px 20px;overflow:auto;font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#f3e9da}
+
+#maccmd{margin-top:16px;text-align:left}#maccmd p{font-size:14px;color:var(--dim);margin:0 0 8px}#maccmd b{color:var(--ink,#f3eefc)}
+#maccmd .cmd{display:flex;gap:8px;align-items:center;background:#0c0814;border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px}
+#maccmd code{flex:1;min-width:0;font:12.5px/1.4 ui-monospace,Menlo,monospace;color:#f3e9da;overflow-x:auto;white-space:nowrap;-webkit-user-select:all;user-select:all}
+#maccmd button{flex:none;border:0;border-radius:10px;padding:8px 12px;background:linear-gradient(90deg,#ffae57,#ff5277);color:#1a1020;font-weight:700;cursor:pointer}
+.new33 a,#p-download .why a{color:#ffae57;text-decoration:underline;text-underline-offset:3px}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
  <button class="ic" id="burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
- <nav id="tabs" aria-label="Pages"><a href="#home">Home</a><a href="#download">Download</a><a href="#releases">Releases</a><a href="#models">Models</a><a href="#chatbot">Chatbot</a><a href="#blog">Blog</a><a href="#connect">Connect</a><a href="#team">Join the team</a><a href="#help">Help</a><svg id="spark" viewBox="-12 -12 24 24"><path d="M10 0Q2 2 0 5Q-2 2-10 0Q-2-2 0-5Q2-2 10 0Z"/></svg></nav></header>
+ <nav id="tabs" aria-label="Pages"><a href="#home">Home</a><a href="#download">Download</a><a href="#releases">Releases</a><a href="#models">Models</a><a href="#chatbot">Chatbot</a><a href="#plugins">Plugins</a><a href="#blog">Blog</a><a href="#connect">Connect</a><a href="#team">Join the team</a><a href="#help">Help</a><svg id="spark" viewBox="-12 -12 24 24"><path d="M10 0Q2 2 0 5Q-2 2-10 0Q-2-2 0-5Q2-2 10 0Z"/></svg></nav></header>
 
 <div id="pages">
 <section class="page" id="p-home"><div class="wrap">
@@ -616,6 +632,7 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
   <div class="go"><a class="big" href="#download" data-os>Download</a><a class="ghost" href="#chatbot">Ask the chatbot</a></div></div>
  <div id="film"><div id="stage" aria-hidden="true"><canvas></canvas><svg id="actor" viewBox="-24 -24 48 48"><path d="M21 0Q3.500 2.500 0 11Q-3.500 2.500-21 0Q-3.500-2.500 0-11Q3.500-2.500 21 0Z"/></svg></div>
   <div id="chap" role="group" aria-label="What NovaLLM does"><button><b>Ask</b><span>Your own machine answers</span></button><button><b>Remember</b><span>Tell it once, it knows</span></button><button><b>Connect</b><span>Your phone joins with a code</span></button><button><b>Choose</b><span>More than 180 model families</span></button><button id="pause" aria-label="Pause the animation"></button></div></div>
+ <div class="gap" id="new33"></div>
  <div class="gap"><h2 class="sec">What is in it</h2><div class="feat">
   <div><h3>Bring your own engine</h3><p>Works with Ollama, LM Studio, or any server that speaks the OpenAI format. You pick one at the first start and can switch later.</p></div>
   <div><h3>Models without the terminal</h3><p>Search the library, see which sizes suit your memory, and download with one click.</p></div>
@@ -651,13 +668,15 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <section class="page" id="p-chatbot"><div class="wrap bot"><div class="talk"><div id="blog" role="log" aria-live="polite"></div><div class="sug" id="sug"></div><form class="ask" id="askf"><input id="askq" aria-label="Your question" placeholder="Ask about NovaLLM" autocomplete="off" maxlength="1500"><button aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button></form></div>
  <aside class="brain"><h2>Want a real AI?</h2><p>These answers are ready-made, so they are instant and stay on topic. For anything else, talk to a model on your own computer.</p><a class="opt" href="#connect"><b>Connect to your PC</b><small>Type the code from NovaLLM and chat with your models right here.</small></a><a class="opt" href="#download"><b>Get NovaLLM</b><small>Free for Windows and Mac.</small></a><p>What you type in this chat is not sent anywhere.</p></aside></div></section>
 
+<section class="page" id="p-plugins"><div class="wrap"><div class="head"><h1>Plugins</h1><p>Give the model new skills: your mail, your messages, the news, the web. Install them in NovaLLM with one click, under Settings, Tools and plugins, Plugin gallery.</p></div><div id="plugs"></div><div id="plugown"></div></div></section>
+
 <section class="page" id="p-blog"><div class="wrap"><div class="head"><h1>Blog</h1><p>Tips, guides and news about running AI on your own computer.</p></div><div class="posts" id="posts"></div></div></section>
 
 <section class="page" id="p-team"><div class="wrap"><div class="head"><h1>Build NovaLLM with us</h1><p>NovaLLM is young and there is plenty left to build. Tell us what you would like to make better.</p></div><div class="team"><div><h2 class="sec">Where help is welcome</h2><ul class="roles" id="roles"></ul></div>
  <form class="card" id="join" novalidate><h2 style="font-size:25px">Apply</h2><div class="fld"><label for="jn">Nickname</label><input class="in" id="jn" maxlength="60" autocomplete="nickname"><small>No real name needed.</small></div><div class="fld"><label for="jc">How can we reach you?</label><input class="in" id="jc" maxlength="120" placeholder="Discord name or email"></div><div class="fld"><span class="l">What would you like to work on?</span><div class="chips" id="jr"></div></div><div class="fld"><label for="ja">A few words about you</label><textarea class="in" id="ja" maxlength="1500" placeholder="What you have tried, what you would change, how much time you have"></textarea></div><input id="jx" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px"><p class="err" id="jerr" role="alert" hidden></p><button class="big">Send application</button><small style="color:var(--dim)">This goes to the maker of NovaLLM through Google Forms and is only used to reply to you. Under 16? Ask a parent first.</small></form></div></div></section>
 
 <section class="page" id="p-help"><div class="wrap"><div class="head"><h1>Help</h1><p>Search, or <a href="#chatbot" style="color:var(--a1)">ask the chatbot</a>.</p></div><input class="in" id="hq" type="search" aria-label="Search help" placeholder="Phone, memory, SmartScreen..." autocomplete="off"><div class="faq" id="faq" style="margin-top:20px"></div><div class="gap"><h2 class="sec">Keyboard shortcuts on Windows</h2><div class="keys" id="keys"></div></div></div></section>
-<footer><div class="wrap"><span>NovaLLM <span data-ver style="margin:0"></span> · made by NOVALabs</span><a href="#download">Download</a><a href="#releases">Releases</a><a href="#blog">Blog</a><a href="#help">Help</a><a href="#team">Join the team</a></div></footer>
+<footer><div class="wrap"><span>NovaLLM <span data-ver style="margin:0"></span> · made by NOVALabs</span><a href="#download">Download</a><a href="#releases">Releases</a><a href="#plugins">Plugins</a><a href="#blog">Blog</a><a href="#help">Help</a><a href="#team">Join the team</a></div></footer>
 </div>
 
 <div id="connect" hidden><section id="gate" class="view">
@@ -919,11 +938,11 @@ const FILE_NAMES={win:'NovaLLM-Setup.msi',mac:'NovaLLM-Mac.dmg'};
 const dlURL=k=>`https://drive.usercontent.google.com/download?id=${FILES[k].id}&export=download&confirm=t`;
 const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLSfpSF1JIs9FiTYZLYiNpnwPl3Qlb64G1IsoQ7mDhBm6ZsHK0g/',name:'entry.95660056',contact:'entry.1652302507',role:'entry.879882296',about:'entry.891819274'};
 const RELEASES=[
-{v:'3.2.0',soon:1,d:'In testing',t:'Plugins: the model can now use tools, and you can add your own.',n:[['New','Tools: the model checks the date and time, and calculates exactly instead of guessing'],['New','Plugins: add your own tools with one small plugin.json file. A tool can call a web address or run a program, such as a Python script'],['New','Ready-made examples: weather, Wikipedia, word counter and Home Assistant'],['New','NovaLLM asks you before a tool runs a program or changes something, with an Always allow option'],['Improved','Every tool the model used shows under its answer, with the result when you point at it'],['Improved','Models that cannot use tools simply answer as before']]},
+{v:'3.2.0',d:'19 December 2026',t:'Plugins: the model can now use tools, and you can add your own.',n:[['New','Tools: the model checks the date and time, and calculates exactly instead of guessing'],['New','Plugins: add your own tools with one small plugin.json file. A tool can call a web address or run a program, such as a Python script'],['New','Ready-made examples: weather, Wikipedia, word counter and Home Assistant'],['New','NovaLLM asks you before a tool runs a program or changes something, with an Always allow option'],['Improved','Every tool the model used shows under its answer, with the result when you point at it'],['Improved','Models that cannot use tools simply answer as before']]},
 {v:'3.1.0',d:'17 December 2026',t:'It remembers you, it speaks, and it comes with a real installer.',n:[['New','Memory: start a message with “Remember that” and NovaLLM knows it in every chat'],['New','This PC: live processor, memory, storage and NVIDIA readings (Windows)'],['New','Read aloud button under every answer'],['New','Windows installer that brings everything it needs, with a desktop shortcut and clean uninstall'],['New','A version for Mac'],['Fixed','The used connection code is replaced by itself']]},
 {v:'3.0.0',d:'17 December 2026',t:'A new name, a new star, and your phone joins in.',n:[['New','The name NovaLLM, a new icon and the supernova start-up animation'],['New','Choose your engine at first start: Ollama, LM Studio or a custom server'],['New','Connect from another device with an eight-character code'],['New','Model library with more than 180 families, search and one-click download'],['New','Six looks, from Supernova to White dwarf'],['Improved','Pinned and searchable chats, editing, and file attachments']]},
 {v:'NOVA',d:'16 December 2026',t:'Where it began: a small chat window for Ollama, written in Python.',n:[['New','Chat with local Ollama models'],['New','Streaming answers and saved conversations']]}];
-const IDEAS=[['Knowledge base','Ask questions about your own PDFs and notes'],['Voice assistant','Talk to it, not only listen'],['Live web search','Answers with sources'],['Several agents','Models that split a job between them'],['File manager','Sorts your folders, and asks before it deletes anything'],['Python runner','Runs code in a safe sandbox'],['Smart home','Works with Home Assistant'],['Image generator','Pictures made on your own graphics card'],['Plugins','Coming in 3.2.0: add your own tools']];
+const IDEAS=[['Knowledge base','Ask questions about your own PDFs and notes'],['Voice assistant','Talk to it, not only listen'],['Several agents','Models that split a job between them'],['Image generator','Pictures made on your own graphics card'],['Calendar','Your events and reminders, with your OK'],['Photos on the phone','Ask the phone AI about a picture']];
 const ROLES=[['Windows app','C# and WPF'],['Mac app and website','ASP.NET, HTML and JavaScript'],['AI and prompts','Models, personalities, memory'],['Design','Looks, icons, motion'],['Testing','Break it, then tell us how'],['Translation','Bring it to your language']];
 const KEYS=[['New chat','Ctrl+N'],['Search chats','Ctrl+K'],['Models','Ctrl+M'],['Connect a device','Ctrl+D'],['This PC','Ctrl+P'],['Sidebar','Ctrl+B'],['Save chat as a file','Ctrl+S'],['Close or stop','Esc']];
 const LOOKS=[['Supernova','0d0916 120d1e 1c152b 281e3a 32274a 7a62a3 f8f1e7 a99ebc ffebc4 ffae57 ff5277 8e5cff 1e0b1c 0a0712'],['Nebula','0a0b16 0f1120 181b2e 22263e 2c3150 5f69a8 eceefa 9aa0c0 e2faff 4fd8f7 6c7bff c05cff 080b1c 080914'],['Aurora','061110 091817 102624 173430 20453f 4b8e80 eaf7f1 8fb4a8 f0ffdd a4ec72 2fd0a2 3f8dff 05201a 040d0c'],['Red giant','140807 1b0d0b 2a1513 3a1e1b 4c2925 96554b fbede6 c49f95 ffe6cb ff8f61 ee3c55 a8327e 260909 0f0605'],['Eclipse','0b0b0d 101013 1a1a1e 26262b 323238 75757f f3f3f5 a0a0aa ffffff f4f4f6 b4b4be 6c6c78 0e0e10 070708'],['White dwarf','e8ebf5 f3f5fb ffffff e2e6f3 cdd3e6 7f8ab5 161a2c 59617e ffffff 4f74ff 7b46f2 e2508c ffffff f6f7fc']];
@@ -1562,7 +1581,7 @@ if(GH_REPO)ghList().then(list=>{
  document.querySelectorAll('[data-file]').forEach(a=>a.href=`https://github.com/${GH_REPO}/releases/latest/download/${names[a.dataset.file]}`);
  /* Android-app, ha a kiadásban van */
  if(got[0].assets.includes('NovaLLM-Android.apk')&&!$('#os-android')){const mbA=(got[0].sizes||{})['NovaLLM-Android.apk'];
-  $('#p-download .dl').insertAdjacentHTML('beforeend',`<div class="os" id="os-android"><svg viewBox="0 0 24 24"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9.500" cy="7.500" r=".6"/><circle cx="14.500" cy="7.500" r=".6"/></svg><h2>Android</h2><p>Android 7 or newer. Your phone becomes a remote for NovaLLM on your PC: same chats, encrypted, from anywhere.</p><a class="big" href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Android.apk" download>Download the app (.apk)${mbA?', '+mbA+' MB':''}</a><div class="sum" id="sumA"></div><p class="why">The first time, Android asks you to allow installs from your browser: tap Settings, allow it, go back and tap Install. <a href="#" class="andvid">Watch the video</a></p></div>`);
+  $('#p-download .dl').insertAdjacentHTML('beforeend',`<div class="os" id="os-android"><svg viewBox="0 0 24 24"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><circle cx="9.500" cy="7.500" r=".6"/><circle cx="14.500" cy="7.500" r=".6"/></svg><h2>Android</h2><p>Android 7 or newer. A remote for NovaLLM on your PC, AI that runs on the phone itself, or your own server. It updates itself.</p><a class="big" href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Android.apk" download>Download the app (.apk)${mbA?', '+mbA+' MB':''}</a><div class="sum" id="sumA"></div><p class="why">The first time, Android asks you to allow installs from your browser: tap Settings, allow it, go back and tap Install. <a href="#" class="andvid">Watch the video</a></p></div>`);
   const sA=(got[0].sums||{})['NovaLLM-Android.apk'];if(sA){$('#sumA').innerHTML=`<span>SHA-256</span><code title="${sA}">${sA}</code><button>Copy</button>`;$('#sumA button').onclick=()=>copy(sA)}
   document.body.classList.add('has-android');$('#os-android .andvid').onclick=e=>{e.preventDefault();tutP.held=false;setOS('android');$('#tut').scrollIntoView({behavior:'smooth',block:'start'})};mark($('#p-download'))}
  const mb=got[0].sizes||{};if(mb[names.win])$('[data-file="win"]').textContent=`Direct download (.msi), ${mb[names.win]} MB`;if(mb[names.mac])$('[data-file="mac"]').textContent=`Download the app (${names.mac.split('.').pop()}), ${mb[names.mac]} MB`;
@@ -1596,6 +1615,26 @@ const cover=(i,big)=>{const C=[['#ffae57','#ff5277','#8e5cff'],['#8e5cff','#4cc2
  return`<div class="cv" style="background:radial-gradient(55% 75% at 12% 10%,${C[0]}cc,transparent 70%),radial-gradient(50% 70% at 95% 100%,${C[1]}bb,transparent 70%),radial-gradient(35% 50% at 55% 55%,${C[2]}77,transparent 75%),#140e22">
  <svg viewBox="0 0 100 100" style="position:absolute;left:50%;top:50%;width:${big?'34%':'30%'};transform:translate(-50%,-50%);fill:none;stroke:#fff8ea;stroke-width:3.2;opacity:.92;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))">${G2}</svg></div>`};
 const POSTS=[
+ {d:'2026-12-20',m:4,tag:H('Újdonság','New'),t:H('NovaLLM 3.3: AI a telefonon, és plugin-galéria','NovaLLM 3.3: AI on your phone, and a plugin gallery'),
+  x:H('A telefonos app gép nélkül is válaszol, a gépedet pedig a zsebedből állíthatod. És jött 15 plugin.','The phone app now answers without a computer, and you can set up your PC from your pocket. Plus 15 plugins.'),
+  b:H(`<p>A 3.3 a legnagyobb frissítésünk eddig. Három dolog változott igazán.</p>
+<h2>AI magán a telefonon</h2><p>Az Android-app beállításaiban tölts le egy kis modellt (fél–másfél gigabájt), és a telefon internet és számítógép nélkül is válaszol. A beszélgetések a telefonon maradnak. Ha van saját szervered (Ollama, LM Studio, llama.cpp), a telefon közvetlenül ahhoz is csatlakozhat.</p>
+<h2>A gépedet a telefonról irányítod</h2><p>A fogaskeréknél most minden ott van: modell, kreativitás, szerepek, memória, toolok és a csatlakozott eszközök. Ha a modell egy olyan toolt akar használni, amihez engedély kell, a kérdést a telefonodon is megkapod. A gépen látható kód beírása után már nem kell külön engedélyezni.</p>
+<h2>Plugin-galéria</h2><p>Gmail, Outlook, Telegram, Discord, hírek, webes keresés, jegyzetek, fájlok, Python, árfolyam és még több: a Beállítások, Tools and plugins, Plugin gallery alatt egy kattintással telepíted őket. A kulcsokat és címeket egyszer adod meg, a NovaLLM titkosítva tárolja.</p>
+<blockquote>Az Android-app mostantól maga szól, ha van új verzió, és a régi fölé telepíti.</blockquote>`,
+`<p>3.3 is our biggest update so far. Three things really changed.</p>
+<h2>AI on the phone itself</h2><p>In the Android app's settings, download a small model (half a gigabyte to one and a half), and the phone answers with no internet and no computer. Your chats stay on the phone. If you have your own server (Ollama, LM Studio, llama.cpp), the phone can also talk to it directly.</p>
+<h2>Run your PC from your phone</h2><p>The gear button now has it all: model, creativity, roles, memory, tools and connected devices. When the model wants a tool that needs your OK, you can answer on your phone. Typing the code shown on your computer is now enough to connect.</p>
+<h2>Plugin gallery</h2><p>Gmail, Outlook, Telegram, Discord, news, web search, notes, files, Python, currency and more: install them with one click under Settings, Tools and plugins, Plugin gallery. You fill in keys and addresses once, and NovaLLM stores them encrypted.</p>
+<blockquote>From now on the Android app tells you when there is a new version, and installs it over the old one.</blockquote>`)},
+ {d:'2026-12-20',m:3,tag:H('Útmutató','Guide'),t:H('Így kötöd össze a Gmailt a NovaLLM-mel','Connect Gmail to NovaLLM'),
+  x:H('Két perc, és a modell kereshet, olvashat és levelet írhat a nevedben. Persze csak ha megengeded.','Two minutes, and the model can search, read and write e-mail for you. Only with your OK, of course.'),
+  b:H(`<h2>1. Alkalmazásjelszó</h2><p>A Gmail plugin nem a rendes jelszavadat kéri, hanem egy alkalmazásjelszót. Kapcsold be a kétlépcsős azonosítást a Google-fiókodban, aztán a <strong>myaccount.google.com/apppasswords</strong> oldalon hozz létre egyet, például „NovaLLM” néven.</p>
+<h2>2. Telepítés</h2><p>A NovaLLM-ben: Beállítások, Tools and plugins, Plugin gallery, Gmail, Install. A felugró ablakba írd be a Gmail-címedet és az alkalmazásjelszót. A plugin Python 3-at használ: ha nincs a gépeden, a python.org-ról tedd fel.</p>
+<h2>3. Kérdezz</h2><ul><li>„Van olvasatlan levelem Annától?”</li><li>„Foglald össze a mai leveleimet.”</li><li>„Írj piszkozatot a főnökömnek, hogy holnap 10-kor ráérek.”</li></ul><p>A NovaLLM minden levélolvasás és küldés előtt megkérdez, és megmutatja, mit készül tenni. A „Mindig engedd” választ a Beállításokban vissza tudod vonni.</p>`,
+`<h2>1. An app password</h2><p>The Gmail plugin doesn't use your normal password, but an app password. Turn on 2-Step Verification in your Google account, then create one at <strong>myaccount.google.com/apppasswords</strong>, named for example "NovaLLM".</p>
+<h2>2. Install</h2><p>In NovaLLM: Settings, Tools and plugins, Plugin gallery, Gmail, Install. In the window that opens, type your Gmail address and the app password. The plugin uses Python 3: if your computer doesn't have it, get it from python.org.</p>
+<h2>3. Ask</h2><ul><li>"Do I have unread mail from Anna?"</li><li>"Sum up today's e-mails."</li><li>"Write a draft to my boss saying I'm free tomorrow at 10."</li></ul><p>NovaLLM asks you before it reads or sends mail, and shows what it is about to do. You can take back an "Always allow" in Settings.</p>`)},
  {d:'2026-12-18',m:5,tag:H('Alapok','Basics'),t:H('Mi az a helyi MI, és miért jó, ha a saját gépeden fut?','What is local AI, and why run it on your own PC?'),
   x:H('A kérdéseid nem mennek fel a felhőbe, nincs előfizetés, és internet nélkül is működik. Mutatjuk, mi az ára.','Your questions never go to the cloud, there is no subscription, and it works offline. Here is the catch.'),
   b:H(`<p>Amikor egy online MI-csevegőt használsz, minden kérdésed egy távoli szerverre megy, és ott születik meg a válasz. A helyi MI ezt megfordítja: a nyelvi modell a <strong>te gépeden</strong> fut, és a válasz is ott készül.</p>
@@ -1663,6 +1702,55 @@ function closePost(){if(!R.classList.contains('open'))return;R.classList.remove(
 $('#rClose').onclick=closePost;R.onclick=e=>{if(e.target===R||e.target.closest('a[href^="#"]'))closePost()};addEventListener('keydown',e=>{if(e.key==='Escape')closePost()});
 RS.addEventListener('scroll',()=>{const m=RS.scrollHeight-RS.clientHeight;R.querySelector('.rp').style.width=(m>0?RS.scrollTop/m*100:0)+'%'},{passive:true});
 words($('#p-blog'));mark($('#p-blog'));mark($('#p-download'));
+
+/* ---------- Plugins page and "New in 3.3" ---------- */
+const PI={mail:'<rect x="14" y="26" width="72" height="50" rx="8"/><path d="M16 30l34 26 34-26"/>',chat:'<path d="M18 24h64a6 6 0 0 1 6 6v32a6 6 0 0 1-6 6H44L28 82V68H18a6 6 0 0 1-6-6V30a6 6 0 0 1 6-6z"/>',
+ globe:'<circle cx="50" cy="50" r="34"/><path d="M16 50h68M50 16c12 12 12 56 0 68M50 16c-12 12-12 56 0 68"/>',note:'<path d="M26 14h36l14 14v58H26z"/><path d="M36 42h28M36 54h28M36 66h18"/>',
+ folder:'<path d="M14 30h26l8 8h38v40H14z"/>',code:'<path d="M38 30L18 50l20 20M62 30l20 20-20 20"/>',coin:'<circle cx="50" cy="50" r="32"/><path d="M58 38c-3-4-14-5-16 2-3 9 18 6 16 16-2 7-13 6-17 1M50 28v8M50 64v8"/>',
+ pc:'<rect x="14" y="20" width="72" height="46" rx="6"/><path d="M38 80h24M50 66v14"/>',home:'<path d="M16 48L50 20l34 28M26 42v38h48V42"/>',sun:'<circle cx="50" cy="50" r="16"/><path d="M50 14v10M50 76v10M14 50h10M76 50h10M25 25l7 7M68 68l7 7M75 25l-7 7M32 68l-7 7"/>',
+ book:'<path d="M50 28c-10-8-26-8-34-4v52c8-4 24-4 34 4 10-8 26-8 34-4V24c-8-4-24-4-34 4zM50 28v52"/>',news:'<rect x="14" y="20" width="72" height="60" rx="6"/><path d="M26 34h48M26 46h22M26 58h22M58 46h16v16H58z"/>'};
+const PLUGS=[['Gmail','mail','Search, read, draft and send your Gmail.','Gmail address and an app password · Python 3'],
+ ['Outlook','mail','Draft or send e-mail with the Outlook app on your PC or Mac.','Classic Outlook (Windows) or Legacy Outlook (Mac)'],
+ ['Telegram','chat','Send a message to your phone through your own Telegram bot.','A bot token from @BotFather'],
+ ['Discord','chat','Post a message to a Discord channel.','A webhook address'],
+ ['News','news','Fresh headlines on any topic, with links.','Python 3'],
+ ['Web','globe','Search the web and read pages, so answers can be current.','Python 3'],
+ ['Notes','note','Write down and find notes, in one file on your computer.','Python 3'],
+ ['Files','folder','Look through one folder and read files. Read only.','Python 3'],
+ ['Python','code','The model writes and runs Python to calculate and analyse.','Python 3'],
+ ['Currency','coin','Exchange rates from the European Central Bank.','Python 3'],
+ ['This computer','pc','Open a link or copy text on your PC, even from your phone.','Python 3'],
+ ['Home Assistant','home','Read and switch your smart home devices.','Your Home Assistant address and a token'],
+ ['Weather','sun','Current weather and forecast for any place.',''],
+ ['Wikipedia','book','Short summaries from Wikipedia.',''],
+ ['Word count','note','Counts words and characters in a text.','Python 3']];
+const plugIcon=k=>`<svg viewBox="0 0 100 100" aria-hidden="true">${PI[k]||PI.code}</svg>`;
+$('#plugs').innerHTML=`<div class="plugs">${PLUGS.map(([n,i,d,need])=>`<div class="plug rv"><div class="pi">${plugIcon(i)}</div><h3>${n}</h3><p>${d}</p>${need?`<small>Needs: ${need}</small>`:''}</div>`).join('')}</div>
+ <p class="plnote">Every plugin asks you before it sends anything or runs a program, and shows what it is about to do. Keys you type in are stored encrypted on your computer.</p>`;
+$('#plugown').innerHTML=`<h2 class="sec" style="margin-top:56px">Make your own</h2><p class="txt" style="color:var(--dim)">A plugin is a folder with one <code>plugin.json</code> file. A tool can call a web address, or run a program such as a Python script. Put the folder in the plugins folder (Settings, Open plugins folder) and press Reload.</p>
+<pre class="plcode"><code>{
+  "name": "Weather",
+  "description": "Current weather for any place.",
+  "tools": [{
+    "name": "get_weather",
+    "title": "Weather",
+    "description": "Current weather and forecast for a place.",
+    "parameters": { "type": "object",
+      "properties": { "place": { "type": "string" } },
+      "required": ["place"] },
+    "http": { "method": "GET", "url": "https://wttr.in/{place}?format=3" }
+  }]
+}</code></pre><p class="txt" style="color:var(--dim)">The plugins above are on <a href="https://github.com/${GH_REPO}/tree/main/NovaLLM/Plugins" target="_blank" rel="noopener">GitHub</a>, so you can copy and change any of them.</p>`;
+$('#new33').innerHTML=`<h2 class="sec">New in 3.3</h2><div class="new33">
+ <div class="rv"><div class="pi">${plugIcon('pc')}</div><h3>AI on your phone</h3><p>Download a small model in the Android app, and it answers with no computer and no internet. Or connect it straight to your own server.</p></div>
+ <div class="rv"><div class="pi">${plugIcon('code')}</div><h3>Plugin gallery</h3><p>Gmail, Telegram, news, web search, notes and more, one click each. <a href="#plugins">See them all</a>.</p></div>
+ <div class="rv"><div class="pi">${plugIcon('chat')}</div><h3>Your PC, from your pocket</h3><p>Change the model, roles, memory and tools from your phone, and allow a tool when the model asks. The code alone connects a new device.</p></div></div>`;
+mark($('#p-plugins'));mark($('#p-home'));words($('#p-plugins'));
+
+/* Mac: one command installs or updates NovaLLM, with no blocked disk image */
+const MAC_CMD='curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-mac.sh | bash';
+{const mc=$('#os-mac');if(mc&&!$('#maccmd')){mc.insertAdjacentHTML('beforeend',`<div id="maccmd"><p><b>Easiest: one command.</b> Open Terminal (Launchpad, Other, Terminal), paste this and press Return. It installs or updates NovaLLM and starts it, and macOS doesn't block it.</p><div class="cmd"><code>${MAC_CMD}</code><button type="button">Copy</button></div></div>`);
+ $('#maccmd button').onclick=e=>{copy(MAC_CMD);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1600)}}}
 window.__nova={tutP,setOS};
 })();
 

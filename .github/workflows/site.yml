@@ -1,6 +1,7 @@
 # Website update: after every release (and when the website files change)
 #  1. the release list (site/releases.js, site/neocities/releases.json) is refreshed from GitHub Releases,
-#  2. if the NEOCITIES_API_KEY secret is set, the Neocities site is updated too.
+#  2. if the NEOCITIES_API_KEY secret is set, the Neocities site is updated too,
+#  3. if NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID are set, the Netlify site (site/web) is updated too.
 name: Website
 
 on:
@@ -57,3 +58,18 @@ jobs:
           cd site/neocities
           args=(); for f in *; do args+=(-F "$f=@$f"); done
           curl -fsS -H "Authorization: Bearer $KEY" "${args[@]}" https://neocities.org/api/upload
+
+  netlify:
+    name: Upload to Netlify
+    needs: data
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Upload the site
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then echo "No Netlify secrets: drag site/web onto Netlify by hand."; exit 0; fi
+          npx --yes netlify-cli@17 deploy --prod --dir site/web --site "$NETLIFY_SITE_ID" --message "NovaLLM website"
