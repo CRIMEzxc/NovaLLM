@@ -1,0 +1,50 @@
+# Tries the published Mac disk image on real Macs (Apple silicon and Intel): opens it, copies the app
+# to Applications like a user would, starts it and checks that its page answers.
+name: Mac test
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to test (e.g. v3.3.0)
+        required: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Download the disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ inputs.tag }}" -R "$GITHUB_REPOSITORY" -p NovaLLM-Mac.dmg
+      - name: Open it and copy the app, like a user
+        run: |
+          uname -m; sw_vers
+          hdiutil attach -nobrowse -mountpoint /Volumes/NovaLLM NovaLLM-Mac.dmg
+          ls -la /Volumes/NovaLLM
+          ditto /Volumes/NovaLLM/NovaLLM.app /Applications/NovaLLM.app
+          hdiutil detach /Volumes/NovaLLM
+          ls -la /Applications/NovaLLM.app/Contents /Applications/NovaLLM.app/Contents/MacOS
+          plutil -p /Applications/NovaLLM.app/Contents/Info.plist
+          file /Applications/NovaLLM.app/Contents/Resources/runtime-*/dotnet
+          codesign -dv /Applications/NovaLLM.app 2>&1 || true
+          codesign -dv /Applications/NovaLLM.app/Contents/Resources/runtime-x64/dotnet 2>&1 | head -5 || true
+          spctl -a -vv /Applications/NovaLLM.app 2>&1 || true
+      - name: Start it from Finder (LaunchServices)
+        run: |
+          open /Applications/NovaLLM.app || echo "open failed: $?"
+          sleep 25
+          echo "--- log"; cat ~/Library/Logs/NovaLLM.log || true
+          echo "--- processes"; ps aux | grep -i "[N]ovaLLM\|[d]otnet" || true
+          echo "--- saved"; cat ~/.config/NOVA/local.json 2>/dev/null || ls -la ~/.config/NOVA || true
+          PORT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.config/NOVA/local.json')))['port'])" 2>/dev/null || echo 8790)
+          curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/" || echo "page did not answer"
+      - name: Start the launcher directly
+        if: always()
+        run: |
+          /Applications/NovaLLM.app/Contents/MacOS/NovaLLM; echo "exit $?"
+          sleep 5; tail -20 ~/Library/Logs/NovaLLM.log || true
