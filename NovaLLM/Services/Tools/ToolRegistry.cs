@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.IO;
 using Nova.Models;
 
@@ -82,7 +83,7 @@ public class ToolRegistry
     private static void Copy(string from, string to)
     {
         Directory.CreateDirectory(to);
-        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)), overwrite: true);
         foreach (var d in Directory.GetDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d)));
     }
 
@@ -91,10 +92,12 @@ public class ToolRegistry
     public void Reload()
     {
         var plugins = new List<Plugin>();
+        List<(string Id, HashSet<string> OldTools)> updated = [];
         try
         {
             Directory.CreateDirectory(PluginsFolder);
             WriteExamples();
+            updated = UpdateInstalled();
             foreach (var dir in Directory.GetDirectories(PluginsFolder).Order(StringComparer.OrdinalIgnoreCase))
             {
                 if (Path.GetFileName(dir).StartsWith('_') || !File.Exists(Path.Combine(dir, "plugin.json"))) continue; // _examples and the like
@@ -111,6 +114,13 @@ public class ToolRegistry
         }
         Plugins = plugins;
         _all = all;
+        // A plugin you use got new tools in the update: switch those on too (the old ones stay as you set them)
+        foreach (var (id, old) in updated)
+        {
+            var tools = plugins.FirstOrDefault(p => p.Id == id)?.Tools ?? [];
+            if (!tools.Any(t => old.Contains(t.Name) && IsOn(t))) continue;
+            foreach (var t in tools.Where(t => !old.Contains(t.Name))) Set(t, true);
+        }
         Changed?.Invoke();
     }
 
@@ -132,6 +142,34 @@ public class ToolRegistry
 
     /// <summary>The description of the enabled tools for the model. Empty if tools are turned off.</summary>
     public IReadOnlyList<ToolSpec> Specs => _s.UseTools ? [.. _all.Where(IsOn).Select(t => t.Spec)] : [];
+
+    /// <summary>
+    /// Installed plugins from the gallery get the newer version that came with an update of NovaLLM
+    /// (its files are copied over; your settings are kept, they are not in the plugin's folder).
+    /// Returns which ones were updated, with the names of their tools before the update.
+    /// </summary>
+    private static List<(string Id, HashSet<string> OldTools)> UpdateInstalled()
+    {
+        var done = new List<(string, HashSet<string>)>();
+        if (!Directory.Exists(ExamplesFolder)) return done;
+        foreach (var from in Directory.GetDirectories(ExamplesFolder))
+        {
+            var id = Path.GetFileName(from);
+            var to = Path.Combine(PluginsFolder, id);
+            if (!SafeId(id) || !Directory.Exists(to) || !File.Exists(Path.Combine(to, "plugin.json"))) continue;
+            try
+            {
+                var mine = JsonNode.Parse(File.ReadAllText(Path.Combine(to, "plugin.json")));
+                var newer = JsonNode.Parse(File.ReadAllText(Path.Combine(from, "plugin.json")));
+                if ((string?)mine?["version"] == (string?)newer?["version"]) continue;
+                var old = (mine?["tools"] as JsonArray ?? []).Select(t => (string?)t?["name"] ?? "").ToHashSet();
+                Copy(from, to);
+                done.Add((id, old));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { /* leave it as it is */ }
+        }
+        return done;
+    }
 
     /// <summary>
     /// The plugins that come with NovaLLM (NovaLLM/Plugins, built into the program) go into the _examples folder.

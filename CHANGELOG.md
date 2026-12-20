@@ -4,6 +4,12 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.4.1
+The Outlook plugin can read your e-mail now.
+- New: Outlook plugin: look at your newest e-mails (inbox, sent or drafts; only unread ones, or from someone), and read one in full. It stays unread in Outlook
+- New: It works from your phone too, through your PC's Outlook, and it asks before it looks
+- Improved: Installed plugins from the gallery update themselves when NovaLLM brings a newer version, and their new tools are switched on
+
 ## 3.4.0
 NovaLLM on Mac and Linux is now a real app with its own window, not a page in the browser.
 - New: Mac: NovaLLM opens in its own window, with its icon in the Dock and the usual menus (Cmd+Q quits, Cmd+W closes the window)

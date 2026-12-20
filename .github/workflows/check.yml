@@ -22,3 +22,28 @@ jobs:
         run: dotnet build NovaLLM/NovaLLM.csproj -c Release -p:EnableWindowsTargeting=true -warnaserror:CS8602,CS8604
       - name: Mac
         run: dotnet build NovaLLM.Mac/NovaLLM.Mac.csproj -c Release
+
+  # The plugins' PowerShell scripts: no syntax errors, and without Outlook a clear message
+  plugin-scripts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PowerShell scripts parse
+        shell: pwsh
+        run: |
+          $bad = 0
+          Get-ChildItem NovaLLM/Plugins -Recurse -Filter *.ps1 | ForEach-Object {
+            $errs = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$errs)
+            if ($errs) { $bad++; $errs | ForEach-Object { "$($_.Extent.File):$($_.Extent.StartLineNumber) $($_.Message)" } } else { "ok: $($_.Name)" }
+          }
+          if ($bad) { exit 1 }
+      - name: Outlook plugin without Outlook
+        shell: pwsh
+        run: |
+          foreach ($m in 'list','read','draft') {
+            $env:NOVA_ARGS = '{"count":3,"id":"x","to":"a@b.cd","subject":"s","body":"b"}'
+            $o = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File NovaLLM/Plugins/outlook/outlook.ps1 $m 2>&1 | Out-String
+            "$m -> exit $LASTEXITCODE : $o"
+            if ($o -notmatch 'Outlook \(the classic desktop app\) is not installed') { exit 1 }
+          }
