@@ -96,7 +96,8 @@ public static class Program
             using var p = Process.Start(new ProcessStartInfo(OperatingSystem.IsMacOS() ? "/usr/bin/open" : "xdg-open", [url]));
             if (p is not null && p.WaitForExit(10_000) && p.ExitCode != 0)
             {
-                Console.WriteLine($"NovaLLM: the browser didn't open (exit code {p.ExitCode}), trying again");
+                Console.WriteLine(OperatingSystem.IsMacOS() ? $"NovaLLM: the browser didn't open (exit code {p.ExitCode}), trying again"
+                    : $"NovaLLM: no browser opened (exit code {p.ExitCode}). Start NovaLLM again from a desktop session to open it.");
                 if (OperatingSystem.IsMacOS()) Process.Start(new ProcessStartInfo("/usr/bin/osascript", ["-e", $"open location \"{url}\""]))?.Dispose();
             }
         }

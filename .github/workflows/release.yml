@@ -67,6 +67,31 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: NovaLLM-Mac.zip }
 
+  linux:
+    name: Linux app (.tar.gz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: echo "VERSION=${{ inputs.version || github.ref_name }}" | sed 's/=v/=/' >> "$GITHUB_ENV"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Build for Intel/AMD and ARM
+        run: |
+          installer/make-linux.sh x64 "$VERSION"
+          installer/make-linux.sh arm64 "$VERSION"
+      - name: Try it (start it and ask its page)
+        run: |
+          tar -xzf NovaLLM-Linux-x64.tar.gz -C /tmp
+          /tmp/novallm/novallm || true
+          sleep 5
+          cat ~/.local/state/novallm/NovaLLM.log
+          grep -q "NovaLLM: ready" ~/.local/state/novallm/NovaLLM.log
+          curl -fsS -o /dev/null -w "page: %{http_code}\n" http://127.0.0.1:8790/
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: NovaLLM-Linux-*.tar.gz }
+
   android:
     name: Android app (.apk)
     runs-on: ubuntu-latest
@@ -99,7 +124,7 @@ jobs:
 
   release:
     name: Publish the release
-    needs: [windows, mac, android]
+    needs: [windows, mac, linux, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -121,6 +146,8 @@ jobs:
             files/NovaLLM-Setup.msi
             files/NovaLLM-Mac.zip
             files/NovaLLM-Android.apk
+            files/NovaLLM-Linux-x64.tar.gz
+            files/NovaLLM-Linux-arm64.tar.gz
 
   # A .dmg can only be made on a Mac. If GitHub's Mac machines are busy, the release doesn't wait for it:
   # the .dmg is added afterwards, and from then on the website offers it.

@@ -19,18 +19,19 @@ public static class EngineInstaller
     /// <summary>The command to paste, or empty if this engine has none.</summary>
     public static string Command(string provider) => provider switch
     {
-        "ollama" when IsMac => "curl -fsSL https://ollama.com/install.sh | sh",
+        "ollama" when !OperatingSystem.IsWindows() => "curl -fsSL https://ollama.com/install.sh | sh", // Mac and Linux
         "ollama" => "irm https://ollama.com/install.ps1 | iex",
         _ => ""
     };
 
     /// <summary>Where to paste it: "PowerShell" or "Terminal".</summary>
-    public static string Shell => IsMac ? "Terminal" : "PowerShell";
+    public static string Shell => OperatingSystem.IsWindows() ? "PowerShell" : "Terminal";
 
     /// <summary>Direct address of the official installer.</summary>
     public static string InstallerUrl(string provider) => provider switch
     {
         "ollama" when IsMac => "https://ollama.com/download/Ollama.dmg",
+        "ollama" when OperatingSystem.IsLinux() => "", // on Linux only the command
         "ollama" => "https://ollama.com/download/OllamaSetup.exe",
         _ => ""
     };
@@ -69,6 +70,16 @@ public static class EngineInstaller
     /// <summary>Opens a PowerShell or Terminal window, so you can paste the command there.</summary>
     public static void OpenShell()
     {
+        if (OperatingSystem.IsLinux())
+        {
+            // the first terminal program this Linux has
+            foreach (var t in new[] { "x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "kitty", "alacritty", "xterm" })
+            {
+                try { Process.Start(new ProcessStartInfo(t) { UseShellExecute = false })?.Dispose(); return; }
+                catch (System.ComponentModel.Win32Exception) { }
+            }
+            return;
+        }
         var info = IsMac ? new ProcessStartInfo("open") { ArgumentList = { "-a", "Terminal" } } : new ProcessStartInfo("powershell.exe") { UseShellExecute = true };
         Process.Start(info)?.Dispose();
     }

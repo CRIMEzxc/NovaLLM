@@ -4,6 +4,13 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.3.1
+NovaLLM on Linux, and an easier way to install it on a Mac.
+- New: Linux version (64-bit Intel/AMD and ARM). One command installs it, with an app menu entry, no root needed
+- New: Mac: one command in Terminal installs or updates NovaLLM, and macOS doesn't block it. The disk image is still there too
+- New: Install videos on the website for the Terminal way on Mac, and for Linux
+- Improved: On Linux the Ollama assistant shows the install command and opens a terminal
+
 ## 3.3.0
 Much more from your phone, and the app can run AI by itself.
 - New: Android app: AI on the phone itself, with no computer and no internet (llama.cpp). Download a small model from the settings

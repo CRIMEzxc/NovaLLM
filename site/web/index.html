@@ -615,11 +615,32 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .plnote{margin-top:22px;color:var(--dim)}
 .plcode{background:#0c0814;border:1px solid var(--line);border-radius:18px;padding:18px 20px;overflow:auto;font:13.5px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#f3e9da}
 
-#maccmd{margin-top:16px;text-align:left}#maccmd p{font-size:14px;color:var(--dim);margin:0 0 8px}#maccmd b{color:var(--ink,#f3eefc)}
-#maccmd .cmd{display:flex;gap:8px;align-items:center;background:#0c0814;border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 12px}
-#maccmd code{flex:1;min-width:0;font:12.5px/1.4 ui-monospace,Menlo,monospace;color:#f3e9da;overflow-x:auto;white-space:nowrap;-webkit-user-select:all;user-select:all}
-#maccmd button{flex:none;border:0;border-radius:10px;padding:8px 12px;background:linear-gradient(90deg,#ffae57,#ff5277);color:#1a1020;font-weight:700;cursor:pointer}
 .new33 a,#p-download .why a{color:#ffae57;text-decoration:underline;text-underline-offset:3px}
+
+/* two ways on Mac and Linux: the recommended terminal command first */
+.os .rec{margin:14px 0 6px;text-align:left;border:1px solid color-mix(in srgb,#ffae57 45%,var(--line));border-radius:18px;padding:12px;background:color-mix(in srgb,#ffae57 7%,transparent);position:relative}
+.os .rec .badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:linear-gradient(90deg,#ffae57,#ff5277);color:#1a1020;margin-bottom:8px}
+.os .rec p{font-size:14px;color:var(--dim);margin:0 0 8px}.os .rec p b{color:var(--ink,#f3eefc)}
+.os .cmd{display:flex;gap:8px;align-items:center;background:#0c0814;border:1px solid var(--line);border-radius:12px;padding:7px 7px 7px 11px}
+.os .cmd code{flex:1;min-width:0;font:12px/1.4 ui-monospace,Menlo,monospace;color:#f3e9da;overflow-x:auto;white-space:nowrap;-webkit-user-select:all;user-select:all}
+.os .cmd button{flex:none;border:0;border-radius:9px;padding:7px 11px;background:linear-gradient(90deg,#ffae57,#ff5277);color:#1a1020;font-weight:700;cursor:pointer}
+.os .watch{margin-top:8px;background:none;border:0;color:#ffae57;font:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:4px 0}
+.os p.or{font-size:13.5px;color:var(--dim);margin:12px 0 8px;text-align:left}.os p.or a{color:#ffae57}.os p.or code{font-size:12px}
+#os-mac a.big{background:color-mix(in srgb,var(--panel2) 80%,transparent);color:inherit;box-shadow:none;border:1px solid var(--line)}
+#os-linux>svg{fill:currentColor;stroke:none}
+.has-linux #p-download .dl{grid-template-columns:repeat(2,1fr)!important}@media(max-width:760px){.has-linux #p-download .dl{grid-template-columns:1fr!important}}
+#tut .tab small{font-size:11px;opacity:.75;margin-left:3px}#tut .tabs{flex-wrap:wrap}
+/* terminal scenes */
+.os-bg.lin{background:radial-gradient(120% 90% at 70% 30%,#7a2e5c,#2c1036 55%,#140b1f)}
+.lbar{position:absolute;left:0;right:0;top:0;height:24px;background:#111;color:#eee;font:600 12px/24px system-ui;display:flex;gap:16px;padding:0 12px;z-index:3}.lbar .r{margin-left:auto}.lbar span{font-weight:500}
+.ldock{position:absolute;left:8px;top:60px;width:44px;padding:8px 0;border-radius:14px;background:rgb(20 20 20/.7);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:3}.ldock i{width:30px;height:30px;border-radius:8px;background:#e0753b}.ldock i:nth-child(2){background:#3b7de0}.ldock i.tm{background:#2b2b2b;border:1px solid #555}.ldock i.nv{background:radial-gradient(circle,#fff8ea 0 14%,#ffae57 34%,#ff5277 58%,#1d1530 60%);opacity:0}
+.spot{position:absolute;left:290px;top:120px;width:380px;border-radius:14px;background:rgb(236 236 240/.96);box-shadow:0 20px 60px rgb(0 0 0/.4);padding:12px 16px;font:20px system-ui;color:#222;z-index:6}.spot>i{display:inline-block;width:14px;height:14px;border:2px solid #777;border-radius:50%;margin-right:10px;vertical-align:-1px}
+.spotHit{margin-top:10px;padding:8px 10px;border-radius:9px;background:#2f7cf6;color:#fff;font-size:14px;display:flex;justify-content:space-between}.spotHit small{opacity:.8}
+.term{position:absolute;left:120px;top:96px;width:720px;height:300px;border-radius:12px;background:#1d1f21;box-shadow:0 30px 80px rgb(0 0 0/.55);overflow:hidden;z-index:5}.term.lin{background:#300a24}
+.term .tt{height:28px;background:#2d2f31;display:flex;align-items:center;gap:7px;padding:0 10px;color:#bbb;font:12px system-ui}.term.lin .tt{background:#3c3c3c}.term .tt i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.term .tt i+i{background:#febc2e}.term .tt i+i+i{background:#28c840}.term .tt span{margin-left:auto;margin-right:auto}
+.term pre{margin:0;padding:12px 14px;color:#e6e6e6;font:13px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all}
+.dock i.tm{background:#1d1f21!important;border:1px solid #666}
+.keyhint{position:absolute;left:50%;top:200px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#fff;font:600 22px system-ui;z-index:6}.keyhint kbd{background:#f2f2f2;color:#222;border-radius:10px;padding:10px 16px;box-shadow:0 4px 0 #999,0 14px 30px rgb(0 0 0/.4);font:700 22px system-ui}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
@@ -1521,25 +1542,55 @@ const AND={dur:34,touch:1,
   vis(k.code,t<25?1:0,0);vis(k.aH,t<25?1:0,0);vis(k.ok,t>=24.6?Math.min(eo(seg(t,24.6,25)),1-seg(t,32.6,33)):0,10);
   vis(k.chat,t>=25.6?eo(seg(t,25.6,26)):0,10);typed(k.bot,'I run on your own PC. Ask me anything: writing, code, ideas. Nothing leaves your computer.',seg(t,27,31),t>=27&&t<31.2)}
 };
-for(const s of[WIN,MAC,STORE,AND])s.chapters=s.steps.map(x=>[x[0],x[1]]);
+/* one-command install in a terminal: Mac (recommended) and Linux */
+const termScene=(linux)=>{const cmd=linux?'curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-linux.sh | bash':'curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-mac.sh | bash';
+ const where=linux?'~/.local/share/novallm':'/Applications/NovaLLM.app',prompt=linux?'you@pc:~$ ':'you@MacBook ~ % ';
+ return{dur:24,
+ steps:linux?[[0,'Open a terminal','Press Ctrl+Alt+T, or find Terminal in your apps.'],[4.2,'Paste the command','Copy it from this page, paste it with Ctrl+Shift+V and press Enter. No password needed.'],[8.6,'It installs itself','It downloads NovaLLM for your processor, adds it to your app menu and starts it.'],[15.5,'Done!','Your browser opens NovaLLM. Next time start it from the app menu, or type novallm. Run the same command to update.']]
+  :[[0,'Open Terminal','Press Cmd+Space, type Terminal and press Return. (Or Launchpad, Other, Terminal.)'],[4.2,'Paste the command','Copy it from this page, paste it with Cmd+V and press Return.'],[8.6,'It installs itself','It downloads the newest NovaLLM, puts it in Applications and starts it. macOS doesn’t block it this way.'],[15.5,'Done!','Your browser opens NovaLLM. Next time open it from Applications or Launchpad. Run the same command to update.']],
+ html:html`<div class="os-bg ${linux?'lin':'mac'}"></div>
+ ${linux?`<div class="lbar"><b>Activities</b><span k="mApp">Files</span><span class="r">14:55</span></div>`:`<div class="mbar"><b k="mApp">Finder</b><span>File</span><span>Edit</span><span>View</span><div class="r"><i class="tray" k="tray"></i><span>14:55</span></div></div>`}
+ ${linux?`<div class="keyhint" k="keys"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></div>`:''}${linux?'':`<div class="spot" k="spot"><i></i><span k="spotT"></span><div class="spotHit" k="spotHit"><b>Terminal</b><small>Application</small></div></div>`}
+ <div class="term ${linux?'lin':''}" k="term"><div class="tt"><i></i><i></i><i></i><span>${linux?'Terminal':'Terminal — zsh'}</span></div><pre k="out"></pre></div>
+ <div class="mw dark" k="app" style="left:180px;top:58px;width:620px;height:370px"><div class="mt"><i></i><i></i><i></i><span class="url">127.0.0.1:8790</span></div><div class="app0" style="inset:30px 0 0"><div class="sun"></div><h6>Pick your engine</h6><div class="opts"><span k="oll">Ollama</span><span>LM Studio</span><span>Own server</span></div></div></div>
+ ${linux?'<div class="ldock"><i></i><i></i><i class="tm"></i><i class="nv" k="dnova"></i></div>':'<div class="dock"><i class="fd"></i><i class="sf"></i><i class="tm" k="dterm"></i><i class="bn" k="dnova"></i></div>'}${CUR}`,
+ cursor:[[0,[700,470]],[3.6,[700,470]],[5,[520,280]],[22,[520,280]]],
+ clicks:[5.4],
+ cam:[[0,480,250,.3],[1,480,170,.7],[3.4,480,170,.7],[4.4,470,250,.6],[8.4,470,250,.6],[9,470,280,.7],[15,470,280,.7],[16,480,240,.3],[24,480,240,.3]],
+ render(t,k){
+  if(linux)vis(k.keys,t>=.8&&t<3.4?Math.min(eo(seg(t,.8,1.2)),1-seg(t,3,3.4)):0,-8,.08);
+  if(!linux){const sp=t>=.8&&t<3.6;vis(k.spot,sp?Math.min(eo(seg(t,.8,1.1)),1-seg(t,3.3,3.6)):0,-8,.06);const ty='Terminal'.slice(0,Math.floor(seg(t,1.3,2.4)*8.99));if(k.spotT.textContent!==ty)k.spotT.textContent=ty;vis(k.spotHit,t>=1.8?1:0,0)}
+  vis(k.term,t>=3.4&&t<17?Math.min(eo(seg(t,3.4,3.9)),1-seg(t,16.6,17)):0,14,.05);
+  k.mApp.textContent=t>=3.4&&t<16.6?'Terminal':t>=16.6?(linux?'Firefox':'Safari'):(linux?'Files':'Finder');
+  if(k.dterm)k.dterm.style.transform=`translateY(${t>3&&t<4?-Math.abs(Math.sin((t-3)*6.2))*14:0}px)`;
+  let o=prompt;if(t>=5.4)o+=cmd;else o+='▌';
+  if(t>=6){o+='\nNovaLLM: downloading the newest version'+(linux?' for Linux (x64)...':'...');const pct=Math.round(seg(t,6.4,11.6)*100),bar='#'.repeat(Math.round(pct/2.5));o+='\n'+bar.padEnd(40,' ')+' '+pct+'%'}
+  if(t>=12)o+=`\nNovaLLM 3.3.1 is installed: ${where}`;
+  if(t>=12.6)o+='\nIt is starting: your browser opens NovaLLM in a few seconds.';
+  if(t>=13.4)o+='\nNovaLLM: ready on port 8790\n'+prompt+'▌';
+  if(k.out._t!==o){k.out.textContent=o;k.out._t=o}
+  const dn=seg(t,12.6,13.1);k.dnova.style.opacity=dn;k.dnova.style.transform=`translateY(${dn<1?-Math.sin(dn*Math.PI)*16:0}px)`;if(k.tray)k.tray.style.opacity=seg(t,13,13.4);
+  vis(k.app,t>=15.6?eo(seg(t,15.6,16.2)):0,10,.08)}}};
+const MACT=termScene(false),LIN=termScene(true);
+for(const s of[WIN,MAC,STORE,AND,MACT,LIN])s.chapters=s.steps.map(x=>[x[0],x[1]]);
 
 
 /* ---------- letöltési videó ---------- */
-const tutHTML=`<div class="tut" id="tut"><h3 class="rv split">Watch how to install it</h3><p class="sub">Microsoft Store, direct download, Mac or Android: pick one and watch the short video. Tap a step to jump to it.</p>
- <div class="tabs" role="tablist"><span class="pill2"></span><button class="tab" role="tab" data-os="store" aria-selected="false"><i class="msx"></i>Store</button><button class="tab" role="tab" data-os="win" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg>Windows</button><button class="tab" role="tab" data-os="mac" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg>Mac</button><button class="tab" role="tab" data-os="android" aria-selected="false"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg>Android</button></div>
+const tutHTML=`<div class="tut" id="tut"><h3 class="rv split">Watch how to install it</h3><p class="sub">Windows, Mac, Android or Linux: pick one and watch the short video. Tap a step to jump to it.</p>
+ <div class="tabs" role="tablist"><span class="pill2"></span><button class="tab" role="tab" data-os="store" aria-selected="false"><i class="msx"></i>Store</button><button class="tab" role="tab" data-os="win" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M3 3h8.500v8.500H3zM12.500 3H21v8.500h-8.500zM3 12.500h8.500V21H3zM12.500 12.500H21V21h-8.500z"/></svg>Windows</button><button class="tab" role="tab" data-os="macterm" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg>Mac <small>Terminal</small></button><button class="tab" role="tab" data-os="mac" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M16.400 12.600c0-2.300 1.900-3.400 2-3.500-1.100-1.600-2.800-1.800-3.400-1.800-1.400-.1-2.800.9-3.500.9s-1.800-.9-3-.8C7 7.400 5.600 8.300 4.800 9.700c-1.700 2.900-.4 7.200 1.200 9.600.8 1.100 1.700 2.400 3 2.300 1.200 0 1.600-.8 3.100-.8s1.900.8 3.100.8c1.300 0 2.100-1.200 2.900-2.300.9-1.300 1.300-2.600 1.300-2.700 0 0-2.500-1-2.500-3.900zM14.100 5.800c.6-.8 1.100-1.900 1-3-.9 0-2.100.6-2.700 1.400-.6.700-1.100 1.800-1 2.800 1 .1 2.100-.5 2.700-1.200z"/></svg>Mac <small>.dmg</small></button><button class="tab" role="tab" data-os="android" aria-selected="false"><svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round"><path d="M7 4.500 5.700 2.800M17 4.500l1.300-1.700M5 10a7 7 0 0 1 14 0v1H5zM5 12h14v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/></svg>Android</button><button class="tab" role="tab" data-os="linux" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 2.500c-2.200 0-3.600 1.800-3.600 4.300 0 1.300.3 2.200-.6 3.700-1 1.600-2.600 3.700-2.600 6 0 1.300.6 2.200 1.300 2.800L5 21h3.200l.8-1.200c.9.300 1.900.5 3 .5s2.100-.2 3-.5l.8 1.200H19l-1.500-1.700c.7-.6 1.300-1.500 1.300-2.800 0-2.300-1.600-4.400-2.600-6-.9-1.500-.6-2.400-.6-3.700 0-2.500-1.400-4.300-3.600-4.300z"/></svg>Linux</button></div>
  <div class="player" id="tutP"><div class="pin"><div class="screen"><div class="stage" id="tutS"></div><div class="capt"></div><div class="bigplay"><i><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i></div></div>
   <div class="ctl"><button class="pp" aria-label="Play"></button><span class="chap"></span><div class="track"><div><span class="fill"></span><span class="knob"></span></div></div><span class="time"></span></div></div></div>
  <ol class="slist" id="slist"></ol></div>`;
 $('#p-download .dl').insertAdjacentHTML('afterend',tutHTML);
 const tutP=new Player($('#tutP'),$('#tutS')),slist=$('#slist'),tabsT=[...document.querySelectorAll('#tut .tab')],pill=$('#tut .pill2');
 const movePill=()=>{const on=tabsT.find(t=>t.getAttribute('aria-selected')==='true');if(on&&on.offsetWidth){pill.style.width=on.offsetWidth+'px';pill.style.transform=`translateX(${on.offsetLeft-5}px)`}};
-function setOS(os){const sc=os==='mac'?MAC:os==='store'?STORE:os==='android'?AND:WIN;$('#tutS').classList.toggle('touch',!!sc.touch);tabsT.forEach(t=>t.setAttribute('aria-selected',t.dataset.os===os));requestAnimationFrame(movePill);
+function setOS(os){const sc=os==='mac'?MAC:os==='macterm'?MACT:os==='linux'?LIN:os==='store'?STORE:os==='android'?AND:WIN;$('#tutS').classList.toggle('touch',!!sc.touch);tabsT.forEach(t=>t.setAttribute('aria-selected',t.dataset.os===os));requestAnimationFrame(movePill);
  slist.innerHTML=sc.steps.map((s,i)=>`<li data-i="${i}"><span><b>${esc(s[1])}</b>${esc(s[2])}</span></li>`).join('');
  tutP.onChap=ci=>[...slist.children].forEach((li,i)=>{li.classList.toggle('on',i===ci);li.classList.toggle('ok',i<ci)});tutP.load(sc)}
 slist.onclick=e=>{const li=e.target.closest('li');if(!li)return;tutP.seek(tutP.steps[+li.dataset.i][0]+.01);if(!tutP.on){tutP.held=false;tutP.play()}};
 tabsT.forEach(t=>t.onclick=()=>{tutP.held=false;setOS(t.dataset.os)});addEventListener('resize',movePill);
 new ResizeObserver(movePill).observe($('#tut .tabs'));
-setOS(/Android/i.test(navigator.userAgent)?'android':OS==='mac'?'mac':STORE_URL?'store':'win');
+setOS(/Android/i.test(navigator.userAgent)?'android':OS==='mac'?'macterm':/Linux/i.test(navigator.platform||navigator.userAgent)?'linux':STORE_URL?'store':'win');
 new MutationObserver(()=>{if(!PG.hidden&&tutP.vis&&!tutP.held)tutP.play()}).observe(PG,{attributes:true,attributeFilter:['hidden']});
 
 /* ---------- Windows: Microsoft Store vagy közvetlen letöltés ---------- */
@@ -1747,10 +1798,18 @@ $('#new33').innerHTML=`<h2 class="sec">New in 3.3</h2><div class="new33">
  <div class="rv"><div class="pi">${plugIcon('chat')}</div><h3>Your PC, from your pocket</h3><p>Change the model, roles, memory and tools from your phone, and allow a tool when the model asks. The code alone connects a new device.</p></div></div>`;
 mark($('#p-plugins'));mark($('#p-home'));words($('#p-plugins'));
 
-/* Mac: one command installs or updates NovaLLM, with no blocked disk image */
+/* Mac: two ways. Recommended: one command in Terminal (macOS doesn't block it). Or the disk image. And Linux, the same way. */
+const TUX_SVG='<svg viewBox="0 0 24 24"><path d="M12 2.500c-2.200 0-3.600 1.800-3.600 4.300 0 1.300.3 2.200-.6 3.700-1 1.600-2.600 3.700-2.600 6 0 1.300.6 2.200 1.300 2.800L5 21h3.200l.8-1.200c.9.300 1.900.5 3 .5s2.100-.2 3-.5l.8 1.200H19l-1.500-1.700c.7-.6 1.300-1.500 1.300-2.800 0-2.300-1.600-4.400-2.600-6-.9-1.500-.6-2.400-.6-3.700 0-2.500-1.400-4.300-3.600-4.300z"/></svg>';
 const MAC_CMD='curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-mac.sh | bash';
-{const mc=$('#os-mac');if(mc&&!$('#maccmd')){mc.insertAdjacentHTML('beforeend',`<div id="maccmd"><p><b>Easiest: one command.</b> Open Terminal (Launchpad, Other, Terminal), paste this and press Return. It installs or updates NovaLLM and starts it, and macOS doesn't block it.</p><div class="cmd"><code>${MAC_CMD}</code><button type="button">Copy</button></div></div>`);
- $('#maccmd button').onclick=e=>{copy(MAC_CMD);e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy',1600)}}}
+const LIN_CMD='curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-linux.sh | bash';
+const cmdBox=(id,cmd,text,os)=>`<div class="rec" id="${id}"><span class="badge">Recommended</span><p>${text}</p><div class="cmd"><code>${cmd}</code><button type="button" data-cmd="${cmd}">Copy</button></div><button type="button" class="watch" data-watch="${os}">▶ Watch how</button></div>`;
+{const mc=$('#os-mac');if(mc&&!$('#maccmd')){
+ mc.querySelector('p').insertAdjacentHTML('afterend',cmdBox('maccmd',MAC_CMD,'<b>One command in Terminal.</b> Installs or updates NovaLLM and starts it. macOS doesn’t block it this way.','macterm')+'<p class="or">Or download the disk image (macOS asks you to allow it the first time):</p>');
+ $('#p-download .dl').insertAdjacentHTML('beforeend',`<div class="os" id="os-linux">${TUX_SVG}<h2>Linux</h2><p>64-bit, Intel/AMD or ARM (Ubuntu, Debian, Fedora, Arch...). Runs in the background and opens in your browser.</p>${cmdBox('lincmd',LIN_CMD,'<b>One command in a terminal.</b> No root needed. Adds NovaLLM to your app menu and starts it.','linux')}<p class="or">Or download it yourself: <a href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Linux-x64.tar.gz" download>Intel/AMD (x64)</a> · <a href="https://github.com/${GH_REPO}/releases/latest/download/NovaLLM-Linux-arm64.tar.gz" download>ARM (arm64)</a>. Unpack it and run <code>novallm</code>.</p></div>`);
+ document.body.classList.add('has-linux');
+ $('#p-download').addEventListener('click',e=>{const c=e.target.closest('[data-cmd]');if(c){copy(c.dataset.cmd);c.textContent='Copied';setTimeout(()=>c.textContent='Copy',1600);return}
+  const w=e.target.closest('[data-watch]');if(w){tutP.held=false;setOS(w.dataset.watch);$('#tut').scrollIntoView({behavior:'smooth',block:'start'})}});
+ mark($('#p-download'))}}
 window.__nova={tutP,setOS};
 })();
 
