@@ -5,7 +5,7 @@ namespace Nova.Services.Tools;
 
 /// <summary>
 /// All tools: the built-in ones and those loaded from the plugins folder
-/// (%APPDATA%\NOVA\plugins on Windows, ~/.config/NOVA/plugins on a Mac).
+/// (%APPDATA%\NOVA\plugins on Windows, ~/Library/Application Support/NOVA/plugins on a Mac, ~/.config/NOVA/plugins on Linux).
 /// The plugins that come with NovaLLM are in plugins\_examples; the gallery in Settings installs them with one click.
 /// </summary>
 public class ToolRegistry
