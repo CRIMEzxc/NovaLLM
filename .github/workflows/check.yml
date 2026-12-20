@@ -47,3 +47,4 @@ jobs:
             "$m -> exit $LASTEXITCODE : $o"
             if ($o -notmatch 'Outlook \(the classic desktop app\) is not installed') { exit 1 }
           }
+          exit 0
