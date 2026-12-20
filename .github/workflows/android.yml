@@ -19,7 +19,8 @@ jobs:
       - name: Is the signing key set? (only says yes or no)
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE }}
-        run: if [ -n "$KS" ]; then echo "SIGNING KEY: set"; else echo "SIGNING KEY: not set"; fi
+        run: |
+          if [ -n "$KS" ]; then echo "SIGNING KEY IS SET"; else echo "SIGNING KEY IS NOT SET"; fi
       - name: The app's page
         run: python3 website-src/build.py
       - name: llama.cpp (the on-phone AI)
