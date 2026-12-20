@@ -92,16 +92,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
     }
 
-    /// The address and key NovaLLM writes when it starts (~/.config/NOVA/local.json, only you can read it)
+    /// The address and key NovaLLM writes when it starts (local.json in its settings folder, only you can read it).
+    /// Where .NET puts that folder depends on its version, so look in each place and take the newest file.
     nonisolated private static func savedURL() -> URL? {
-        let env = ProcessInfo.processInfo.environment
-        let config = env["XDG_CONFIG_HOME"].flatMap { $0.isEmpty ? nil : $0 }
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config").path
-        let file = URL(fileURLWithPath: config).appendingPathComponent("NOVA/local.json")
-        guard let data = try? Data(contentsOf: file),
-              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let port = o["port"] as? Int, let token = o["token"] as? String, token.count == 64 else { return nil }
-        return URL(string: "http://127.0.0.1:\(port)/#t=\(token)")
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        var folders = [home.appendingPathComponent(".config"), home.appendingPathComponent("Library/Application Support")]
+        if let x = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"], !x.isEmpty { folders.insert(URL(fileURLWithPath: x), at: 0) }
+        let files = folders.map { $0.appendingPathComponent("NOVA/local.json") }
+            .compactMap { f -> (URL, Date)? in
+                guard let d = (try? FileManager.default.attributesOfItem(atPath: f.path))?[.modificationDate] as? Date else { return nil }
+                return (f, d)
+            }
+            .sorted { $0.1 > $1.1 }
+        for (file, _) in files {
+            guard let data = try? Data(contentsOf: file),
+                  let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let port = (o["port"] as? NSNumber)?.intValue, let token = o["token"] as? String, token.count == 64 else { continue }
+            return URL(string: "http://127.0.0.1:\(port)/#t=\(token)")
+        }
+        return nil
     }
 
     private func fail(_ text: String) {

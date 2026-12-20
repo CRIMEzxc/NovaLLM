@@ -60,6 +60,7 @@ jobs:
           sleep 30
           echo "--- log"; cat ~/Library/Logs/NovaLLM.log || true
           echo "--- processes"; ps aux | grep -i "[N]ovaLLM\|[d]otnet" || true
+          ls -la ~/.config/NOVA ~/Library/Application\ Support/NOVA 2>&1 | grep -v "^total" || true
           PORT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.config/NOVA/local.json')))['port'])" 2>/dev/null || echo 8790)
           curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/"
           pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "window app: running"
