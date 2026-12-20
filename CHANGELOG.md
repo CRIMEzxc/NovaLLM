@@ -4,6 +4,14 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.4.0
+NovaLLM on Mac and Linux is now a real app with its own window, not a page in the browser.
+- New: Mac: NovaLLM opens in its own window, with its icon in the Dock and the usual menus (Cmd+Q quits, Cmd+W closes the window)
+- New: Linux: NovaLLM opens in its own window too, and starting it again brings that window to the front
+- Improved: Links to other websites still open in your browser; downloads go to the Downloads folder
+- Improved: Linux without the WebKitGTK library: NovaLLM opens in a Chrome or Chromium app window, or in the browser, and the installer says what to install
+- Improved: The secret key of the page is no longer written into the log file
+
 ## 3.3.1
 NovaLLM on Linux, and an easier way to install it on a Mac.
 - New: Linux version (64-bit Intel/AMD and ARM). One command installs it, with an app menu entry, no root needed

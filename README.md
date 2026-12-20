@@ -10,8 +10,8 @@ Your phone can join with a code, encrypted end to end.
 | File | What it is |
 |---|---|
 | `NovaLLM-Setup.msi` | Windows 10 and 11, 64-bit. Double-click and it installs itself, puts a shortcut on the desktop and starts. No administrator rights and no .NET needed. To uninstall: Settings, Apps. Your chats are kept. |
-| `NovaLLM-Mac.dmg` | macOS 14 or newer, Apple silicon and Intel. Open it and drag `NovaLLM.app` into Applications. It runs in the background and its interface opens in your browser. (`NovaLLM-Mac.zip` is the same app as a zip.) |
-| `NovaLLM-Linux-x64.tar.gz`, `NovaLLM-Linux-arm64.tar.gz` | Linux, 64-bit. Easiest: `curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-linux.sh \| bash` (no root needed). |
+| `NovaLLM-Mac.dmg` | macOS 14 or newer, Apple silicon and Intel. Open it and drag `NovaLLM.app` into Applications. It opens in its own window, like any app. (`NovaLLM-Mac.zip` is the same app as a zip.) |
+| `NovaLLM-Linux-x64.tar.gz`, `NovaLLM-Linux-arm64.tar.gz` | Linux, 64-bit. Opens in its own window (uses WebKitGTK, `libwebkit2gtk-4.1`, which most desktops have). Easiest: `curl -fsSL https://raw.githubusercontent.com/CRIMEzxc/NovaLLM/main/installer/install-linux.sh \| bash` (no root needed). |
 | `NovaLLM-Android.apk` | Android 7 or newer. Turns your phone into a remote for NovaLLM on your computer. |
 
 **Warning on first start.** The installers are not digitally signed yet, because that needs a paid certificate.

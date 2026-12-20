@@ -64,10 +64,12 @@ jobs:
           curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/"
           pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "window app: running"
           screencapture -x window-${{ runner.arch }}.png || echo "no screenshot"
+          # a small copy in the log too, to look at without downloading
+          sips -s format jpeg -s formatOptions 55 -Z 1100 window-${{ runner.arch }}.png --out shot.jpg >/dev/null && { echo "SHOT-BEGIN"; base64 -i shot.jpg | tr -d '\n'; echo; echo "SHOT-END"; } || true
           osascript -e 'tell application "System Events" to get name of every window of process "NovaLLM"' 2>&1 || true
       - name: Quit it, start it again (opens the running one)
         run: |
-          osascript -e 'tell application "NovaLLM" to quit' || pkill -f "NovaLLM.app/Contents/MacOS/NovaLLM"
+          pkill -TERM -f "NovaLLM.app/Contents/MacOS/NovaLLM"
           sleep 3; pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "still running?" || echo "window app quit"
           open /Applications/NovaLLM.app; sleep 10
           pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "window app: running again"
