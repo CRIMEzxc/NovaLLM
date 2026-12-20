@@ -1,7 +1,7 @@
 {
   "name": "Outlook",
-  "description": "Read your e-mail, send e-mail or save it as a draft, with the Outlook app on this PC.",
-  "version": "1.1",
+  "description": "Read and answer your e-mail, see your calendar, and send e-mail, with the Outlook app on this PC.",
+  "version": "1.2",
   "tools": [
     {
       "name": "list_emails",
@@ -73,6 +73,115 @@
           "-File",
           "outlook.ps1",
           "read"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "list_events",
+      "title": "Look at the calendar (Outlook)",
+      "description": "The meetings and appointments in the user's Outlook calendar: time, subject, place, organizer. Use it when the user asks what is on today, tomorrow, on a day or this week.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "today (default), tomorrow, or a date like 2026-12-24"
+          },
+          "days": {
+            "type": "integer",
+            "description": "How many days from that day (1-14, default 1; 7 for a week)"
+          }
+        }
+      },
+      "command": {
+        "run": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "outlook.ps1",
+          "events"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "draft_reply",
+      "title": "Reply to an e-mail, as a draft (Outlook)",
+      "description": "Write a reply to an e-mail (by the id from list_emails) and save it in Drafts, without sending: the original stays quoted under it, like when the user presses Reply. Use it when the user asks you to answer an e-mail, unless they clearly say to send it now.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id from list_emails"
+          },
+          "body": {
+            "type": "string",
+            "description": "The text of the reply (the original is added under it by itself)"
+          },
+          "reply_all": {
+            "type": "boolean",
+            "description": "Reply to everyone on the e-mail, not only the sender"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      },
+      "command": {
+        "run": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "outlook.ps1",
+          "reply"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "send_reply",
+      "title": "Send a reply (Outlook)",
+      "description": "Reply to an e-mail (by the id from list_emails) and send it right away. Only when the user clearly asks to send the reply now, with text they gave or agreed to; otherwise use draft_reply.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id from list_emails"
+          },
+          "body": {
+            "type": "string",
+            "description": "The text of the reply (the original is added under it by itself)"
+          },
+          "reply_all": {
+            "type": "boolean",
+            "description": "Reply to everyone on the e-mail, not only the sender"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      },
+      "command": {
+        "run": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "outlook.ps1",
+          "replysend"
         ],
         "timeout": 60
       }

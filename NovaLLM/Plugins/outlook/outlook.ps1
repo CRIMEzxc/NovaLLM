@@ -1,5 +1,5 @@
 # NovaLLM plugin: reads your e-mail, sends an e-mail (or saves a draft) with Outlook on this PC.
-# Modes: list, read, send, draft. Reading changes nothing: a message you read here stays unread in Outlook.
+# Modes: list, read, events, reply, replysend, send, draft. Reading changes nothing: a message you read here stays unread in Outlook.
 # NovaLLM puts the values from the model in the NOVA_ARGS environment variable, as JSON.
 # Needs the classic Outlook desktop app (the "new Outlook" can't be controlled by other programs).
 param([string]$Mode = 'draft')
@@ -78,6 +78,66 @@ if ($Mode -eq 'read') {
     if ($files.Count -gt 0) { "Attachments: $($files -join ', ')" }
     ""
     $body
+    exit 0
+}
+
+if ($Mode -eq 'events') {
+    $ns = (Open-Outlook).GetNamespace('MAPI')
+    $from = (Get-Date).Date
+    $day = if ($a.day) { ([string]$a.day).Trim().ToLower() } else { 'today' }
+    if ($day -eq 'tomorrow') { $from = $from.AddDays(1) }
+    elseif ($day -ne 'today') {
+        $parsed = [datetime]::MinValue
+        if (-not [datetime]::TryParseExact($day, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, 0, [ref]$parsed)) { throw "The day should be today, tomorrow or a date like 2026-12-24 (not: $day)." }
+        $from = $parsed.Date
+    }
+    $days = 1; if ($a.days) { $days = [Math]::Max(1, [Math]::Min(14, [int]$a.days)) }
+    $to = $from.AddDays($days)
+    $items = $ns.GetDefaultFolder(9).Items   # 9 = calendar
+    $items.Sort('[Start]')
+    $items.IncludeRecurrences = $true        # repeating meetings, each time they happen
+    # Outlook wants the dates in this computer's own format here
+    $found = $items.Restrict("[Start] < '" + $to.ToString('g') + "' AND [End] > '" + $from.ToString('g') + "'")
+    $out = New-Object System.Collections.Generic.List[string]
+    foreach ($e in $found) {
+        if ($out.Count -ge 60) { break }
+        $when = if ($e.AllDayEvent) { "$($e.Start.ToString('yyyy-MM-dd')) all day" } else { "$($e.Start.ToString('yyyy-MM-dd HH:mm'))-$($e.End.ToString('HH:mm'))" }
+        $line = "$($out.Count + 1). $when  $($e.Subject)"
+        if ($e.Location) { $line += "`n   Where: $($e.Location)" }
+        if ($e.Organizer) { $line += "`n   Organizer: $($e.Organizer)" }
+        if ($e.BusyStatus -eq 0) { $line += "`n   (shown as free)" }
+        $out.Add($line)
+    }
+    $span = if ($days -eq 1) { $from.ToString('yyyy-MM-dd') } else { "$($from.ToString('yyyy-MM-dd')) - $($to.AddDays(-1).ToString('yyyy-MM-dd'))" }
+    if ($out.Count -eq 0) { "Nothing in the calendar for $span."; exit 0 }
+    "Calendar, $span ($($out.Count)):"
+    $out -join "`n"
+    exit 0
+}
+
+if ($Mode -eq 'reply' -or $Mode -eq 'replysend') {
+    if ([string]::IsNullOrWhiteSpace($a.id)) { throw 'The id is missing: take it from the list of e-mails.' }
+    if ([string]::IsNullOrWhiteSpace($a.body)) { throw 'The text of the reply is missing.' }
+    $ns = (Open-Outlook).GetNamespace('MAPI')
+    try { $m = $ns.GetItemFromID([string]$a.id) } catch { throw 'No e-mail with this id (it may have been deleted or moved).' }
+    $r = if ($a.reply_all -eq $true) { $m.ReplyAll() } else { $m.Reply() }
+    $text = [string]$a.body
+    if ($r.BodyFormat -eq 2) {
+        # an HTML e-mail: put the reply above the quoted original, keeping its look
+        $html = '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">' + ([Net.WebUtility]::HtmlEncode($text) -replace "`r?`n", '<br>') + '</div><br>'
+        $body = [string]$r.HTMLBody
+        $at = [regex]::Match($body, '<body[^>]*>', 'IgnoreCase')
+        $r.HTMLBody = if ($at.Success) { $body.Insert($at.Index + $at.Length, $html) } else { $html + $body }
+    } else {
+        $r.Body = $text + "`r`n`r`n" + $r.Body
+    }
+    if ($Mode -eq 'replysend') {
+        $r.Send()
+        "Reply sent to $($r.To): $($r.Subject)"
+    } else {
+        $r.Save()
+        "Reply saved to the Drafts folder in Outlook (not sent yet), to $($r.To): $($r.Subject)"
+    }
     exit 0
 }
 

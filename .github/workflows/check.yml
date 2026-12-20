@@ -41,7 +41,7 @@ jobs:
       - name: Outlook plugin without Outlook
         shell: pwsh
         run: |
-          foreach ($m in 'list','read','draft') {
+          foreach ($m in 'list','read','events','reply','draft') {
             $env:NOVA_ARGS = '{"count":3,"id":"x","to":"a@b.cd","subject":"s","body":"b"}'
             $o = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File NovaLLM/Plugins/outlook/outlook.ps1 $m 2>&1 | Out-String
             "$m -> exit $LASTEXITCODE : $o"

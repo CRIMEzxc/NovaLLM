@@ -4,6 +4,11 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.4.2
+The Outlook plugin answers e-mail and knows your calendar.
+- New: Outlook plugin: reply to an e-mail (reply or reply all), as a draft or sent right away. The original stays quoted under it, like when you press Reply
+- New: Outlook plugin: your calendar, today, tomorrow, a given day or a whole week, repeating meetings included
+
 ## 3.4.1
 The Outlook plugin can read your e-mail now.
 - New: Outlook plugin: look at your newest e-mails (inbox, sent or drafts; only unread ones, or from someone), and read one in full. It stays unread in Outlook

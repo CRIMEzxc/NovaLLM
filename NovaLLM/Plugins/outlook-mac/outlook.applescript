@@ -1,5 +1,5 @@
 -- NovaLLM plugin: reads your e-mail, sends an e-mail (or saves a draft) with Outlook on this Mac.
--- Modes: list, read, send, draft. Reading changes nothing: a message you read here stays unread in Outlook.
+-- Modes: list, read, events, reply, replysend, send, draft. Reading changes nothing: a message you read here stays unread in Outlook.
 -- NovaLLM puts the values from the model in the NOVA_ARGS environment variable, as JSON.
 -- Needs Outlook for Mac with "Legacy Outlook" (the new Outlook can't be controlled by scripts).
 -- The first time, macOS asks whether NovaLLM may control Outlook: allow it.
@@ -220,11 +220,120 @@ on readMail()
 	return joined(out, linefeed)
 end readMail
 
+on listEvents()
+	set dayArg to arg("day")
+	if dayArg is "" then set dayArg to "today"
+	set n to 1
+	try
+		set n to (arg("days") as integer)
+	end try
+	if n < 1 then set n to 1
+	if n > 14 then set n to 14
+	set startDay to current date
+	set time of startDay to 0
+	if dayArg is "tomorrow" then
+		set startDay to startDay + 1 * days
+	else if dayArg is not "today" then
+		try
+			set y to (text 1 thru 4 of dayArg) as integer
+			set mo to (text 6 thru 7 of dayArg) as integer
+			set dd to (text 9 thru 10 of dayArg) as integer
+			set startDay to current date
+			set day of startDay to 1
+			set year of startDay to y
+			set month of startDay to mo
+			set day of startDay to dd
+			set time of startDay to 0
+		on error
+			error "The day should be today, tomorrow or a date like 2026-12-24 (not: " & dayArg & ")."
+		end try
+	end if
+	set endDay to startDay + n * days
+	set pairs to {}
+	tell application "Microsoft Outlook"
+		set evs to (calendar events whose start time < endDay and end time > startDay)
+		repeat with e in evs
+			if (count of pairs) >= 60 then exit repeat
+			set end of pairs to {start time of e, contents of e}
+		end repeat
+	end tell
+	-- sort by start time
+	set sorted to {}
+	repeat with p in pairs
+		set placed to false
+		repeat with i from 1 to count of sorted
+			if (item 1 of p) < (item 1 of (item i of sorted)) then
+				if i is 1 then
+					set sorted to {contents of p} & sorted
+				else
+					set sorted to (items 1 thru (i - 1) of sorted) & {contents of p} & (items i thru -1 of sorted)
+				end if
+				set placed to true
+				exit repeat
+			end if
+		end repeat
+		if not placed then set end of sorted to contents of p
+	end repeat
+	set out to {}
+	repeat with p in sorted
+		set e to item 2 of p
+		tell application "Microsoft Outlook"
+			set subj to subject of e
+			set loc to location of e
+			set allDay to all day flag of e
+			set fin to end time of e
+		end tell
+		if subj is missing value then set subj to ""
+		if allDay then
+			set whenText to text 1 thru 10 of stamp(item 1 of p) & " all day"
+		else
+			set whenText to stamp(item 1 of p) & "-" & text 12 thru 16 of stamp(fin)
+		end if
+		set entryText to (((count of out) + 1) as text) & ". " & whenText & "  " & subj
+		if loc is not missing value and loc is not "" then set entryText to entryText & linefeed & "   Where: " & loc
+		set end of out to entryText
+	end repeat
+	set span to text 1 thru 10 of stamp(startDay)
+	if n > 1 then set span to span & " - " & text 1 thru 10 of stamp(endDay - 1 * days)
+	if out is {} then return "Nothing in the calendar for " & span & "."
+	return "Calendar, " & span & " (" & (count of out) & "):" & linefeed & joined(out, linefeed)
+end listEvents
+
+on replyMail(sendIt)
+	set mid to arg("id")
+	set replyText to arg("body")
+	if mid is "" then error "The id is missing: take it from the list of e-mails."
+	if replyText is "" then error "The text of the reply is missing."
+	set replyHtml to do shell script "printf %s " & quoted form of replyText & " | /usr/bin/sed -e 's/&/\\&amp;/g' -e 's/</\\&lt;/g' -e 's/>/\\&gt;/g' | /usr/bin/awk '{printf \"%s<br>\", $0}'"
+	set everyone to (arg("reply_all") is "true")
+	tell application "Microsoft Outlook"
+		try
+			set m to message id (mid as integer)
+		on error
+			error "No e-mail with this id (it may have been deleted or moved)."
+		end try
+		if everyone then
+			set r to reply to m with reply to all without opening window
+		else
+			set r to reply to m without opening window
+		end if
+		set content of r to "<div>" & replyHtml & "</div><br>" & (content of r)
+		set subj to subject of r
+		if sendIt then send r
+	end tell
+	set who to whoTo(r)
+	if sendIt then return "Reply sent to " & who & ": " & subj
+	return "Reply saved as a draft in Outlook (not sent yet), to " & who & ": " & subj
+end replyMail
+
 on run argv
 	set mode to "draft"
 	if (count of argv) > 0 then set mode to item 1 of argv
 	if mode is "list" then return listMail()
 	if mode is "read" then return readMail()
+	if mode is "events" then return listEvents()
+	if mode is "reply" then return replyMail(false)
+	if mode is "replysend" then return replyMail(true)
 	set toList to addresses(arg("to"))
 	set ccList to addresses(arg("cc"))
 	set subj to arg("subject")
