@@ -47,32 +47,74 @@ public static partial class Speaker
                 dynamic list = Activator.CreateInstance(type)!;
                 list.SetId(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices", false);
                 dynamic found = list.EnumerateTokens(language, "");
-                if ((int)found.Count > 0) return found.Item(0);
+                if ((int)found.Count > 0) return Best(found);
             }
         }
         catch (Exception e) when (IsVoiceProblem(e)) { /* older Windows: keep the plain list */ }
         try
         {
             dynamic old = _voice!.GetVoices(language, "");
-            return (int)old.Count > 0 ? old.Item(0) : null;
+            return (int)old.Count > 0 ? Best(old) : null;
         }
         catch (Exception e) when (IsVoiceProblem(e)) { return null; }
+    }
+
+    /// <summary>The nicest of the voices: natural (neural) ones first.</summary>
+    private static object Best(dynamic tokens)
+    {
+        object best = tokens.Item(0);
+        int bestScore = int.MinValue;
+        for (int i = 0; i < (int)tokens.Count; i++)
+        {
+            dynamic t = tokens.Item(i);
+            string name;
+            try { name = (string)t.GetDescription(0); } catch (Exception e) when (IsVoiceProblem(e)) { name = ""; }
+            int score = (name.Contains("Natural", StringComparison.OrdinalIgnoreCase) ? 50 : 0)
+                + (name.Contains("Online", StringComparison.OrdinalIgnoreCase) ? 10 : 0)
+                + (name.Contains("Desktop", StringComparison.OrdinalIgnoreCase) ? -5 : 0);
+            if (score > bestScore) { best = t; bestScore = score; }
+        }
+        return best;
     }
 
     private static bool IsVoiceProblem(Exception e) => e is COMException or NotImplementedException or InvalidCastException
         or ArgumentException or UnauthorizedAccessException or System.IO.IOException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException;
 
-    private static bool IsHungarian(string t) => Hungarian().Count(t) * 25 > t.Length / 6;
+    private static bool IsHungarian(string t) => Accents().Count(t) * 60 > t.Length || Hungarian().Count(t) * 45 > t.Length;
 
+    /// <summary>What a voice should read: no code, links, table lines, list marks, emoji or markdown signs; lines end with a pause.</summary>
     private static string Plain(string t)
     {
-        t = Code().Replace(t, " ");
+        t = Code().Replace(t, "\n");
+        t = InlineCode().Replace(t, "$1");
+        t = Image().Replace(t, "");
         t = Link().Replace(t, "$1");
-        return Marks().Replace(t, "").Trim();
+        t = Url().Replace(t, "");
+        t = TableRule().Replace(t, "");
+        t = TableEdge().Replace(t, "");
+        t = TableCell().Replace(t, ", ");
+        t = LineStart().Replace(t, "");
+        t = Strong().Replace(t, "$2");
+        t = Emoji().Replace(t, "");
+        t = Marks().Replace(t, " ");
+        t = LineEnd().Replace(t, "$1.\n");
+        return Spaces().Replace(t, " ").Trim();
     }
 
     [GeneratedRegex(@"```[\s\S]*?(```|$)")] private static partial Regex Code();
+    [GeneratedRegex(@"`([^`\n]*)`")] private static partial Regex InlineCode();
+    [GeneratedRegex(@"!\[[^\]]*\]\([^)]*\)")] private static partial Regex Image();
     [GeneratedRegex(@"\[([^\]]+)\]\([^)]*\)")] private static partial Regex Link();
-    [GeneratedRegex(@"[*_`#>|~]|^\s*[-+]\s+|-{3,}", RegexOptions.Multiline)] private static partial Regex Marks();
+    [GeneratedRegex(@"https?://\S+")] private static partial Regex Url();
+    [GeneratedRegex(@"^[ \t]*\|?[ \t:|-]*-{2,}[ \t:|-]*$", RegexOptions.Multiline)] private static partial Regex TableRule();
+    [GeneratedRegex(@"^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$", RegexOptions.Multiline)] private static partial Regex TableEdge();
+    [GeneratedRegex(@"[ \t]*\|[ \t]*")] private static partial Regex TableCell();
+    [GeneratedRegex(@"^[ \t]*(#{1,6}|>|[-*+•]|\d+[.)])[ \t]+", RegexOptions.Multiline)] private static partial Regex LineStart();
+    [GeneratedRegex(@"(\*\*|__|~~)(\S[^\n]*?\S|\S)\1")] private static partial Regex Strong();
+    [GeneratedRegex(@"\p{Cs}|[\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")] private static partial Regex Emoji();
+    [GeneratedRegex(@"[*#~^]|-{3,}|={3,}|->")] private static partial Regex Marks();
+    [GeneratedRegex(@"([^.!?:;,\s])[ \t]*\n")] private static partial Regex LineEnd();
+    [GeneratedRegex(@"[ \t]+")] private static partial Regex Spaces();
+    [GeneratedRegex(@"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")] private static partial Regex Accents();
     [GeneratedRegex(@"[őűŐŰ]|\b(és|hogy|nem|egy|van|az|is|vagy|meg|mint|ezt|azt)\b", RegexOptions.IgnoreCase)] private static partial Regex Hungarian();
 }

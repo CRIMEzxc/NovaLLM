@@ -467,7 +467,7 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
  #panel{padding:0;place-items:end center}#panel>div{border-radius:24px 24px 0 0;max-height:92%;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}#hello{padding-top:28vh}.cb pre code{font-size:12.5px}table{font-size:14px}}
 @media(max-width:420px){#bar{gap:4px;padding:8px}.pill{padding:0 10px;font-size:13px}#box{border-radius:24px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+.foot .ic.on{color:var(--a1,#ff8a5c);animation:sayp 1.2s ease-in-out infinite}@keyframes sayp{50%{opacity:.45}}#panel select[data-voice]{max-width:58%}</style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -863,12 +863,46 @@ $('#go').onclick=send;$('#menu').onclick=()=>$('#app').classList.toggle('noside'
 const tuck=()=>{if(innerWidth<=820)$('#app').classList.add('noside')};
 $('#new').onclick=()=>{cur=null;chat=null;stick=true;showChats();showChat();tuck();$('#text').focus()};
 let arm=null;$('#chats').onclick=e=>{const r=e.target.closest('.row');if(!r)return;const id=r.dataset.id;if(e.target.closest('[data-del]')){if(arm!==id){arm=id;toast(T('del'));setTimeout(()=>arm=null,2800)}else{arm=null;ask('delete',{id})}return}cur=id;chat=null;stick=true;showChats();load();tuck()};
-$('#msgs').onclick=async e=>{const c=e.target.closest('[data-cp]'),k=e.target.closest('[data-copy]');let s;if(c)s=c.closest('.cb').querySelector('code').textContent;else if(k)s=split(chat.messages[+k.closest('.ai').dataset.i])[0];else if(e.target.closest('[data-say]')){speak(split(chat.messages[+e.target.closest('.ai').dataset.i])[0]);return}else{if(e.target.closest('[data-redo]'))ask('redo',{id:cur});return}
+$('#msgs').onclick=async e=>{const c=e.target.closest('[data-cp]'),k=e.target.closest('[data-copy]');let s;if(c)s=c.closest('.cb').querySelector('code').textContent;else if(k)s=split(chat.messages[+k.closest('.ai').dataset.i])[0];else if(e.target.closest('[data-say]')){speak(split(chat.messages[+e.target.closest('.ai').dataset.i])[0],e.target.closest('[data-say]'));return}else{if(e.target.closest('[data-redo]'))ask('redo',{id:cur});return}
  try{if(navigator.clipboard&&isSecureContext)await navigator.clipboard.writeText(s);else{const x=document.createElement('textarea');x.value=s;document.body.append(x);x.select();document.execCommand('copy');x.remove()}toast(T('copied'))}catch(x){}};
 $('#model').onchange=e=>ask('model',{id:e.target.value});$('#think').onclick=()=>ask('think',{on:!info.think});
 $('#leave').onclick=()=>{cred=null;const w=wire;wire=null;w?.close();cur=null;chat=null;gate();say('')};
 /* reading aloud with the browser's voice */
-function speak(t){const y=speechSynthesis;if(y.speaking){y.cancel();return}t=t.replace(/```[\s\S]*?(```|$)/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_`#>|~]|-{3,}/g,'');const u=new SpeechSynthesisUtterance(t),h=(t.match(/[őűŐŰ]|(^|\s)(és|hogy|nem|egy|van|az|is|vagy)(?=\s)/gi)||[]).length*25>t.length/6;u.lang=h?'hu-HU':'en-US';y.speak(u)}
+/* ==================== reading aloud ====================
+   The browser's own voices (on a Mac the system's, on Windows Edge/Chrome's). The best voice for the language is
+   chosen by itself (Premium, Enhanced, Natural, Google... before the robotic ones), or the one picked in Settings.
+   Long answers are read sentence by sentence: so it doesn't stop halfway (a Chrome bug) and can be stopped at once. */
+let VOICES=[],sayBtn=null,sayQ=[];
+const VKEY=l=>'nova.voice.'+l,vget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},vset=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){VOICES=[]}}
+if(window.speechSynthesis){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();if(typeof drawSetup==='function'&&open)drawSetup()})}catch(e){}}
+const BAD_V=/compact|espeak|eloquence|\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Grandpa|Grandma|Rocko|Shelley|Flo|Eddy|Reed|Sandy)\b/i;
+function voiceScore(v,l){return(/premium/i.test(v.name)?60:0)+(/enhanced|natural|neural|online/i.test(v.name)?40:0)+(/siri/i.test(v.name)?30:0)+(/google/i.test(v.name)?20:0)+(v.localService?4:0)+(BAD_V.test(v.name+' '+v.voiceURI)?-80:0)+(l==='en'&&/en[-_](US|GB)/i.test(v.lang)?3:0)+(v.default?2:0)}
+const voicesFor=l=>VOICES.filter(v=>(v.lang||'').toLowerCase().startsWith(l)).sort((a,b)=>voiceScore(b,l)-voiceScore(a,l));
+function pickVoice(l){const vs=voicesFor(l),k=vget(VKEY(l));return(k&&vs.find(v=>v.voiceURI===k))||vs[0]||null}
+function isHuText(t){const L=(t.match(/\p{L}/gu)||[]).length||1,a=(t.match(/[áéíóöőúüű]/gi)||[]).length,w=(t.match(/(^|[\s,.(])(és|hogy|nem|egy|van|az|is|vagy|meg|mint|ezt|azt|ha|de|csak|már|még|lehet)(?=[\s,.!?)])/gi)||[]).length;return a/L>0.015||w*45>L}
+/* What a voice should read: no code, links, table lines, list marks, emoji or markdown signs; lines end with a pause */
+function sayText(t){return t.replace(/```[\s\S]*?(```|$)/g,'\n').replace(/`([^`\n]*)`/g,'$1').replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/<[^>]+>/g,' ').replace(/https?:\/\/\S+/g,'')
+ .replace(/^[ \t]*\|?[ \t:|-]*-{2,}[ \t:|-]*$/gm,'').replace(/^[ \t]*\|[ \t]*|[ \t]*\|[ \t]*$/gm,'').replace(/[ \t]*\|[ \t]*/g,', ').replace(/^\s{0,3}#{1,6}\s*/gm,'').replace(/^\s*>\s?/gm,'').replace(/^\s*([-*+•]|\d+[.)])\s+/gm,'')
+ .replace(/(\*\*|__|~~)(\S[\s\S]*?\S|\S)\1/g,'$2').replace(/(^|\W)[*_](\S[^*_\n]*?\S|\S)[*_](?=\W|$)/g,'$1$2').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'')
+ .replace(/[*#~^]|-{3,}|={3,}/g,' ').replace(/\s*->\s*/g,', ').replace(/([^.!?:;,\s])[ \t]*\n/g,'$1.\n').replace(/[ \t]+/g,' ').replace(/\n+/g,'\n').trim()}
+function sayChunks(t){const out=[];let cur='';for(const s of t.match(/[^.!?…\n]+[.!?…]*["”»)]*\s*|\n/g)||[]){if((cur+s).length>220&&cur){out.push(cur.trim());cur=''}cur+=s}if(cur.trim())out.push(cur.trim());return out.filter(x=>/\p{L}|\d/u.test(x))}
+function sayStop(){sayQ=[];try{speechSynthesis.cancel()}catch(e){}if(sayBtn){sayBtn.classList.remove('on');sayBtn=null}}
+function speak(t,btn){const y=window.speechSynthesis;if(!y)return;const again=btn&&btn===sayBtn;sayStop();if(again)return;
+ t=sayText(t);const l=isHuText(t)?'hu':'en',v=pickVoice(l),rate=+(vget('nova.voice.rate')||1);
+ sayQ=sayChunks(t);if(!sayQ.length)return;sayBtn=btn||null;sayBtn?.classList.add('on');
+ const next=()=>{const s=sayQ.shift();if(s==null){if(sayBtn){sayBtn.classList.remove('on');sayBtn=null}return}
+  const u=new SpeechSynthesisUtterance(s);if(v)u.voice=v;u.lang=v?.lang||(l==='hu'?'hu-HU':'en-US');u.rate=rate;u.onend=next;u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')next()};y.speak(u)};
+ setTimeout(next,60)} // a moment after cancel(), or Safari swallows the first sentence
+const IS_MAC=/Mac/.test(navigator.platform||navigator.userAgent)&&!navigator.maxTouchPoints;
+function voiceHTML(){if(!window.speechSynthesis)return'';const sel=l=>{const vs=voicesFor(l),k=vget(VKEY(l));return vs.length?`<div class="item"><span>${l==='hu'?(hu?'Magyar hang':'Hungarian voice'):(hu?'Angol hang':'English voice')}</span><select data-voice="${l}"><option value="">${hu?'A legjobb (magától)':'The best one (automatic)'}${vs[0]?' – '+esc(vs[0].name):''}</option>${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===k?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select></div>`:`<p>${l==='hu'?(hu?'Nincs magyar hang ezen az eszközön. ':'No Hungarian voice on this device. '):(hu?'Nincs angol hang. ':'No English voice. ')}${IS_MAC?(hu?'Rendszerbeállítások, Kisegítő lehetőségek, Felolvasott tartalom, Rendszerhang, Hangok kezelése: tölts le egyet (a „Továbbfejlesztett” vagy „Prémium” a legszebb).':'System Settings, Accessibility, Spoken Content, System voice, Manage Voices: download one (Enhanced or Premium sound best).'):(hu?'Windowson: Gépház, Idő és nyelv, Beszéd, Hangok hozzáadása.':'On Windows: Settings, Time & language, Speech, Add voices.')}</p>`};
+ const r=vget('nova.voice.rate')||'1';
+ return`<h3>${hu?'Felolvasás':'Reading aloud'}</h3><p>${hu?'A hangszóró gomb a válaszok alatt. A „Prémium”, „Továbbfejlesztett” vagy „Natural” hangok szólnak a legszebben.':'The speaker button under the answers. Premium, Enhanced or Natural voices sound best.'}</p>${sel('hu')}${sel('en')}
+ <div class="item"><span>${hu?'Sebesség':'Speed'}<small id="vrateT">${(+r).toFixed(2)}×</small></span><input type="range" id="vrate" min="0.7" max="1.5" step="0.05" value="${r}"></div>
+ <div class="line"><button class="soft" data-vtest="hu">${hu?'Próba (magyar)':'Try (Hungarian)'}</button><button class="soft" data-vtest="en">${hu?'Próba (angol)':'Try (English)'}</button></div>`}
+$('#panel').addEventListener('change',e=>{const s=e.target.closest('[data-voice]');if(s){vset(VKEY(s.dataset.voice),s.value||null);return}if(e.target.id==='vrate')vset('nova.voice.rate',e.target.value)});
+$('#panel').addEventListener('input',e=>{if(e.target.id==='vrate'){const t=$('#vrateT');if(t)t.textContent=(+e.target.value).toFixed(2)+'×'}});
+$('#panel').addEventListener('click',e=>{const b=e.target.closest('[data-vtest]');if(b)speak(b.dataset.vtest==='hu'?'Szia! Én a NovaLLM vagyok. Így hangzik, amikor felolvasom a válaszaimat.':'Hi! I am NovaLLM. This is how I sound when I read my answers aloud.',b)});
 
 /* ==================== settings (only on the Mac version's own page) ==================== */
 const P={hu:{set:'Beállítások',eng:'Motor',engp:'Ez futtatja a modelleket a gépeden.',run:'fut',off:'nem fut',miss:'nincs telepítve',start:'Indítás',get:'Letöltés',addr:'Szerver címe',key:'API-kulcs (ha kell)',use:'Használat',mod:'Modellek',modp:'Írd be a modell nevét, vagy válassz a listából.',down:'Letöltés',stop:'Leállítás',mem:'Memória',memp:'Ezeket minden beszélgetésben tudja. Csevegés közben is megjegyzi, ha így kezded: „Jegyezd meg, hogy...”',add:'Megjegyzés',role:'Hogyan viselkedjen',dev:'Csatlakozás másik gépről',devp:'Telefonról vagy másik gépről a kóddal éred el a modelljeidet.',ton:'Bekapcsolás',toff:'Kikapcsolás',fresh:'Új kód',lan:'Azonos Wi-Fin itt írd be: ',rem:'Eltávolítás',askt:'Beengeded ezt az eszközt?',askp:'Látni fogja az összes beszélgetésedet. Csak akkor engedd be, ha most te írtad be a kódot.',yes:'Engedélyezem',no:'Nem',quit:'Kilépés a NovaLLM-ből',bye:'A NovaLLM leállt. Bezárhatod ezt a lapot.',left:'perc múlva lejár',app:'Indítsd el a NovaLLM-et az Alkalmazások mappából.',
@@ -910,6 +944,7 @@ function drawSetup(){if(!my)return;const asks=my.asks||[],show=open||!!my.asking
  ${(my.problems||[]).map(x=>`<p class="err">${esc(x)}</p>`).join('')}<div class="line" style="margin-top:10px"><button class="soft" data-m="reload">${P.reload}</button></div>
  ${(my.setup||[]).map(x=>`<div class="psetup" data-plugin="${esc(x.id)}"><h4>${esc(x.name)}</h4>${x.help?`<p>${esc(x.help)}</p>`:''}${x.settings.map(v=>`<label class="arg"><span>${esc(v.label)}${v.help?`<small>${esc(v.help)}</small>`:''}</span><input type="${v.secret?'password':'text'}" data-pkey="${esc(v.key)}" data-secret="${v.secret?1:''}" value="${esc(v.value)}" placeholder="${v.set&&v.secret?'••••• '+P.saved:''}" autocapitalize="off" spellcheck="false"></label>`).join('')}<div class="line"><button class="big" data-psave="${esc(x.id)}">${P.save}</button></div></div>`).join('')}
  ${(my.gallery||[]).length?`<h3>${P.gal}</h3><p>${P.galp}</p>${my.gallery.map(g=>`<div class="item"><span>${esc(g.name)}<small>${esc(g.desc)}${g.needs?' · '+P.needs+esc(g.needs):''}</small></span>${g.installed?`<button class="soft" data-m="premove" data-name="${esc(g.id)}" data-confirm>${P.remove}</button>`:`<button class="big" data-m="pinstall" data-name="${esc(g.id)}">${P.inst}</button>`}</div>`).join('')}`:''}
+ ${voiceHTML()}
  <h3>${LOCAL?P.dev:P.devs}</h3><p>${LOCAL?P.devp:P.devsp}</p>
  ${LOCAL&&my.remote&&my.code?`<div class="bigcode">${my.code}</div><p>${Math.ceil(my.until/60)} ${P.left}. ${P.lan}<b>${esc(my.lan)}</b></p>`:''}
  ${(!LOCAL||my.remote)?my.devices.map(d=>`<div class="item"><span>${esc(d.name)}<small>${esc(d.info)}</small></span><button class="soft" data-m="remove" data-id="${d.id}">${P.rem}</button></div>`).join(''):''}

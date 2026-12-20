@@ -8,6 +8,8 @@ The website reads these from GitHub by itself.
 The Outlook plugin answers e-mail and knows your calendar.
 - New: Outlook plugin: reply to an e-mail (reply or reply all), as a draft or sent right away. The original stays quoted under it, like when you press Reply
 - New: Outlook plugin: your calendar, today, tomorrow, a given day or a whole week, repeating meetings included
+- Improved: Reading aloud sounds much better: it picks the nicest voice on your device (Premium, Enhanced, Natural), reads sentence by sentence without stopping halfway, and skips code, links, tables, list marks and emoji
+- New: Settings, Reading aloud: choose the Hungarian and English voice, set the speed, and try them
 
 ## 3.4.1
 The Outlook plugin can read your e-mail now.
