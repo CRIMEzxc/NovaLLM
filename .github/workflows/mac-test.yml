@@ -63,9 +63,11 @@ jobs:
           PORT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.config/NOVA/local.json')))['port'])" 2>/dev/null || echo 8790)
           curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/"
           pgrep -f "NovaLLM.app/Contents/MacOS/NovaLLM" && echo "window app: running"
+          if pgrep -x Safari >/dev/null; then echo "Safari opened: NovaLLM should open in its own window only"; safari=1; fi
           screencapture -x window-${{ runner.arch }}.png || echo "no screenshot"
           # a small copy in the log too, to look at without downloading
           sips -s format jpeg -s formatOptions 55 -Z 1100 window-${{ runner.arch }}.png --out shot.jpg >/dev/null && { echo "SHOT-BEGIN"; base64 -i shot.jpg | tr -d '\n'; echo; echo "SHOT-END"; } || true
+          [ -z "${safari:-}" ]
           osascript -e 'tell application "System Events" to get name of every window of process "NovaLLM"' 2>&1 || true
       - name: Quit it, start it again (opens the running one)
         run: |

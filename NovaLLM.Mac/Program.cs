@@ -47,8 +47,8 @@ public static class Program
             catch (IOException) { await app.DisposeAsync(); continue; } // port in use: try the next one
             Save(port, token);
             Console.WriteLine($"NovaLLM: ready on port {port}");
-            if (quiet && !Console.IsOutputRedirected) Console.WriteLine($"NovaLLM: http://127.0.0.1:{port}/#t={token}"); // not into a log file: the key is secret
-            else Open(port, token);
+            if (!quiet) Open(port, token);
+            else if (!Console.IsOutputRedirected) Console.WriteLine($"NovaLLM: http://127.0.0.1:{port}/#t={token}"); // not into a log file: the key is secret
             Console.WriteLine("NovaLLM: stopped (" + await desk.WaitForQuit() + ")");
             await app.StopAsync(new CancellationTokenSource(800).Token);
             return;
