@@ -43,6 +43,15 @@ jobs:
           echo "--- saved"; cat ~/.config/NOVA/local.json 2>/dev/null || ls -la ~/.config/NOVA || true
           PORT=$(python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.config/NOVA/local.json')))['port'])" 2>/dev/null || echo 8790)
           curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:$PORT/" || echo "page did not answer"
+      - name: The one-command install (what the website offers)
+        if: always()
+        run: |
+          pkill -f NovaLLM.dll || true
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/${{ github.sha }}/installer/install-mac.sh" | bash
+          sleep 15
+          xattr -l /Applications/NovaLLM.app || true
+          tail -4 ~/Library/Logs/NovaLLM.log
+          curl -sS -m 5 -o /dev/null -w "page: %{http_code}\n" "http://127.0.0.1:8790/" || echo "page did not answer"
       - name: Start the launcher directly
         if: always()
         run: |
