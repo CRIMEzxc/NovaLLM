@@ -51,7 +51,11 @@ if ($Mode -eq 'list') {
         $out.Add("$($out.Count + 1). $($when.ToString('yyyy-MM-dd HH:mm'))$flag`n   $who`n   Subject: $($m.Subject)`n   $(Short $m.Body 160)`n   id: $($m.EntryID)")
         if ($out.Count -ge $count) { break }
     }
-    if ($out.Count -eq 0) { "No e-mails found in $which$(if ($find) { " for `"$find`"" })."; exit 0 }
+    if ($out.Count -eq 0) {
+        $what = if ($find) { " for '$find'" } else { '' }
+        "No e-mails found in $which$what."
+        exit 0
+    }
     $note
     "$($out.Count) e-mail(s) in $which, newest first:"
     $out -join "`n"
