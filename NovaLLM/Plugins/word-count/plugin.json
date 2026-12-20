@@ -1,0 +1,32 @@
+{
+  "name": "Word count",
+  "description": "Example of a command plugin. Needs Python.",
+  "version": "1.0",
+  "tools": [
+    {
+      "name": "count_words",
+      "title": "Word counter",
+      "description": "Count the words, characters and lines of a text exactly.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text to count"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "count.py"
+        ],
+        "timeout": 10
+      }
+    }
+  ],
+  "needs": "Python 3"
+}

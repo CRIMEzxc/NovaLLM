@@ -1,0 +1,99 @@
+{
+  "name": "Outlook",
+  "description": "Send e-mail, or save it as a draft, with the Outlook app on this PC.",
+  "version": "1.0",
+  "tools": [
+    {
+      "name": "send_email",
+      "title": "Send e-mail (Outlook)",
+      "description": "Send an e-mail from the user's own Outlook account. Only use it when the user clearly asks you to send an e-mail, and only with the recipient, subject and text the user gave or agreed to. Prefer draft_email when the user hasn't said to send it now.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Recipient e-mail address(es), separated by commas"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line"
+          },
+          "body": {
+            "type": "string",
+            "description": "The text of the e-mail"
+          },
+          "cc": {
+            "type": "string",
+            "description": "Optional: copy to these addresses, separated by commas"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ]
+      },
+      "command": {
+        "run": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "outlook.ps1",
+          "send"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "draft_email",
+      "title": "E-mail draft (Outlook)",
+      "description": "Write an e-mail and save it in the Drafts folder of the user's Outlook, without sending it. Use it when the user asks you to write or prepare an e-mail.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Recipient e-mail address(es), separated by commas"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line"
+          },
+          "body": {
+            "type": "string",
+            "description": "The text of the e-mail"
+          },
+          "cc": {
+            "type": "string",
+            "description": "Optional: copy to these addresses, separated by commas"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ]
+      },
+      "command": {
+        "run": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "outlook.ps1",
+          "draft"
+        ],
+        "timeout": 60
+      }
+    }
+  ],
+  "os": [
+    "windows"
+  ],
+  "help": "Needs the classic Outlook desktop app, signed in. The new Outlook for Windows can't be controlled by other programs."
+}

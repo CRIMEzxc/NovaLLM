@@ -1,0 +1,42 @@
+{
+  "name": "Currency",
+  "description": "Exchange rates from the European Central Bank (frankfurter.dev). No key needed.",
+  "version": "1.0",
+  "needs": "Python 3",
+  "tools": [
+    {
+      "name": "convert_currency",
+      "title": "Exchange rate",
+      "description": "Convert an amount between currencies at today's rate, e.g. EUR to HUF. Use three-letter codes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "description": "How much"
+          },
+          "from": {
+            "type": "string",
+            "description": "From, e.g. EUR"
+          },
+          "to": {
+            "type": "string",
+            "description": "To, e.g. HUF"
+          }
+        },
+        "required": [
+          "amount",
+          "from",
+          "to"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "currency.py"
+        ],
+        "timeout": 30
+      }
+    }
+  ]
+}

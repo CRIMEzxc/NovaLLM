@@ -174,6 +174,22 @@ public sealed class Control
                 if (Hub?.Devices.FirstOrDefault(d => d.Id == Text("id")) is { } device) Hub.RemoveDevice(device);
                 break;
             case "asknew": s.AskNewDevices = On(); Save(); break;
+            case "pinstall":
+                try { _engine.Tools.Install(Text("name")); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { throw new LlmException("Could not install it: " + e.Message); }
+                Save();
+                break;
+            case "premove":
+                try { _engine.Tools.Remove(Text("name")); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw new LlmException("Could not remove it: " + e.Message); }
+                Save();
+                break;
+            case "pset":
+                // name: the plugin, id: the setting, text: the value (an empty value removes it)
+                if (_engine.Tools.Plugins.FirstOrDefault(x => x.Id == Text("name"))?.Settings.Any(x => x.Key == Text("id")) != true) throw new LlmException("Unknown setting.");
+                _engine.Tools.SetSetting(Text("name"), Text("id"), p["text"] is JsonValue pv && pv.TryGetValue<string>(out var raw) ? raw : "");
+                Save();
+                break;
             default: throw new LlmException("Unknown request.");
         }
         return State();
@@ -200,6 +216,20 @@ public sealed class Control
             })]),
             ["problems"] = new JsonArray([.. tools.Plugins.Where(x => x.Problem is not null).Select(x => (JsonNode)(x.Folder + ": " + x.Problem))]),
             ["asks"] = new JsonArray([.. _asks.Select(x => new JsonObject { ["id"] = x.Key, ["title"] = x.Value.Tool.Title, ["source"] = x.Value.Tool.Source, ["detail"] = x.Value.Step.Detail })]),
+            ["gallery"] = new JsonArray([.. tools.Gallery().Select(g => new JsonObject
+            {
+                ["id"] = g.Id, ["name"] = g.Name, ["desc"] = g.Description, ["needs"] = g.Needs, ["installed"] = ToolRegistry.IsInstalled(g.Id)
+            })]),
+            ["setup"] = new JsonArray([.. tools.Plugins.Where(x => x.Problem is null && x.Settings.Count > 0).Select(x => new JsonObject
+            {
+                ["id"] = x.Id, ["name"] = x.Name, ["help"] = x.Help,
+                ["settings"] = new JsonArray([.. x.Settings.Select(v => new JsonObject
+                {
+                    ["key"] = v.Key, ["label"] = v.Label, ["secret"] = v.Secret, ["help"] = v.Help,
+                    ["set"] = tools.GetSetting(x.Id, v.Key) is { Length: > 0 },
+                    ["value"] = v.Secret ? "" : tools.GetSetting(x.Id, v.Key) ?? ""
+                })])
+            })]),
             ["askNew"] = s.AskNewDevices,
             ["devices"] = new JsonArray([.. (Hub?.Devices ?? []).Select(d => new JsonObject { ["id"] = d.Id, ["name"] = d.Name, ["info"] = d.Info })])
         };

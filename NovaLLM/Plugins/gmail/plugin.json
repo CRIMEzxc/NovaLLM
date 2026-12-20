@@ -1,0 +1,150 @@
+{
+  "name": "Gmail",
+  "description": "Search, read, write and send your Gmail.",
+  "version": "1.0",
+  "needs": "Python 3",
+  "settings": [
+    {
+      "key": "GMAIL_ADDRESS",
+      "label": "Gmail address"
+    },
+    {
+      "key": "GMAIL_APP_PASSWORD",
+      "label": "App password",
+      "secret": true
+    }
+  ],
+  "help": "Gmail needs an app password, not your normal password: turn on 2-Step Verification in your Google account, then create one at myaccount.google.com/apppasswords and paste it here.",
+  "tools": [
+    {
+      "name": "gmail_search",
+      "title": "Search Gmail",
+      "description": "Find e-mails in the user's Gmail. Use Gmail search words, e.g. is:unread, from:anna, subject:invoice, newer_than:2d. Returns the newest matches with a number for gmail_read.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Gmail search, e.g. is:unread or from:anna@example.com. Empty: the inbox"
+          },
+          "max": {
+            "type": "integer",
+            "description": "How many, at most 25 (default 10)"
+          }
+        },
+        "required": []
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "gmail.py",
+          "search"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "gmail_read",
+      "title": "Read an e-mail (Gmail)",
+      "description": "Open one e-mail from gmail_search by its number, and get its full text.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The number in [ ] from gmail_search"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "gmail.py",
+          "read"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "gmail_draft",
+      "title": "E-mail draft (Gmail)",
+      "description": "Write an e-mail and save it in the user's Gmail drafts, without sending it. Use it when the user asks you to write or prepare an e-mail.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Recipient e-mail address(es), separated by commas"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line"
+          },
+          "body": {
+            "type": "string",
+            "description": "The text of the e-mail"
+          },
+          "cc": {
+            "type": "string",
+            "description": "Optional: copy to these addresses, separated by commas"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "gmail.py",
+          "draft"
+        ],
+        "timeout": 60
+      }
+    },
+    {
+      "name": "gmail_send",
+      "title": "Send e-mail (Gmail)",
+      "description": "Send an e-mail from the user's Gmail. Only when the user clearly asks to send it now, with the recipient, subject and text they gave or agreed to.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Recipient e-mail address(es), separated by commas"
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject line"
+          },
+          "body": {
+            "type": "string",
+            "description": "The text of the e-mail"
+          },
+          "cc": {
+            "type": "string",
+            "description": "Optional: copy to these addresses, separated by commas"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "gmail.py",
+          "send"
+        ],
+        "timeout": 60
+      }
+    }
+  ]
+}

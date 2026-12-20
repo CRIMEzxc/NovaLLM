@@ -1,0 +1,28 @@
+{
+  "name": "Weather",
+  "description": "Current weather from wttr.in. No key needed.",
+  "version": "1.0",
+  "tools": [
+    {
+      "name": "get_weather",
+      "title": "Weather",
+      "description": "Get the current weather for a city: condition, temperature, wind and humidity. Use it when the user asks about the weather.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City name in English, for example Budapest"
+          }
+        },
+        "required": [
+          "city"
+        ]
+      },
+      "http": {
+        "method": "GET",
+        "url": "https://wttr.in/{city}?format=%l:+%C,+%t+(feels+like+%f),+wind+%w,+humidity+%h&m"
+      }
+    }
+  ]
+}

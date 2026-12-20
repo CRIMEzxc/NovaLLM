@@ -163,6 +163,30 @@
             <Button Content="Reload" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Click="PluginsReload_Click" />
         </StackPanel>
 
+        <!-- The plugins that come with NovaLLM: install with one click, fill in their settings (keys, addresses) here -->
+        <TextBlock Text="Plugin gallery" Style="{StaticResource Section}" />
+        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                   Text="Install them with one click: their tools are switched on, and the model can use them. Some need a key or an address first: press Settings." />
+        <ItemsControl x:Name="GalleryList" Focusable="False" Margin="0,8,0,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}" Padding="0,10,0,8">
+                        <Grid>
+                            <StackPanel Margin="0,0,190,0">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Info}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Button Content="Settings" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="13"
+                                        Visibility="{Binding CanSet, Converter={StaticResource BoolToVis}}" Click="PluginSettings_Click" />
+                                <Button Content="{Binding Action}" Style="{StaticResource SoftButton}" Padding="12,4" FontSize="13" Margin="6,0,0,0" Click="PluginInstall_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
         <TextBlock Text="Shortcuts" Style="{StaticResource Section}" />
         <TextBlock Style="{StaticResource Hint}" LineHeight="22"
                    Text="Ctrl+N new chat,  Ctrl+K search chats,  Ctrl+M models,  Ctrl+D connect a device,  Ctrl+P this PC,  Ctrl+B sidebar,  Ctrl+S save chat as a file,  Esc close or stop" />

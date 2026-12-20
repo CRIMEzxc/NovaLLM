@@ -42,6 +42,7 @@ public partial class SettingsView : UserControl
         MemoryList.ItemsSource = main.State.Memories;
         ToolsSwitch.IsChecked = S.UseTools;
         ShowTools();
+        ShowGallery();
         _ready = true;
     }
 
@@ -161,11 +162,99 @@ public partial class SettingsView : UserControl
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception) { _main!.ShowToast("Could not open the folder: " + ex.Message); }
     }
 
+    // ==================== plugin gallery ====================
+
+    public record GalleryRow(string Id, string Name, string Info, bool Installed, bool CanSet)
+    {
+        public string Action => Installed ? "Remove" : "Install";
+    }
+
+    private void ShowGallery()
+    {
+        var reg = _main!.Engine.Tools;
+        GalleryList.ItemsSource = reg.Gallery().Select(g =>
+        {
+            bool installed = ToolRegistry.IsInstalled(g.Id);
+            return new GalleryRow(g.Id, g.Name, g.Description + (g.Needs.Length > 0 ? "  Needs: " + g.Needs : ""), installed, installed && g.Settings.Count > 0);
+        }).ToList();
+    }
+
+    private void PluginInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: GalleryRow row }) return;
+        var reg = _main!.Engine.Tools;
+        try
+        {
+            if (!row.Installed) reg.Install(row.Id);
+            else if (MessageBox.Show(Window.GetWindow(this)!, $"Remove the {row.Name} plugin and its settings?", "NovaLLM", MessageBoxButton.YesNo) == MessageBoxResult.Yes) reg.Remove(row.Id);
+            else return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { _main.ShowToast("It didn't work: " + ex.Message); return; }
+        _main.SaveSoon();
+        ShowTools();
+        ShowGallery();
+        if (!row.Installed && reg.Plugins.FirstOrDefault(p => p.Id == row.Id) is { Settings.Count: > 0 } plugin) EditSettings(plugin);
+        else _main.ShowToast(row.Installed ? $"{row.Name} removed" : $"{row.Name} installed and switched on");
+    }
+
+    private void PluginSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: GalleryRow row } && _main!.Engine.Tools.Plugins.FirstOrDefault(p => p.Id == row.Id) is { } plugin) EditSettings(plugin);
+    }
+
+    /// <summary>A small window with the plugin's settings. Secret values are never shown again, only replaced.</summary>
+    private void EditSettings(Plugin plugin)
+    {
+        var reg = _main!.Engine.Tools;
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        var title = new TextBlock { Text = plugin.Name + " settings", FontSize = 20, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        panel.Children.Add(title);
+        if (plugin.Help.Length > 0) panel.Children.Add(new TextBlock { Text = plugin.Help, TextWrapping = TextWrapping.Wrap, Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 0, 0, 10) });
+        var boxes = new List<(PluginSetting Setting, Control Box)>();
+        foreach (var s in plugin.Settings)
+        {
+            var label = new TextBlock { Text = s.Label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+            panel.Children.Add(label);
+            if (s.Help.Length > 0) panel.Children.Add(new TextBlock { Text = s.Help, TextWrapping = TextWrapping.Wrap, Style = (Style)FindResource("Hint") });
+            Control box = s.Secret ? new PasswordBox { Padding = new Thickness(8, 6, 8, 6) } : new TextBox { Text = reg.GetSetting(plugin.Id, s.Key) ?? "", Style = (Style)FindResource("FieldBox") };
+            if (s.Secret && reg.GetSetting(plugin.Id, s.Key) is { Length: > 0 }) box.ToolTip = "Saved. Type a new one to replace it.";
+            panel.Children.Add(box);
+            boxes.Add((s, box));
+        }
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("GhostButton"), IsCancel = true };
+        var save = new Button { Content = "Save", Style = (Style)FindResource("PrimaryButton"), Margin = new Thickness(10, 0, 0, 0), IsDefault = true };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(save);
+        panel.Children.Add(buttons);
+        var dialog = new Window
+        {
+            Owner = Window.GetWindow(this), Title = plugin.Name, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Content = panel, ShowInTaskbar = false
+        };
+        dialog.SetResourceReference(Window.BackgroundProperty, "BackBrush");
+        save.Click += (_, _) =>
+        {
+            foreach (var (s, box) in boxes)
+            {
+                var value = box is PasswordBox pb ? pb.Password : ((TextBox)box).Text;
+                if (s.Secret && value.Length == 0) continue; // empty: keep the saved one
+                reg.SetSetting(plugin.Id, s.Key, value);
+            }
+            _main.SaveSoon();
+            dialog.DialogResult = true;
+        };
+        if (dialog.ShowDialog() == true) _main.ShowToast(plugin.Name + " settings saved");
+    }
+
     private void PluginsReload_Click(object sender, RoutedEventArgs e)
     {
         var reg = _main!.Engine.Tools;
         reg.Reload();
         ShowTools();
+        ShowGallery();
         int plugins = reg.Plugins.Count(p => p.Problem is null);
         _main.ShowToast(plugins == 0 ? "No plugins found yet" : $"{plugins} plugin{(plugins == 1 ? "" : "s")} loaded, {reg.All.Count} tools in total");
     }

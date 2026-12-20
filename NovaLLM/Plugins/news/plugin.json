@@ -1,0 +1,34 @@
+{
+  "name": "News",
+  "description": "Fresh headlines from Google News, on any topic.",
+  "version": "1.0",
+  "needs": "Python 3",
+  "tools": [
+    {
+      "name": "news_headlines",
+      "title": "News",
+      "description": "Get today's news headlines, or the latest news about a topic, with links. Use it for anything about current events.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "description": "What about, e.g. 'Formula 1' or 'Budapest'. Empty: top stories"
+          },
+          "language": {
+            "type": "string",
+            "description": "hu or en (default: hu)"
+          }
+        },
+        "required": []
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "news.py"
+        ],
+        "timeout": 30
+      }
+    }
+  ]
+}

@@ -47,6 +47,8 @@ public class AppSettings
     public List<string> ToolsOn { get; set; } = [];
     /// <summary>For these you said "always allow", so it doesn't ask again.</summary>
     public List<string> ToolsTrusted { get; set; } = [];
+    /// <summary>Values filled in for plugins ("gmail/GMAIL_ADDRESS"), encrypted.</summary>
+    public Dictionary<string, string> PluginSettings { get; set; } = [];
 }
 
 /// <summary>A trusted device that has already connected with a code.</summary>

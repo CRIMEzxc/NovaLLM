@@ -1,0 +1,37 @@
+{
+  "name": "Discord",
+  "description": "Post a message to a Discord channel through a webhook.",
+  "version": "1.0",
+  "settings": [
+    {
+      "key": "DISCORD_WEBHOOK_URL",
+      "label": "Webhook address",
+      "secret": true
+    }
+  ],
+  "help": "In Discord: Server settings > Integrations > Webhooks > New Webhook, pick the channel, then Copy Webhook URL and paste it here.",
+  "tools": [
+    {
+      "name": "discord_send",
+      "title": "Post on Discord",
+      "description": "Post a message to the user's Discord channel. Use it when the user asks to send or post something to Discord.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The message (at most 2000 characters)"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "http": {
+        "method": "POST",
+        "url": "{env_DISCORD_WEBHOOK_URL}",
+        "body": "{\"content\": \"{text}\"}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "name": "Telegram",
+  "description": "Send a message to yourself (or a group) with your own Telegram bot.",
+  "version": "1.0",
+  "settings": [
+    {
+      "key": "TELEGRAM_BOT_TOKEN",
+      "label": "Bot token",
+      "secret": true
+    },
+    {
+      "key": "TELEGRAM_CHAT_ID",
+      "label": "Chat id"
+    }
+  ],
+  "help": "In Telegram, talk to @BotFather, send /newbot and copy the token it gives you. Then send any message to your new bot, and get your chat id from @userinfobot.",
+  "tools": [
+    {
+      "name": "telegram_send",
+      "title": "Send on Telegram",
+      "description": "Send a message to the user's Telegram (through their own bot). Use it when the user asks to send or forward something to Telegram, or to their phone.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The message"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "http": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot{env_TELEGRAM_BOT_TOKEN}/sendMessage",
+        "body": "{\"chat_id\": \"{env_TELEGRAM_CHAT_ID}\", \"text\": \"{text}\"}"
+      }
+    }
+  ]
+}

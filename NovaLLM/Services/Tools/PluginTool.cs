@@ -17,6 +17,8 @@ namespace Nova.Services.Tools;
 /// </summary>
 public class Plugin
 {
+    /// <summary>The folder's name, e.g. "gmail". Settings are stored under it.</summary>
+    public string Id => Path.GetFileName(Folder);
     public string Name { get; init; } = "";
     public string Description { get; init; } = "";
     public string Version { get; init; } = "";
@@ -24,11 +26,53 @@ public class Plugin
     public List<PluginTool> Tools { get; } = [];
     /// <summary>If plugin.json is broken, the error text is here.</summary>
     public string? Problem { get; init; }
+    /// <summary>Help for setting it up (e.g. where to get a key).</summary>
+    public string Help { get; init; } = "";
+    /// <summary>What it needs on the computer, e.g. "Python 3".</summary>
+    public string Needs { get; init; } = "";
+    /// <summary>Values you fill in once in NovaLLM (addresses, keys). The plugin gets them as environment variables and as {env_NAME}.</summary>
+    public List<PluginSetting> Settings { get; init; } = [];
+    /// <summary>The systems it works on ("windows", "mac", "linux"); empty: all.</summary>
+    public List<string> Os { get; init; } = [];
+
+    public bool ForThisComputer => Os.Count == 0 || Os.Contains(ThisOs);
+    public static string ThisOs => OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "mac" : "linux";
+
+    /// <summary>Reads only the description part of a plugin.json (for the plugin gallery).</summary>
+    public static Plugin? Peek(string folder)
+    {
+        try
+        {
+            if (JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "plugin.json"))) is not JsonObject o) return null;
+            return new Plugin
+            {
+                Name = (string?)o["name"] ?? Path.GetFileName(folder), Description = (string?)o["description"] ?? "", Version = (string?)o["version"] ?? "",
+                Folder = folder, Help = (string?)o["help"] ?? "", Needs = (string?)o["needs"] ?? "",
+                Os = [.. (o["os"] as JsonArray ?? []).Select(x => ((string?)x ?? "").ToLowerInvariant())],
+                Settings = PluginSetting.From(o["settings"] as JsonArray)
+            };
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException) { return null; }
+    }
+}
+
+/// <summary>One value of a plugin you fill in in NovaLLM, e.g. an e-mail address or an API key.</summary>
+public record PluginSetting(string Key, string Label, bool Secret, string Help)
+{
+    public static List<PluginSetting> From(JsonArray? list) =>
+        [.. (list ?? []).OfType<JsonObject>().Select(s => new PluginSetting((string?)s["key"] ?? "", (string?)s["label"] ?? (string?)s["key"] ?? "", (bool?)s["secret"] ?? false, (string?)s["help"] ?? ""))
+             .Where(s => s.Key.Length > 0)];
 }
 
 public partial class PluginTool : Tool
 {
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(60) };
+
+    /// <summary>The value of a plugin setting (plugin id, key), filled in by the tool registry.</summary>
+    public static Func<string, string, string?> SettingOf { get; set; } = (_, _) => null;
+
+    /// <summary>A setting of this plugin, or an environment variable of the same name.</summary>
+    private string Env(string key) => SettingOf(_plugin.Id, key) is { Length: > 0 } v ? v : Environment.GetEnvironmentVariable(key) ?? "";
     private readonly string _name, _title, _description;
     private readonly JsonObject _parameters;
     private readonly bool _confirm;
@@ -82,8 +126,13 @@ public partial class PluginTool : Tool
                 Name = (string?)o["name"] ?? Path.GetFileName(folder),
                 Description = (string?)o["description"] ?? "",
                 Version = (string?)o["version"] ?? "",
-                Folder = folder
+                Folder = folder,
+                Help = (string?)o["help"] ?? "",
+                Needs = (string?)o["needs"] ?? "",
+                Os = [.. (o["os"] as JsonArray ?? []).Select(x => ((string?)x ?? "").ToLowerInvariant())],
+                Settings = PluginSetting.From(o["settings"] as JsonArray)
             };
+            if (!plugin.ForThisComputer) throw new ToolException("This plugin is for " + string.Join(" and ", plugin.Os) + " only.");
             foreach (var t in o["tools"] as JsonArray ?? throw new ToolException("plugin.json needs a \"tools\" list."))
                 plugin.Tools.Add(new PluginTool(plugin, t as JsonObject ?? throw new ToolException("Every tool must be a JSON object.")));
             if (plugin.Tools.Count == 0) throw new ToolException("The \"tools\" list is empty.");
@@ -110,11 +159,12 @@ public partial class PluginTool : Tool
     private string Fill(string template, JsonObject args, As mode) => Slot().Replace(template, m =>
     {
         var key = m.Groups[1].Value;
-        // {env_HA_TOKEN}: environment variable, so the secret isn't in plugin.json
-        var v = key.StartsWith("env_", StringComparison.Ordinal) ? Environment.GetEnvironmentVariable(key[4..]) ?? "" : Str(args, key);
+        // {env_HA_TOKEN}: a setting you filled in in NovaLLM (or an environment variable), so the secret isn't in plugin.json
+        bool mine = key.StartsWith("env_", StringComparison.Ordinal);
+        var v = mine ? Env(key[4..]) : Str(args, key);
         return mode switch
         {
-            As.Url => Uri.EscapeDataString(v),
+            As.Url => mine ? v.Trim().TrimEnd('/') : Uri.EscapeDataString(v), // your own settings may be whole addresses
             As.Json => JsonSerializer.Serialize(v)[1..^1],
             _ => v.ReplaceLineEndings(" ")
         };
@@ -137,12 +187,14 @@ public partial class PluginTool : Tool
         using var resp = await Http.SendAsync(req, ct);
         var text = await resp.Content.ReadAsStringAsync(ct);
         if (!resp.IsSuccessStatusCode) throw new ToolException($"The server answered {(int)resp.StatusCode}: {Trim(text, 400)}");
-        return Trim(text, 12000);
+        return text.Trim().Length == 0 ? $"Done ({(int)resp.StatusCode})." : Trim(text, 12000);
     }
 
     private async Task<string> RunCommand(JsonObject args, CancellationToken ct)
     {
-        var run = (string?)_command!["run"] ?? throw new ToolException("\"command\" needs \"run\": the program to start.");
+        var run = (_command!["run"] is JsonObject perOs ? (string?)perOs[Plugin.ThisOs] : (string?)_command["run"])
+                  ?? throw new ToolException("\"command\" needs \"run\": the program to start.");
+        if (run == "python" && !OperatingSystem.IsWindows()) run = "python3"; // Macs and Linux call it python3
         var info = new ProcessStartInfo(run)
         {
             WorkingDirectory = _plugin.Folder,
@@ -153,12 +205,20 @@ public partial class PluginTool : Tool
         // Every argument is passed separately, without a shell: the model can't "sneak in" a second command.
         foreach (var a in _command["args"] as JsonArray ?? []) info.ArgumentList.Add(Fill((string?)a ?? "", args, As.Text));
         info.Environment["NOVA_ARGS"] = args.ToJsonString();
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
+        foreach (var s in _plugin.Settings) if (Env(s.Key) is { Length: > 0 } value) info.Environment[s.Key] = value;
+        // Mac: a program started from Finder doesn't see Homebrew's folder
+        if (OperatingSystem.IsMacOS()) info.Environment["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (Environment.GetEnvironmentVariable("PATH") ?? "/usr/bin:/bin");
         var seconds = Math.Clamp((int?)_command["timeout"] ?? 30, 1, 600);
 
         using var p = new Process { StartInfo = info };
         try { p.Start(); }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
-        { throw new ToolException($"Could not start \"{run}\": {e.Message}. Is it installed and on the PATH?"); }
+        {
+            throw new ToolException(run.StartsWith("python")
+                ? "Python 3 is needed for this plugin, but it isn't installed. Get it from python.org (on Windows, tick \"Add python.exe to PATH\"), then try again."
+                : $"Could not start \"{run}\": {e.Message}. Is it installed and on the PATH?");
+        }
         await p.StandardInput.WriteAsync(args.ToJsonString());
         p.StandardInput.Close();
         var outTask = p.StandardOutput.ReadToEndAsync(ct);
@@ -174,7 +234,9 @@ public partial class PluginTool : Tool
         }
         var output = (await outTask).Trim();
         var error = (await errTask).Trim();
-        if (p.ExitCode != 0) return Trim($"It stopped with exit code {p.ExitCode}.\n{error}\n{output}".Trim(), 8000);
+        if (p.ExitCode == 9009 && run.StartsWith("python")) // Windows' "python" placeholder when Python isn't installed
+            throw new ToolException("Python 3 is needed for this plugin, but it isn't installed. Get it from python.org (tick \"Add python.exe to PATH\"), then try again.");
+        if (p.ExitCode != 0) return Trim($"It didn't work (exit code {p.ExitCode}): {output}\n{error}".Trim(), 8000);
         return Trim(output.Length > 0 ? output : error.Length > 0 ? error : "(no output)", 12000);
     }
 }

@@ -1,0 +1,58 @@
+{
+  "name": "Web",
+  "description": "Search the web and read web pages.",
+  "version": "1.0",
+  "needs": "Python 3",
+  "tools": [
+    {
+      "name": "web_search",
+      "title": "Web search",
+      "description": "Search the web (DuckDuckGo) and get the top results with links. Use it when you need current or specific information you don't know.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "What to search for"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "web.py",
+          "search"
+        ],
+        "timeout": 30
+      }
+    },
+    {
+      "name": "web_read",
+      "title": "Read a web page",
+      "description": "Get the readable text of a web page. Use it after web_search, or when the user gives a link.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The full address, starting with https://"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "web.py",
+          "read"
+        ],
+        "timeout": 30
+      }
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "name": "Home Assistant",
+  "description": "Switch lights and devices. Set the HA_TOKEN environment variable to a long-lived access token, and change the address if yours is different.",
+  "version": "1.0",
+  "tools": [
+    {
+      "name": "home_state",
+      "title": "Home: read a device",
+      "description": "Read the current state of one Home Assistant entity, for example light.kitchen or sensor.living_room_temperature.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "entity_id": {
+            "type": "string",
+            "description": "The entity id"
+          }
+        },
+        "required": [
+          "entity_id"
+        ]
+      },
+      "http": {
+        "method": "GET",
+        "url": "{env_HA_URL}/api/states/{entity_id}",
+        "headers": {
+          "Authorization": "Bearer {env_HA_TOKEN}"
+        }
+      }
+    },
+    {
+      "name": "home_action",
+      "title": "Home: switch a device",
+      "description": "Call a Home Assistant service, for example domain light and service turn_on for entity light.kitchen.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "For example light, switch, climate"
+          },
+          "service": {
+            "type": "string",
+            "description": "For example turn_on, turn_off, toggle"
+          },
+          "entity_id": {
+            "type": "string",
+            "description": "The entity id"
+          }
+        },
+        "required": [
+          "domain",
+          "service",
+          "entity_id"
+        ]
+      },
+      "http": {
+        "method": "POST",
+        "url": "{env_HA_URL}/api/services/{domain}/{service}",
+        "headers": {
+          "Authorization": "Bearer {env_HA_TOKEN}"
+        },
+        "body": "{\"entity_id\": \"{entity_id}\"}"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "key": "HA_URL",
+      "label": "Home Assistant address",
+      "help": "For example http://homeassistant.local:8123"
+    },
+    {
+      "key": "HA_TOKEN",
+      "label": "Access token",
+      "secret": true
+    }
+  ],
+  "help": "In Home Assistant: your profile > Security > Long-lived access tokens > Create token, and paste it here."
+}

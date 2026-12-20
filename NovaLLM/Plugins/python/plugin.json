@@ -1,0 +1,32 @@
+{
+  "name": "Python",
+  "description": "Let the model write and run Python code on this computer, to calculate, convert or analyse.",
+  "version": "1.0",
+  "needs": "Python 3",
+  "tools": [
+    {
+      "name": "run_python",
+      "title": "Run Python",
+      "description": "Run a short Python 3 program and get what it prints. Use it for calculations, data, dates and text processing. Print the result. No input is possible.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The Python code"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "run.py"
+        ],
+        "timeout": 70
+      }
+    }
+  ]
+}

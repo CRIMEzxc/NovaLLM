@@ -23,6 +23,7 @@
     <Resource Include="Assets\icon.ico;Assets\icon.png;Assets\Fonts\*.ttf" />
     <EmbeddedResource Include="Assets\*.txt" LogicalName="assets/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web\index.html" LogicalName="web/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Plugins\**\*" LogicalName="plugins/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

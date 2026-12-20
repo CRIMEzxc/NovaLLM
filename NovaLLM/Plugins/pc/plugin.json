@@ -1,0 +1,58 @@
+{
+  "name": "This computer",
+  "description": "Open a web page or copy text on this computer (handy from your phone).",
+  "version": "1.0",
+  "needs": "Python 3",
+  "tools": [
+    {
+      "name": "open_link",
+      "title": "Open a link on the computer",
+      "description": "Open a web address in the browser of the user's computer.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The full address, starting with https://"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "pc.py",
+          "open"
+        ],
+        "timeout": 15
+      }
+    },
+    {
+      "name": "copy_text",
+      "title": "Copy to the computer's clipboard",
+      "description": "Put text on the clipboard of the user's computer, so they can paste it there.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The text to copy"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "pc.py",
+          "copy"
+        ],
+        "timeout": 15
+      }
+    }
+  ]
+}

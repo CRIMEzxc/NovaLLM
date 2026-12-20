@@ -1,0 +1,33 @@
+{
+  "name": "Wikipedia",
+  "description": "Short summaries from Wikipedia.",
+  "version": "1.0",
+  "tools": [
+    {
+      "name": "wikipedia_summary",
+      "title": "Wikipedia",
+      "description": "Get the short summary of a Wikipedia article. Use the exact article title, for example Black hole.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The article title"
+          },
+          "language": {
+            "type": "string",
+            "description": "Wikipedia language code, for example en or hu"
+          }
+        },
+        "required": [
+          "title",
+          "language"
+        ]
+      },
+      "http": {
+        "method": "GET",
+        "url": "https://{language}.wikipedia.org/api/rest_v1/page/summary/{title}"
+      }
+    }
+  ]
+}

@@ -23,5 +23,6 @@
     <Compile Include="..\NovaLLM\Services\Tools\*.cs" LinkBase="Services\Tools" />
     <EmbeddedResource Include="..\NovaLLM\Assets\*.txt" LogicalName="assets/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\NovaLLM\Web\index.html" LogicalName="web/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\NovaLLM\Plugins\**\*" LogicalName="plugins/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

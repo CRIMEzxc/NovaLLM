@@ -1,0 +1,63 @@
+{
+  "name": "Notes",
+  "description": "Your own notes in one file on this computer: add, find and list.",
+  "version": "1.0",
+  "needs": "Python 3",
+  "settings": [
+    {
+      "key": "NOTES_FILE",
+      "label": "Notes file (optional)",
+      "help": "Default: NovaLLM notes.md in your Documents folder"
+    }
+  ],
+  "tools": [
+    {
+      "name": "notes_add",
+      "title": "Add a note",
+      "description": "Save a note for the user, with today's date. Use it when the user asks you to note, write down or save something.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The note"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "notes.py",
+          "add"
+        ],
+        "timeout": 15
+      }
+    },
+    {
+      "name": "notes_find",
+      "title": "Find notes",
+      "description": "Find the user's notes that contain some words, or list the latest notes if no words are given.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to look for. Empty: the latest notes"
+          }
+        },
+        "required": []
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "notes.py",
+          "find"
+        ],
+        "timeout": 15
+      }
+    }
+  ]
+}

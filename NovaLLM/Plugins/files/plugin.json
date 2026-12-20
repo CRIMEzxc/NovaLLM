@@ -1,0 +1,88 @@
+{
+  "name": "Files",
+  "description": "Look through one folder on this computer: list, find and read files (read only).",
+  "version": "1.0",
+  "needs": "Python 3",
+  "settings": [
+    {
+      "key": "FILES_FOLDER",
+      "label": "Folder it may read",
+      "help": "Default: your Documents folder. It can't see anything outside it."
+    }
+  ],
+  "tools": [
+    {
+      "name": "files_list",
+      "title": "List files",
+      "description": "List the files and folders in a folder of the user's documents.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Folder inside the documents folder, e.g. 'Work'. Empty: the top"
+          }
+        },
+        "required": []
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "files.py",
+          "list"
+        ],
+        "timeout": 20
+      }
+    },
+    {
+      "name": "files_find",
+      "title": "Find files",
+      "description": "Find files by name in the user's documents folder.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Part of the file name, e.g. invoice or .pdf"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "files.py",
+          "find"
+        ],
+        "timeout": 30
+      }
+    },
+    {
+      "name": "files_read",
+      "title": "Read a file",
+      "description": "Read a text file (txt, md, csv, json, code...) from the user's documents folder.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The file's path inside the documents folder, as files_list or files_find shows it"
+          }
+        },
+        "required": [
+          "path"
+        ]
+      },
+      "command": {
+        "run": "python",
+        "args": [
+          "files.py",
+          "read"
+        ],
+        "timeout": 20
+      }
+    }
+  ]
+}

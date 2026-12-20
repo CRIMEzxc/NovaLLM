@@ -4,8 +4,9 @@ using Nova.Models;
 namespace Nova.Services.Tools;
 
 /// <summary>
-/// All tools: the built-in ones and those loaded from the plugins folder.
-/// Plugins mappa: %APPDATA%\NOVA\plugins (Macen ~/Library/Application Support/NOVA/plugins).
+/// All tools: the built-in ones and those loaded from the plugins folder
+/// (%APPDATA%\NOVA\plugins on Windows, ~/.config/NOVA/plugins on a Mac).
+/// The plugins that come with NovaLLM are in plugins\_examples; the gallery in Settings installs them with one click.
 /// </summary>
 public class ToolRegistry
 {
@@ -22,7 +23,67 @@ public class ToolRegistry
     public ToolRegistry(AppSettings settings)
     {
         _s = settings;
+        PluginTool.SettingOf = (plugin, key) =>
+            _s.PluginSettings.TryGetValue(plugin + "/" + key, out var v) && StateStore.Unprotect(v) is { } b ? System.Text.Encoding.UTF8.GetString(b) : null;
         Reload();
+    }
+
+    // ==================== the plugin gallery ====================
+
+    private static string ExamplesFolder => Path.Combine(PluginsFolder, "_examples");
+
+    /// <summary>The plugins that come with NovaLLM and work on this computer (installed or not).</summary>
+    public List<Plugin> Gallery()
+    {
+        try
+        {
+            return [.. Directory.GetDirectories(ExamplesFolder).Select(Plugin.Peek).OfType<Plugin>()
+                .Where(p => p.ForThisComputer).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    public static bool IsInstalled(string id) => Directory.Exists(Path.Combine(PluginsFolder, id));
+
+    /// <summary>Copies a plugin from the gallery into the plugins folder and switches its tools on.</summary>
+    public void Install(string id)
+    {
+        var from = Path.Combine(ExamplesFolder, id);
+        if (!SafeId(id) || !Directory.Exists(from)) throw new InvalidOperationException("This plugin is not in the gallery.");
+        var to = Path.Combine(PluginsFolder, id);
+        if (!Directory.Exists(to)) Copy(from, to);
+        Reload();
+        foreach (var t in Plugins.FirstOrDefault(p => p.Id == id)?.Tools ?? []) Set(t, true);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Removes a plugin folder, with its settings.</summary>
+    public void Remove(string id)
+    {
+        if (!SafeId(id)) return;
+        var dir = Path.Combine(PluginsFolder, id);
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        foreach (var k in _s.PluginSettings.Keys.Where(k => k.StartsWith(id + "/")).ToList()) _s.PluginSettings.Remove(k);
+        Reload();
+    }
+
+    /// <summary>Saves a value for a plugin (empty: removes it). Stored encrypted.</summary>
+    public void SetSetting(string id, string key, string value)
+    {
+        if (!SafeId(id) || key.Length is 0 or > 80) return;
+        if (value.Trim().Length == 0) _s.PluginSettings.Remove(id + "/" + key);
+        else _s.PluginSettings[id + "/" + key] = StateStore.Protect(System.Text.Encoding.UTF8.GetBytes(value.Trim()));
+    }
+
+    public string? GetSetting(string id, string key) => PluginTool.SettingOf(id, key);
+
+    private static bool SafeId(string id) => id.Length is > 0 and < 80 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && !id.StartsWith('_');
+
+    private static void Copy(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        foreach (var d in Directory.GetDirectories(from)) Copy(d, Path.Combine(to, Path.GetFileName(d)));
     }
 
     public static IEnumerable<Tool> BuiltIn() => [new ClockTool(), new CalculatorTool()];
@@ -72,17 +133,26 @@ public class ToolRegistry
     /// <summary>The description of the enabled tools for the model. Empty if tools are turned off.</summary>
     public IReadOnlyList<ToolSpec> Specs => _s.UseTools ? [.. _all.Where(IsOn).Select(t => t.Spec)] : [];
 
-    /// <summary>Example plugins for the _examples folder, so there is something to copy. These are not loaded.</summary>
+    /// <summary>
+    /// The plugins that come with NovaLLM (NovaLLM/Plugins, built into the program) go into the _examples folder.
+    /// It is rewritten when NovaLLM is updated, so new plugins appear in the gallery. Folders starting with _ are not loaded.
+    /// </summary>
     private static void WriteExamples()
     {
-        var dir = Path.Combine(PluginsFolder, "_examples");
-        if (Directory.Exists(dir)) return;
-        foreach (var (name, files) in PluginExamples.All)
+        var version = typeof(ToolRegistry).Assembly.GetName().Version?.ToString() ?? "";
+        var stamp = Path.Combine(ExamplesFolder, ".version");
+        if (File.Exists(stamp) && File.ReadAllText(stamp) == version) return;
+        var asm = typeof(ToolRegistry).Assembly;
+        foreach (var name in asm.GetManifestResourceNames().Where(n => n.StartsWith("plugins/")))
         {
-            var d = Path.Combine(dir, name);
-            Directory.CreateDirectory(d);
-            foreach (var (file, text) in files) File.WriteAllText(Path.Combine(d, file), text);
+            var rel = name["plugins/".Length..].Replace('\\', '/');
+            var file = Path.Combine([ExamplesFolder, .. rel.Split('/')]);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            using var input = asm.GetManifestResourceStream(name)!;
+            using var output = File.Create(file);
+            input.CopyTo(output);
         }
         File.WriteAllText(Path.Combine(PluginsFolder, "README.txt"), PluginExamples.Readme);
+        File.WriteAllText(stamp, version);
     }
 }
