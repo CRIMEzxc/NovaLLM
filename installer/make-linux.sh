@@ -6,7 +6,7 @@ arch="$1"; version="$2"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/out/linux-$arch/novallm"
 rm -rf "$out"; mkdir -p "$out"
-dotnet publish "$root/NovaLLM.Mac/NovaLLM.Mac.csproj" -c Release -r "linux-$arch" --self-contained true \
+dotnet publish "$root/NovaLLM.Mac/NovaLLM.Mac.csproj" -c Release -r "linux-$arch" --self-contained true -p:UseAppHost=true \
   -p:Version="$version" -p:DebugType=none -o "$out"
 cp "$root/icon.png" "$out/novallm.png"
 cp "$root/installer/linux-launcher.sh" "$out/novallm"
