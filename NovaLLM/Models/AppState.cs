@@ -47,6 +47,8 @@ public class AppSettings
     public List<string> ToolsOn { get; set; } = [];
     /// <summary>For these you said "always allow", so it doesn't ask again.</summary>
     public List<string> ToolsTrusted { get; set; } = [];
+    /// <summary>Plugins you removed: they are not put back by themselves (all the others come installed).</summary>
+    public List<string> PluginsRemoved { get; set; } = [];
     /// <summary>Values filled in for plugins ("gmail/GMAIL_ADDRESS"), encrypted.</summary>
     public Dictionary<string, string> PluginSettings { get; set; } = [];
 }

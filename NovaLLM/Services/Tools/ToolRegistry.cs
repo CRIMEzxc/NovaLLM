@@ -44,6 +44,28 @@ public class ToolRegistry
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
     }
 
+    /// <summary>Whether a plugin has every value it asks for (account, key...).</summary>
+    private static bool Ready(Plugin p) => p.Settings.All(x => x.Optional || PluginTool.SettingOf(p.Id, x.Key) is { Length: > 0 });
+
+    /// <summary>
+    /// Every plugin that comes with NovaLLM is installed by itself (only the ones for this computer),
+    /// except the ones you removed. Returns the ones installed now.
+    /// </summary>
+    private static List<string> InstallAll(List<string> removed)
+    {
+        var done = new List<string>();
+        if (!Directory.Exists(ExamplesFolder)) return done;
+        foreach (var from in Directory.GetDirectories(ExamplesFolder))
+        {
+            var id = Path.GetFileName(from);
+            if (!SafeId(id) || removed.Contains(id) || Directory.Exists(Path.Combine(PluginsFolder, id))) continue;
+            if (Plugin.Peek(from) is not { ForThisComputer: true }) continue;
+            try { Copy(from, Path.Combine(PluginsFolder, id)); done.Add(id); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return done;
+    }
+
     public static bool IsInstalled(string id) => Directory.Exists(Path.Combine(PluginsFolder, id));
 
     /// <summary>Copies a plugin from the gallery into the plugins folder and switches its tools on.</summary>
@@ -52,6 +74,7 @@ public class ToolRegistry
         var from = Path.Combine(ExamplesFolder, id);
         if (!SafeId(id) || !Directory.Exists(from)) throw new InvalidOperationException("This plugin is not in the gallery.");
         var to = Path.Combine(PluginsFolder, id);
+        _s.PluginsRemoved.Remove(id);
         if (!Directory.Exists(to)) Copy(from, to);
         Reload();
         foreach (var t in Plugins.FirstOrDefault(p => p.Id == id)?.Tools ?? []) Set(t, true);
@@ -64,6 +87,7 @@ public class ToolRegistry
         if (!SafeId(id)) return;
         var dir = Path.Combine(PluginsFolder, id);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        if (Directory.Exists(Path.Combine(ExamplesFolder, id)) && !_s.PluginsRemoved.Contains(id)) _s.PluginsRemoved.Add(id); // so it isn't put back
         foreach (var k in _s.PluginSettings.Keys.Where(k => k.StartsWith(id + "/")).ToList()) _s.PluginSettings.Remove(k);
         Reload();
     }
@@ -74,6 +98,12 @@ public class ToolRegistry
         if (!SafeId(id) || key.Length is 0 or > 80) return;
         if (value.Trim().Length == 0) _s.PluginSettings.Remove(id + "/" + key);
         else _s.PluginSettings[id + "/" + key] = StateStore.Protect(System.Text.Encoding.UTF8.GetBytes(value.Trim()));
+        // Everything it needs is filled in now: its tools switch on (unless you switched some off before)
+        if (Plugins.FirstOrDefault(p => p.Id == id) is { } pl && pl.Settings.Any(x => !x.Optional) && Ready(pl) && !pl.Tools.Any(IsOn))
+        {
+            foreach (var t in pl.Tools) Set(t, true);
+            Changed?.Invoke();
+        }
     }
 
     public string? GetSetting(string id, string key) => PluginTool.SettingOf(id, key);
@@ -93,11 +123,13 @@ public class ToolRegistry
     {
         var plugins = new List<Plugin>();
         List<(string Id, HashSet<string> OldTools)> updated = [];
+        List<string> added = [];
         try
         {
             Directory.CreateDirectory(PluginsFolder);
             WriteExamples();
             updated = UpdateInstalled();
+            added = InstallAll(_s.PluginsRemoved);
             foreach (var dir in Directory.GetDirectories(PluginsFolder).Order(StringComparer.OrdinalIgnoreCase))
             {
                 if (Path.GetFileName(dir).StartsWith('_') || !File.Exists(Path.Combine(dir, "plugin.json"))) continue; // _examples and the like
@@ -114,6 +146,11 @@ public class ToolRegistry
         }
         Plugins = plugins;
         _all = all;
+        // Plugins that came installed by themselves: their tools are on, once they have what they need
+        // (a plugin that needs an account or a key switches on when you fill that in)
+        foreach (var id in added)
+            if (plugins.FirstOrDefault(p => p.Id == id) is { } pl && Ready(pl))
+                foreach (var t in pl.Tools) Set(t, true);
         // A plugin you use got new tools in the update: switch those on too (the old ones stay as you set them)
         foreach (var (id, old) in updated)
         {

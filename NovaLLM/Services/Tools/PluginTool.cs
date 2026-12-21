@@ -57,10 +57,12 @@ public class Plugin
 }
 
 /// <summary>One value of a plugin you fill in in NovaLLM, e.g. an e-mail address or an API key.</summary>
-public record PluginSetting(string Key, string Label, bool Secret, string Help)
+/// <summary>A value a plugin asks for. Optional ones have a default ("optional": true, or help that starts with "Default:").</summary>
+public record PluginSetting(string Key, string Label, bool Secret, string Help, bool Optional = false)
 {
     public static List<PluginSetting> From(JsonArray? list) =>
-        [.. (list ?? []).OfType<JsonObject>().Select(s => new PluginSetting((string?)s["key"] ?? "", (string?)s["label"] ?? (string?)s["key"] ?? "", (bool?)s["secret"] ?? false, (string?)s["help"] ?? ""))
+        [.. (list ?? []).OfType<JsonObject>().Select(s => new PluginSetting((string?)s["key"] ?? "", (string?)s["label"] ?? (string?)s["key"] ?? "", (bool?)s["secret"] ?? false, (string?)s["help"] ?? "",
+                (bool?)s["optional"] ?? ((string?)s["help"] ?? "").StartsWith("Default:", StringComparison.OrdinalIgnoreCase)))
              .Where(s => s.Key.Length > 0)];
 }
 

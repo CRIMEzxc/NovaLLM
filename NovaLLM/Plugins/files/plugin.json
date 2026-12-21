@@ -7,7 +7,8 @@
     {
       "key": "FILES_FOLDER",
       "label": "Folder it may read",
-      "help": "Default: your Documents folder. It can't see anything outside it."
+      "help": "Default: your Documents folder. It can't see anything outside it.",
+      "optional": true
     }
   ],
   "tools": [

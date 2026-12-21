@@ -7,7 +7,8 @@
     {
       "key": "NOTES_FILE",
       "label": "Notes file (optional)",
-      "help": "Default: NovaLLM notes.md in your Documents folder"
+      "help": "Default: NovaLLM notes.md in your Documents folder",
+      "optional": true
     }
   ],
   "tools": [
