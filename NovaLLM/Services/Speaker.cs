@@ -16,7 +16,8 @@ public static partial class Speaker
     public static void Stop() { try { _voice?.Speak("", 3); } catch (Exception e) when (IsVoiceProblem(e)) { /* already went quiet */ } }
 
     /// <summary>The chosen voice names ("" = the nicest) and speed (-5 … 5). Set from the settings.</summary>
-    public static string VoiceHu { get; set; } = "", VoiceEn { get; set; } = "";
+    public static string VoiceHu { get; set; } = "";
+    public static string VoiceEn { get; set; } = "";
     public static int Rate { get; set; }
 
     /// <summary>The voices for a language ("hu" or "en"), nicest first, by name.</summary>
