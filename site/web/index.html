@@ -642,6 +642,45 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .dock i.tm{background:#1d1f21!important;border:1px solid #666}
 .keyhint{position:absolute;left:50%;top:200px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#fff;font:600 22px system-ui;z-index:6}.keyhint kbd{background:#f2f2f2;color:#222;border-radius:10px;padding:10px 16px;box-shadow:0 4px 0 #999,0 14px 30px rgb(0 0 0/.4);font:700 22px system-ui}
 .mt .ttl{flex:1;text-align:center;margin-right:44px;font:600 12px system-ui;color:#ccc}
+.pz{font:13px/1.45 var(--body)}.pz .mt .ttl{flex:1;text-align:center;margin-right:44px;font:600 12px system-ui;color:#ccc}
+.pz-side{position:absolute;left:0;top:30px;bottom:0;width:170px;background:#16121f;padding:14px 10px;display:grid;align-content:start;gap:6px}
+.pz-logo{display:flex;align-items:center;gap:8px;font:700 14px var(--title);margin-bottom:6px}.pz-logo i{width:16px;height:16px;border-radius:5px;background:linear-gradient(135deg,#ffae57,#ff5277)}
+.pz-new{background:linear-gradient(90deg,#ffae57,#ff6b8b);color:#2a1206;border-radius:9px;padding:7px;text-align:center;font-weight:600;font-size:12px}
+.pz-c{padding:6px 8px;border-radius:7px;color:#a79fb8;font-size:12px}.pz-c.on{background:#251e33;color:#fff}
+.pz-main{position:absolute;left:170px;right:0;top:30px;bottom:0;background:radial-gradient(60% 50% at 50% 30%,rgb(142 92 255/.12),transparent 70%),#120d1e}
+.pz-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:12px;color:#cfc8e0}.pz-top span{border:1px solid #32274a;border-radius:8px;padding:4px 9px}
+.pz-gear{font-size:16px;color:#cfc8e0}
+.pz-msgs{position:absolute;left:24px;right:24px;top:52px;bottom:64px;display:flex;flex-direction:column;gap:10px;justify-content:flex-end}
+.pz-me{align-self:flex-end;background:#2b2140;border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:70%}
+.pz-ai{display:flex;gap:10px;align-items:flex-start;max-width:88%;line-height:1.5}.pz-star{flex:none;width:18px;height:18px;margin-top:2px;background:conic-gradient(from 45deg,#ffae57,#ff5277,#ffae57);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.pz-tool{align-self:flex-start;font-size:11.5px;color:#cfc8e0;border:1px solid #32274a;border-radius:20px;padding:4px 11px;display:flex;gap:7px;align-items:center}.pz-tool i{width:7px;height:7px;border-radius:50%;background:#5bd68a}
+.pz-ask{align-self:center;width:330px;background:#1c1628;border:1px solid #3a2f55;border-radius:14px;padding:14px 16px;box-shadow:0 18px 40px rgb(0 0 0/.45)}
+.pz-ask h5{margin:0 0 6px;font:700 15px var(--title)}.pz-ask b{display:block;font-size:13px}.pz-ask p{margin:6px 0 10px;font-size:11.5px;color:#a79fb8}
+.pz-ask div{display:flex;gap:6px;justify-content:flex-end}.pz-ask div span{border:1px solid #3a2f55;border-radius:8px;padding:5px 10px;font-size:12px}.pz-ask .y{background:linear-gradient(90deg,#ffae57,#ff6b8b);color:#2a1206;border:0;font-weight:700}
+.pz-in{position:absolute;left:24px;right:24px;bottom:16px;height:38px;border:1px solid #32274a;border-radius:12px;background:#17121f;display:flex;align-items:center;padding:0 6px 0 14px}.pz-in span{flex:1;color:#f5f0ff}
+.pz-in b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffae57,#ff5277);color:#2a1206}
+.pz-panel{position:absolute;right:0;top:30px;bottom:0;width:340px;background:#1a1526;border-left:1px solid #2e2541;padding:16px 16px;box-shadow:-20px 0 40px rgb(0 0 0/.35)}
+.pz-panel h4{margin:0 0 6px;font:700 15px var(--title)}
+.pz-row{display:flex;align-items:center;gap:10px;padding:5px 4px;border-bottom:1px solid #261f36}.pz-row>div:nth-child(2){flex:1}.pz-row b{display:block;font-size:13px}.pz-row small{font-size:11px;color:#a79fb8}
+.pz-pi{width:28px;height:28px;border-radius:8px;background:#251e33;display:grid;place-items:center}.pz-pi svg{width:18px;height:18px}
+.pz-sw{width:34px;height:20px;border-radius:12px;background:#3a3150;position:relative;transition:background .25s}.pz-sw:after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .25s}
+.pz-sw.on{background:linear-gradient(90deg,#ffae57,#ff6b8b)}.pz-sw.on:after{transform:translateX(14px)}
+.pz-set{font-size:11px;border:1px solid #ffae57;color:#ffcf9c;border-radius:7px;padding:3px 8px}
+.pz-form{margin-top:10px;background:#211a30;border:1px solid #3a2f55;border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.pz-form label{display:grid;gap:3px;font-size:11px;color:#a79fb8}.pz-form label span{display:block;min-height:24px;border:1px solid #3a2f55;border-radius:8px;padding:4px 8px;color:#fff;font-size:12.5px;background:#17121f}
+.pz-save{justify-self:end;background:linear-gradient(90deg,#ffae57,#ff6b8b);color:#2a1206;border-radius:8px;padding:5px 14px;font-weight:700;font-size:12px}
+.hit{filter:brightness(1.25);transform:scale(.96)}
+.pdl{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:13px;color:var(--a1);border:1px solid color-mix(in srgb,var(--a1) 40%,transparent);border-radius:10px;padding:6px 12px;text-decoration:none;transition:background .2s,transform .2s}
+.pdl:hover{background:color-mix(in srgb,var(--a1) 14%,transparent);transform:translateY(-1px)}.pdl+.pdl{margin-left:6px}
+.plug .on1{display:inline-block;font-size:11px;color:#5bd68a;margin-left:8px;vertical-align:middle}
+.pall{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 22px}
+.aibar{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:12px 14px;margin-bottom:12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--a1) 30%,transparent);background:linear-gradient(120deg,color-mix(in srgb,var(--a1) 10%,transparent),color-mix(in srgb,var(--a2,#8e5cff) 12%,transparent));overflow:hidden}
+.aibar.live{border-color:#5bd68a66;background:linear-gradient(120deg,rgb(91 214 138/.10),color-mix(in srgb,var(--a2,#8e5cff) 10%,transparent))}
+.aibar.live .aitxt b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#5bd68a;margin-right:8px;box-shadow:0 0 0 0 #5bd68a;animation:aiping 1.8s infinite}
+@keyframes aiping{70%{box-shadow:0 0 0 8px rgb(91 214 138/0)}100%{box-shadow:0 0 0 0 rgb(91 214 138/0)}}
+.aitxt{display:grid;gap:2px;min-width:0;flex:1 1 220px}.aitxt b{font-size:14.5px}.aitxt small{color:var(--dim);font-size:12.5px;line-height:1.4}
+.aibtns{display:flex;gap:8px;flex-wrap:wrap}.aibtns button{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:11px;font-size:13.5px}.aibtns small{opacity:.7;font-size:11px}
+.aiprog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgb(255 255 255/.06)}.aiprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),#ff5277);transition:width .3s}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
@@ -690,7 +729,7 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 <section class="page" id="p-chatbot"><div class="wrap bot"><div class="talk"><div id="blog" role="log" aria-live="polite"></div><div class="sug" id="sug"></div><form class="ask" id="askf"><input id="askq" aria-label="Your question" placeholder="Ask about NovaLLM" autocomplete="off" maxlength="1500"><button aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 12l7-7 7 7"/></svg></button></form></div>
  <aside class="brain"><h2>Want a real AI?</h2><p>These answers are ready-made, so they are instant and stay on topic. For anything else, talk to a model on your own computer.</p><a class="opt" href="#connect"><b>Connect to your PC</b><small>Type the code from NovaLLM and chat with your models right here.</small></a><a class="opt" href="#download"><b>Get NovaLLM</b><small>Free for Windows and Mac.</small></a><p>What you type in this chat is not sent anywhere.</p></aside></div></section>
 
-<section class="page" id="p-plugins"><div class="wrap"><div class="head"><h1>Plugins</h1><p>Give the model new skills: your mail, your messages, the news, the web. Install them in NovaLLM with one click, under Settings, Tools and plugins, Plugin gallery.</p></div><div id="plugs"></div><div id="plugown"></div></div></section>
+<section class="page" id="p-plugins"><div class="wrap"><div class="head"><h1>Plugins</h1><p>Give the model new skills: your mail and calendar, your messages, the news, the web. They all come installed with NovaLLM and switch on by themselves; the ones that need an account switch on once you fill it in.</p></div><div id="plugs"></div><div id="plugown"></div></div></section>
 
 <section class="page" id="p-blog"><div class="wrap"><div class="head"><h1>Blog</h1><p>Tips, guides and news about running AI on your own computer.</p></div><div class="posts" id="posts"></div></div></section>
 
@@ -1566,7 +1605,7 @@ const termScene=(linux)=>{const cmd=linux?'curl -fsSL https://raw.githubusercont
   if(k.dterm)k.dterm.style.transform=`translateY(${t>3&&t<4?-Math.abs(Math.sin((t-3)*6.2))*14:0}px)`;
   let o=prompt;if(t>=5.4)o+=cmd;else o+='▌';
   if(t>=6){o+='\nNovaLLM: downloading the newest version'+(linux?' for Linux (x64)...':'...');const pct=Math.round(seg(t,6.4,11.6)*100),bar='#'.repeat(Math.round(pct/2.5));o+='\n'+bar.padEnd(40,' ')+' '+pct+'%'}
-  if(t>=12)o+=`\nNovaLLM 3.3.1 is installed: ${where}`;
+  if(t>=12)o+=`\nNovaLLM is installed: ${where}`;
   if(t>=12.6)o+='\nIt is starting: NovaLLM opens in its own window in a few seconds.';
   if(t>=13.4)o+='\n'+prompt+'▌';
   if(k.out._t!==o){k.out.textContent=o;k.out._t=o}
@@ -1762,7 +1801,7 @@ const PI={mail:'<rect x="14" y="26" width="72" height="50" rx="8"/><path d="M16 
  pc:'<rect x="14" y="20" width="72" height="46" rx="6"/><path d="M38 80h24M50 66v14"/>',home:'<path d="M16 48L50 20l34 28M26 42v38h48V42"/>',sun:'<circle cx="50" cy="50" r="16"/><path d="M50 14v10M50 76v10M14 50h10M76 50h10M25 25l7 7M68 68l7 7M75 25l-7 7M32 68l-7 7"/>',
  book:'<path d="M50 28c-10-8-26-8-34-4v52c8-4 24-4 34 4 10-8 26-8 34-4V24c-8-4-24-4-34 4zM50 28v52"/>',news:'<rect x="14" y="20" width="72" height="60" rx="6"/><path d="M26 34h48M26 46h22M26 58h22M58 46h16v16H58z"/>'};
 const PLUGS=[['Gmail','mail','Search, read, draft and send your Gmail.','Gmail address and an app password · Python 3'],
- ['Outlook','mail','Read your newest e-mails, draft and send, with the Outlook app on your PC or Mac. Nothing leaves your computer.','Classic Outlook (Windows) or Legacy Outlook (Mac)'],
+ ['Outlook','mail','Your mail and calendar: read, answer, draft and send, with the Outlook app on your PC or Mac. Nothing leaves your computer.','Classic Outlook (Windows) or Legacy Outlook (Mac)'],
  ['Telegram','chat','Send a message to your phone through your own Telegram bot.','A bot token from @BotFather'],
  ['Discord','chat','Post a message to a Discord channel.','A webhook address'],
  ['News','news','Fresh headlines on any topic, with links.','Python 3'],
@@ -1777,8 +1816,53 @@ const PLUGS=[['Gmail','mail','Search, read, draft and send your Gmail.','Gmail a
  ['Wikipedia','book','Short summaries from Wikipedia.',''],
  ['Word count','note','Counts words and characters in a text.','Python 3']];
 const plugIcon=k=>`<svg viewBox="0 0 100 100" aria-hidden="true">${PI[k]||PI.code}</svg>`;
-$('#plugs').innerHTML=`<div class="plugs">${PLUGS.map(([n,i,d,need])=>`<div class="plug rv"><div class="pi">${plugIcon(i)}</div><h3>${n}</h3><p>${d}</p>${need?`<small>Needs: ${need}</small>`:''}</div>`).join('')}</div>
+/* ---------- plugins: a short video of how they work ---------- */
+const PLUGSCENE=(()=>{const rows=[['Outlook','mail','Mail and calendar',1],['Web','globe','Search and read pages',1],['Weather','sun','Forecast for any place',1],['Notes','note','Your notes, in one file',1],['Python','code','Calculates and analyses',1],['Gmail','mail','Needs your address',0]];
+ return{dur:27,
+ steps:[[0,'Every plugin is there','They come installed with NovaLLM: mail and calendar, the web, notes, weather and more. Nothing to download.'],[7,'Set up the ones with an account','Gmail, Telegram, Discord and Home Assistant need your address or key once. Fill it in, and the plugin switches on.'],[13,'Just ask','The model uses the plugins by itself. Before it does anything, it asks you, on your computer or on your phone.']],
+ html:html`<div class="os-bg mac"></div>
+ <div class="mw dark pz" style="left:40px;top:30px;width:880px;height:480px"><div class="mt"><i></i><i></i><i></i><span class="ttl">NovaLLM</span></div>
+  <div class="pz-side"><div class="pz-logo"><i></i>NovaLLM</div><div class="pz-new">New chat</div><div class="pz-c on">Today</div><div class="pz-c">Trip ideas</div><div class="pz-c">Budget sheet</div></div>
+  <div class="pz-main"><div class="pz-top"><span>qwen3.5:4b</span><b class="pz-gear" k="gear">⚙</b></div>
+   <div class="pz-msgs"><div class="pz-me" k="me">What’s on my calendar today?</div>
+    <div class="pz-ask" k="ask"><h5>Let this tool run?</h5><b>Look at the calendar (Outlook)</b><p>The model wants to use it. Only allow it if you asked for this.</p><div><span>No</span><span>Always allow</span><span class="y" k="allow">Yes</span></div></div>
+    <div class="pz-tool" k="tool"><i></i>Look at the calendar (Outlook) · 3 events</div>
+    <div class="pz-ai" k="ai"><i class="pz-star"></i><span k="bot"></span></div></div>
+   <div class="pz-in"><span k="input"></span><b k="send">↑</b></div></div>
+  <div class="pz-panel" k="panel"><h4>Tools and plugins</h4>
+   ${rows.map(([n,i,d,on],x)=>`<div class="pz-row" k="r${x}"><div class="pz-pi">${plugIcon(i)}</div><div><b>${n}</b><small>${d}</small></div>${on?`<i class="pz-sw on"></i>`:`<span class="pz-set" k="gmSet">Set up</span><i class="pz-sw" k="gmTog"></i>`}</div>`).join('')}
+   <div class="pz-form" k="form"><label>Gmail address<span k="fAddr"></span></label><label>App password<span k="fPw"></span></label><span class="pz-save" k="fSave">Save</span></div></div>
+ </div>${CUR}`,
+ cursor:[[0,[700,480]],[5.6,[700,480]],[6.8,'gmSet'],[8,'gmSet'],[8.6,'fAddr'],[11.2,'fSave'],[12.2,'fSave'],[13.4,'input'],[15.4,'send'],[16.2,'send'],[17.4,'allow'],[18.5,'allow'],[20,[760,470]],[27,[760,470]]],
+ clicks:[7.8,11.8,15.9,18],
+ cam:[[0,480,270,.2],[1.6,690,250,.55],[6.6,690,300,.65],[12.6,690,300,.6],[13.4,420,380,.5],[16.4,440,300,.5],[19,440,280,.4],[27,480,270,.25]],
+ render(t,k){
+  const pOut=t>=12.9&&t<13.4?1-seg(t,12.9,13.4):t<13.4?1:0;vis(k.panel,t<13.4?Math.min(eo(seg(t,.3,.9)),pOut):0,0,0,40);
+  for(let i=0;i<6;i++)vis(k['r'+i],eo(seg(t,.9+i*.35,1.4+i*.35)),10);
+  vis(k.gmSet,t<11.9?1:0,0);k.gmTog.classList.toggle('on',t>=12.2);
+  vis(k.form,t>=8.1&&t<12.4?Math.min(eo(seg(t,8.1,8.5)),1-seg(t,12.1,12.4)):0,-6);
+  typed(k.fAddr,'you@gmail.com',seg(t,8.8,10),t>=8.8&&t<10.2);typed(k.fPw,'••••••••••••••••',seg(t,10.3,11.1),t>=10.3&&t<11.2);
+  k.fSave.classList.toggle('hit',t>=11.7&&t<12);k.gmSet.classList.toggle('hit',t>=7.7&&t<8);
+  typed(k.input,'What’s on my calendar today?',seg(t,13.8,15.4),t>=13.6&&t<15.9);if(t>=15.95)typed(k.input,'',1,true);
+  vis(k.me,t>=15.95?eo(seg(t,15.95,16.3)):0,10);
+  vis(k.ask,t>=16.5&&t<18.3?Math.min(eo(seg(t,16.5,16.9)),1-seg(t,18.05,18.3)):0,10,.05);k.allow.classList.toggle('hit',t>=17.9&&t<18.2);
+  vis(k.tool,t>=18.4?eo(seg(t,18.4,18.8)):0,8);
+  vis(k.ai,t>=19?eo(seg(t,19,19.3)):0,8);
+  typed(k.bot,'You have 3 meetings today: 9:30 team stand-up (Teams), 13:00 lunch with Anna, and 16:00 the project review in room 2. Want me to draft a note for the review?',seg(t,19.3,24.6),t>=19.3&&t<24.8)}}})();
+PLUGSCENE.chapters=PLUGSCENE.steps.map(x=>[x[0],x[1]]);
+
+const PIDS={"Gmail": "gmail", "Outlook": "outlook", "Telegram": "telegram", "Discord": "discord", "News": "news", "Web": "web", "Notes": "notes", "Files": "files", "Python": "python", "Currency": "currency", "This computer": "pc", "Home Assistant": "home-assistant", "Weather": "weather", "Wikipedia": "wikipedia", "Word count": "word-count"},PREL=`https://github.com/${GH_REPO}/releases/latest/download/`;
+const pdl=(id,label='Download')=>`<a class="pdl" href="${PREL}plugin-${id}.zip" data-pdl="${id}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>${label}</a>`;
+$('#plugs').innerHTML=`<div class="pall"><a class="big" href="${PREL}NovaLLM-Plugins.zip" data-pdl="all">Download all plugins (.zip)</a><button type="button" class="ghost" data-pwatch>▶ Watch how they work</button></div>
+ <div class="tut" id="ptut"><div class="player" id="plugP"><div class="pin"><div class="screen"><div class="stage" id="plugS"></div><div class="capt"></div><div class="bigplay"><i><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></i></div></div>
+  <div class="ctl"><button class="pp" aria-label="Play"></button><span class="chap"></span><div class="track"><div><span class="fill"></span><span class="knob"></span></div></div><span class="time"></span></div></div></div><ol class="slist" id="pslist"></ol></div>
+ <div class="plugs">${PLUGS.map(([n,i,d,need])=>{const id=PIDS[n];return`<div class="plug rv"><div class="pi">${plugIcon(i)}</div><h3>${n}<span class="on1">● built in</span></h3><p>${d}</p>${need?`<small>Needs: ${need}</small>`:''}<div>${id==='outlook'?pdl('outlook','Windows')+pdl('outlook-mac','Mac'):pdl(id)}</div></div>`}).join('')}</div>
  <p class="plnote">Every plugin asks you before it sends anything or runs a program, and shows what it is about to do. Keys you type in are stored encrypted on your computer.</p>`;
+{const pp=new Player($('#plugP'),$('#plugS')),pl=$('#pslist');pl.innerHTML=PLUGSCENE.steps.map((x,i)=>`<li data-i="${i}"><span><b>${esc(x[1])}</b>${esc(x[2])}</span></li>`).join('');
+ pp.onChap=ci=>[...pl.children].forEach((li,i)=>{li.classList.toggle('on',i===ci);li.classList.toggle('ok',i<ci)});pp.load(PLUGSCENE);
+ pl.onclick=e=>{const li=e.target.closest('li');if(!li)return;pp.seek(PLUGSCENE.steps[+li.dataset.i][0]+.01);if(!pp.on){pp.held=false;pp.play()}};
+ $('[data-pwatch]').onclick=()=>{glide(center($('#plugP')),1000);pp.held=false;pp.seek(0);pp.play()};
+ document.querySelectorAll('[data-pdl]').forEach(a=>a.addEventListener('click',()=>toast('Downloading. Plugins already come with NovaLLM: this is for sharing, or to put one in the plugins folder by hand.')))}
 $('#plugown').innerHTML=`<h2 class="sec" style="margin-top:56px">Make your own</h2><p class="txt" style="color:var(--dim)">A plugin is a folder with one <code>plugin.json</code> file. A tool can call a web address, or run a program such as a Python script. Put the folder in the plugins folder (Settings, Open plugins folder) and press Reload.</p>
 <pre class="plcode"><code>{
   "name": "Weather",
@@ -1813,5 +1897,45 @@ const cmdBox=(id,cmd,text,os)=>`<div class="rec" id="${id}"><span class="badge">
  mark($('#p-download'))}}
 window.__nova={tutP,setOS};
 })();
+/* ---------- chatbot: a real AI that runs in your browser (WebGPU, with WebLLM) ----------
+   Off until you turn it on: the model downloads once (the browser keeps it), then everything runs on your
+   own graphics chip, so nothing you type leaves your device. Without WebGPU the ready-made answers stay. */
+const WEBAI={eng:null,id:null,loading:false,hist:[]};
+const AIM={fast:{q16:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',size:'about 300 MB',name:'Fast'},smart:{q16:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',size:'about 900 MB',name:'Smart'}};
+const aiGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},aiSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+$('#blog').insertAdjacentHTML('beforebegin',`<div class="aibar" id="aibar"><div class="aitxt"><b>Ready-made answers</b><small>Turn on a real AI that runs in your browser: free, private, no account.</small></div><div class="aibtns"><button type="button" class="soft" data-ai="fast">⚡ Fast <small>${AIM.fast.size}</small></button><button type="button" class="big" data-ai="smart">✦ Smart <small>${AIM.smart.size}</small></button></div><div class="aiprog" hidden><i></i></div></div>`);
+const aibar=$('#aibar'),aiTxt=aibar.querySelector('.aitxt'),aiBtns=aibar.querySelector('.aibtns'),aiProg=aibar.querySelector('.aiprog');
+function aiState(title,sub){aiTxt.innerHTML=`<b>${title}</b><small>${sub}</small>`}
+async function aiStart(kind){if(WEBAI.loading||WEBAI.eng)return;
+ if(!navigator.gpu){aiState('Your browser can’t run it','It needs WebGPU: Chrome or Edge on a computer, or Safari 26. The ready-made answers still work.');aiBtns.hidden=true;return}
+ let ad=null;try{ad=await navigator.gpu.requestAdapter()}catch(e){}
+ if(!ad){aiState('No graphics chip found for it','WebGPU is off or not supported on this device. The ready-made answers still work.');aiBtns.hidden=true;return}
+ const m=AIM[kind]||AIM.fast,id=ad.features.has('shader-f16')?m.q16:m.q32;WEBAI.loading=true;aiBtns.hidden=true;aiProg.hidden=false;aiState(`Getting the ${m.name} AI ready…`,'The first time it downloads the model ('+m.size+'). After that it starts in seconds.');
+ try{const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+  WEBAI.eng=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>{aiProg.firstElementChild.style.width=Math.round((r.progress||0)*100)+'%';const p=Math.round((r.progress||0)*100);aiState(`Getting the ${m.name} AI ready… ${p}%`,/cache/i.test(r.text||'')?'Loading it from your browser.':'Downloading it once ('+m.size+'). Keep this page open.')}});
+  WEBAI.id=id;aiSet('nova.webai',kind);aiProg.hidden=true;aiBar(kind);say1('ai',mdx(`The ${m.name.toLowerCase()} AI is on. It runs on your own device now, so ask me anything, in any language.`))}
+ catch(e){WEBAI.eng=null;aiProg.hidden=true;aiBtns.hidden=false;aiState('It didn’t start',esc(String(e?.message||e).slice(0,160))+'. The ready-made answers still work.')}
+ finally{WEBAI.loading=false}}
+function aiBar(kind){aibar.classList.add('live');aiState(`Real AI on: ${AIM[kind].name}`,'Runs in your browser, on your graphics chip. Nothing you type is sent anywhere.');aiBtns.innerHTML=`<button type="button" class="soft" data-ai="off">Back to ready answers</button>`;aiBtns.hidden=false}
+aibar.addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(!b)return;const k=b.dataset.ai;
+ if(k==='off'){try{WEBAI.eng?.unload?.()}catch(x){}WEBAI.eng=null;WEBAI.hist=[];aiSet('nova.webai',null);aibar.classList.remove('live');aiState('Ready-made answers','Turn on a real AI that runs in your browser: free, private, no account.');aiBtns.innerHTML=`<button type="button" class="soft" data-ai="fast">⚡ Fast <small>${AIM.fast.size}</small></button><button type="button" class="big" data-ai="smart">✦ Smart <small>${AIM.smart.size}</small></button>`;return}
+ aiStart(k)});
+const AI_SYS=`You are Nova, the friendly helper on the website of NovaLLM, made by NOVALabs. You run inside the visitor's web browser.
+NovaLLM is a free app (Windows, Mac, Linux, Android) for chatting with open AI models that run on the user's own computer, with an engine such as Ollama or LM Studio. Chats stay on the computer. A phone can join with a code. Plugins (Outlook mail and calendar, Gmail, web search, notes, weather and more) come installed. It is free, with no account.
+Answer in the language the visitor writes in. Be short, warm and concrete (a few sentences, a list when it helps). If facts below answer the question, use them; for anything about NovaLLM that they don't cover, say you are not sure instead of guessing. For general questions, just help. Links in the facts like (#download) are pages of this website.`;
+const _oldAnswer=answer;
+answer=async function(q){if(!WEBAI.eng)return _oldAnswer(q);
+ if(talking){stopIt=true;try{WEBAI.eng.interruptGenerate()}catch(e){}return}q=q.trim();if(!q)return;$('#askq').value='';say1('me',q);talking=true;stopIt=false;
+ const facts=rank(q).slice(0,4).map(k=>`- ${k[0]} ${k[2]}`).join('\n');
+ const msgs=[{role:'system',content:AI_SYS+(facts?'\n\nFacts about NovaLLM:\n'+facts:'')},...WEBAI.hist.slice(-6),{role:'user',content:q}];
+ const d=say1('ai','');d.classList.add('live');let out='';
+ try{const st=await WEBAI.eng.chat.completions.create({messages:msgs,stream:true,temperature:.5,max_tokens:500});
+  for await(const c of st){if(stopIt){try{WEBAI.eng.interruptGenerate()}catch(e){}break}out+=c.choices?.[0]?.delta?.content||'';d.lastElementChild.innerHTML=mdx(out);blog.scrollTop=1e9}}
+ catch(e){out=out||('Something went wrong: '+String(e?.message||e).slice(0,140))}
+ d.lastElementChild.innerHTML=mdx(out||'…');d.classList.remove('live');blog.scrollTop=1e9;talking=false;
+ WEBAI.hist.push({role:'user',content:q},{role:'assistant',content:out});chips(rank(q).slice(0,3).map(x=>x[0]))};
+/* turned on last time: start it again when the chatbot page is opened (from the browser's cache, quickly) */
+{const k=aiGet('nova.webai');if(k&&AIM[k]){const go=()=>{if(!$('#p-chatbot').hidden&&!WEBAI.eng&&!WEBAI.loading)aiStart(k)};new MutationObserver(go).observe($('#p-chatbot'),{attributes:true,attributeFilter:['hidden']});go()}}
+{const a=document.querySelector('#p-chatbot .brain');if(a){a.querySelector('h2').textContent='Want a real AI?';a.querySelector('p').textContent='Turn one on above: it runs right in your browser, on your own graphics chip, and nothing leaves your device. Or talk to the bigger models on your own computer.'}}
 
 </script></body></html>

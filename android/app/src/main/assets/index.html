@@ -914,10 +914,16 @@ en:{set:'Settings',eng:'Engine',engp:'This runs the models on your computer.',ru
 /* The settings panel: the Mac page's own (my.*) and on a connected phone (set.*). The same code on the computer serves both (Remote/Control.cs). */
 const PF=LOCAL?'my.':'set.';
 let my=null,open=false,names=null,results={},runOpen=null;const box=()=>$('#panel>div');
+/* While you type in a box, pick from a list or press a button in the panel, it isn't redrawn: the update waits until you are done */
+let pDown=false;const setupBusy=()=>{const a=document.activeElement,b=box();return pDown||!!(b&&a&&b.contains(a)&&(a.tagName==='TEXTAREA'||a.tagName==='SELECT'||(a.tagName==='INPUT'&&!/^(range|checkbox|radio|button)$/.test(a.type))))};
+const flushSetup=()=>{if(drawSetup.wait&&!setupBusy())drawSetup()};
+$('#panel').addEventListener('pointerdown',()=>{pDown=true},true);addEventListener('pointerup',()=>{if(pDown){pDown=false;setTimeout(flushSetup,80)}},true);addEventListener('pointercancel',()=>{pDown=false},true);
+$('#panel').addEventListener('focusout',()=>setTimeout(flushSetup,200));
 async function setup(m='get',p){const r=await ask(PF+m,p);if(r&&typeof r==='object'&&!Array.isArray(r)&&'provider'in r){my=r;drawSetup()}return r}
 const sw=(m,on,extra='')=>`<button class="sw" role="switch" aria-checked="${!!on}" data-m="${m}" data-on="${on?'':'1'}" ${extra}><i></i></button>`;
 function argsForm(t){const ps=t.params?.properties||{},req=t.params?.required||[];return Object.entries(ps).map(([k,v])=>`<label class="arg"><span>${esc(k)}${req.includes(k)?' *':''}<small>${esc(v.description||'')}</small></span><input type="${v.type==='number'||v.type==='integer'?'number':'text'}" data-arg="${esc(k)}" data-type="${esc(v.type||'string')}" autocapitalize="off" spellcheck="false"></label>`).join('')}
 function drawSetup(){if(!my)return;const asks=my.asks||[],show=open||!!my.asking||asks.length>0||(LOCAL&&!my.provider);$('#panel').hidden=!show;if(!show)return;
+ if(!my.asking&&!asks.length&&setupBusy()){drawSetup.wait=true;return}drawSetup.wait=false; // never redraw under your hands (it updates every few seconds)
  const b=box(),f=document.activeElement,keep=b.contains(f)&&f.id?[f.id,f.selectionStart]:null,vals={};b.querySelectorAll('input,textarea').forEach(i=>{if(i.id)vals[i.id]=i.value;else if(i.dataset.pkey)vals['pk:'+i.closest('[data-plugin]').dataset.plugin+':'+i.dataset.pkey]=i.value;else if(i.dataset.arg)vals['arg:'+i.closest('[data-tool]').dataset.tool+':'+i.dataset.arg]=i.value});const top=b.scrollTop;
  if(my.phone)drawPhone(b);
  else if(my.asking)b.innerHTML=`<h2>${P.askt}</h2><h3>${esc(my.asking)}</h3><p>${P.askp}</p><div class="line"><button class="soft" data-m="allow">${P.no}</button><button class="big" data-m="allow" data-on="1">${P.yes}</button></div>`;

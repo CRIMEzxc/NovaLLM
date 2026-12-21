@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Nova</RootNamespace>
     <AssemblyName>NovaLLM</AssemblyName>
-    <Version>3.4.2</Version>
+    <Version>3.5.0</Version>
     <Company>NOVALabs</Company>
     <Authors>NOVALabs</Authors>
     <Product>NovaLLM</Product>

@@ -4,6 +4,13 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.5.0
+Every plugin comes installed, and the settings stay still while you use them.
+- New: Every plugin comes installed and switched on. The ones that need an account (Gmail, Telegram, Discord, Home Assistant) switch on as soon as you fill it in. A plugin you remove stays removed
+- Fixed: The settings panel no longer redraws while you type, pick from a list or press a button: boxes stopped closing and losing what you typed every few seconds
+- New: On the website, every plugin can be downloaded by itself, or all of them in one .zip, and a short video shows how plugins work
+- New: The website's chatbot can turn on a real AI that runs in your browser (Chrome, Edge, Safari 26), free and private
+
 ## 3.4.2
 The Outlook plugin answers e-mail and knows your calendar.
 - New: Outlook plugin: reply to an e-mail (reply or reply all), as a draft or sent right away. The original stays quoted under it, like when you press Reply
