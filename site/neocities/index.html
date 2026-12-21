@@ -1902,7 +1902,7 @@ window.__nova={tutP,setOS};
    Off until you turn it on: the model downloads once (the browser keeps it), then everything runs on your
    own graphics chip, so nothing you type leaves your device. Without WebGPU the ready-made answers stay. */
 const WEBAI={eng:null,id:null,loading:false,hist:[]};
-const AIM={fast:{q16:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',size:'about 300 MB, English',name:'Fast'},smart:{q16:'Qwen2.5-3B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-3B-Instruct-q4f32_1-MLC',size:'about 1.7 GB, any language',name:'Smart'}};
+const AIM={fast:{q16:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',size:'about 300 MB, English',name:'Fast'},smart:{q16:'gemma-2-2b-it-q4f16_1-MLC',q32:'gemma-2-2b-it-q4f32_1-MLC',size:'about 1.5 GB, any language',name:'Smart'}};
 const aiGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},aiSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 $('#blog').insertAdjacentHTML('beforebegin',`<div class="aibar" id="aibar"><div class="aitxt"><b>Ready-made answers</b><small>Turn on a real AI that runs in your browser: free, private, no account.</small></div><div class="aibtns"><button type="button" class="soft" data-ai="fast">⚡ Fast <small>${AIM.fast.size}</small></button><button type="button" class="big" data-ai="smart">✦ Smart <small>${AIM.smart.size}</small></button></div><div class="aiprog" hidden><i></i></div></div>`);
 const aibar=$('#aibar'),aiTxt=aibar.querySelector('.aitxt'),aiBtns=aibar.querySelector('.aibtns'),aiProg=aibar.querySelector('.aiprog');
@@ -1923,13 +1923,14 @@ aibar.addEventListener('click',e=>{const b=e.target.closest('[data-ai]');if(!b)r
  aiStart(k)});
 const AI_SYS=`You are Nova, the friendly helper on the website of NovaLLM, made by NOVALabs. You run inside the visitor's web browser.
 NovaLLM is a free app (Windows, Mac, Linux, Android) for chatting with open AI models that run on the user's own computer, with an engine such as Ollama or LM Studio. Chats stay on the computer. A phone can join with a code. Plugins (Outlook mail and calendar, Gmail, web search, notes, weather and more) come installed. It is free, with no account.
-Answer in the language the visitor writes in. Be short, warm and concrete (a few sentences, a list when it helps). If facts below answer the question, use them; for anything about NovaLLM that they don't cover, say you are not sure instead of guessing. For general questions, just help. Links in the facts like (#download) are pages of this website.`;
+Answer in the language the visitor writes in, in simple, correct sentences. Be short and concrete (2-4 sentences, or a short list). For questions about NovaLLM, use ONLY the facts below: restate them in the visitor's language. If the facts don't cover it, say you are not sure and point to the Help page. Never invent buttons, links or features. For general questions, just help. Links in the facts like (#download) are pages of this website.`;
 const _oldAnswer=answer;
 answer=async function(q){if(!WEBAI.eng)return _oldAnswer(q);
  if(talking){stopIt=true;try{WEBAI.eng.interruptGenerate()}catch(e){}return}q=q.trim();if(!q)return;$('#askq').value='';say1('me',q);talking=true;stopIt=false;
  if(WEBAI.kind==='fast'&&/[áéíóöőúüűäöüßñçàèìòù]/i.test(q)&&!WEBAI.hinted){WEBAI.hinted=true;toast('The fast AI is best in English. For other languages, turn on Smart.')}
- const facts=rank(q).slice(0,4).map(k=>`- ${k[0]} ${k[2]}`).join('\n');
- const msgs=[{role:'system',content:AI_SYS+(facts?'\n\nFacts about NovaLLM:\n'+facts:'')},...WEBAI.hist.slice(-6),{role:'user',content:q}];
+ const ESS=['What is NovaLLM?','Is it free?','How do I connect my phone?','Is it private?','Which model should I start with?'],hit=rank(q).slice(0,3),more=KB.filter(k=>ESS.includes(k[0])&&!hit.includes(k)),facts=[...hit,...more].slice(0,7).map(k=>`- ${k[0]} ${k[2].replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')}`).join('\n');
+ const sys=AI_SYS+(facts?'\n\nFacts about NovaLLM:\n'+facts:''),gem=/^gemma/i.test(WEBAI.id||''); // Gemma has no system message: the instructions go before the question
+ const msgs=gem?[...WEBAI.hist.slice(-4),{role:'user',content:sys+'\n\nThe visitor asks: '+q}]:[{role:'system',content:sys},...WEBAI.hist.slice(-6),{role:'user',content:q}];
  const d=say1('ai','');d.classList.add('live');let out='';
  try{const st=await WEBAI.eng.chat.completions.create({messages:msgs,stream:true,temperature:.5,max_tokens:500});
   for await(const c of st){if(stopIt){try{WEBAI.eng.interruptGenerate()}catch(e){}break}out+=c.choices?.[0]?.delta?.content||'';d.lastElementChild.innerHTML=mdx(out);blog.scrollTop=1e9}}
