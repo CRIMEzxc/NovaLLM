@@ -1935,7 +1935,7 @@ answer=async function(q){if(!WEBAI.eng)return _oldAnswer(q);
  d.lastElementChild.innerHTML=mdx(out||'…');d.classList.remove('live');blog.scrollTop=1e9;talking=false;
  WEBAI.hist.push({role:'user',content:q},{role:'assistant',content:out});chips(rank(q).slice(0,3).map(x=>x[0]))};
 /* turned on last time: start it again when the chatbot page is opened (from the browser's cache, quickly) */
-{const k=aiGet('nova.webai');if(k&&AIM[k]){const go=()=>{if(!$('#p-chatbot').hidden&&!WEBAI.eng&&!WEBAI.loading)aiStart(k)};new MutationObserver(go).observe($('#p-chatbot'),{attributes:true,attributeFilter:['hidden']});go()}}
+{const k=aiGet('nova.webai');if(k&&AIM[k]){const go=()=>{if($('#p-chatbot').classList.contains('on')&&!WEBAI.eng&&!WEBAI.loading)aiStart(k)};new MutationObserver(go).observe($('#p-chatbot'),{attributes:true,attributeFilter:['class']});go()}}
 {const a=document.querySelector('#p-chatbot .brain');if(a){a.querySelector('h2').textContent='Want a real AI?';a.querySelector('p').textContent='Turn one on above: it runs right in your browser, on your own graphics chip, and nothing leaves your device. Or talk to the bigger models on your own computer.'}}
 
 </script></body></html>
