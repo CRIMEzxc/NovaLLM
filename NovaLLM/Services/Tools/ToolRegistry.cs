@@ -163,7 +163,7 @@ public class ToolRegistry
 
     public Tool? Find(string name) => _all.FirstOrDefault(t => t.Name == name);
 
-    public bool IsOn(Tool t) => t.OnByDefault ? !_s.ToolsOff.Contains(t.Name) : _s.ToolsOn.Contains(t.Name);
+    public bool IsOn(Tool t) => !(_s.WorkMode && t.Internet) && (t.OnByDefault ? !_s.ToolsOff.Contains(t.Name) : _s.ToolsOn.Contains(t.Name));
 
     public void Set(Tool t, bool on)
     {

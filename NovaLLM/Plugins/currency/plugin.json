@@ -1,7 +1,7 @@
 {
   "name": "Currency",
   "description": "Exchange rates from the European Central Bank (frankfurter.dev). No key needed.",
-  "version": "1.0",
+  "version": "1.1",
   "needs": "Python 3",
   "tools": [
     {
@@ -38,5 +38,6 @@
         "timeout": 30
       }
     }
-  ]
+  ],
+  "internet": true
 }

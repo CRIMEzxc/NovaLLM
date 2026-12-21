@@ -104,6 +104,19 @@ public class ChatEngine
         return chat;
     }
 
+    /// <summary>A new chat that starts with an answer from NovaLLM (e.g. the morning briefing). You can go on from there.</summary>
+    public Chat AddNote(string title, string text)
+    {
+        var chat = new Chat { Title = title };
+        chat.Messages.Add(new ChatMessage { Role = "assistant", Content = text });
+        State.Chats.Add(chat);
+        chat.Touch();
+        ListChanged?.Invoke();
+        ChatChanged?.Invoke(chat);
+        SaveNeeded?.Invoke();
+        return chat;
+    }
+
     public void Delete(Chat chat)
     {
         Stop(chat);
@@ -218,6 +231,8 @@ public class ChatEngine
         var toolNote = "";
         try
         {
+            if (State.Settings.WorkMode && !Provider.IsLocal)
+                throw new LlmException($"Work mode is on: NovaLLM only uses engines on this computer or its network, and {Provider.BaseUrl} is outside. Turn work mode off in Settings, or pick Ollama or LM Studio.");
             if (!Status.Running && await Start() is { } problem) throw new LlmException(problem);
             cts.Token.ThrowIfCancellationRequested();
             var s = State.Settings;

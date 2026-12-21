@@ -1,7 +1,7 @@
 {
   "name": "Wikipedia",
   "description": "Short summaries from Wikipedia.",
-  "version": "1.0",
+  "version": "1.1",
   "tools": [
     {
       "name": "wikipedia_summary",
@@ -29,5 +29,6 @@
         "url": "https://{language}.wikipedia.org/api/rest_v1/page/summary/{title}"
       }
     }
-  ]
+  ],
+  "internet": true
 }

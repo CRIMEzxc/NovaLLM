@@ -56,7 +56,40 @@ public partial class SettingsView : UserControl
         RateSlider.Value = S.VoiceRate;
         ShowRate();
         AutoReadSwitch.IsChecked = S.AutoRead;
+        WorkSwitch.IsChecked = S.WorkMode;
+        BriefAt.Text = S.BriefAt;
+        BriefStatus.Text = main.Control.Brief.Status;
+        main.Control.Brief.Changed += BriefChanged;
+        Unloaded += (_, _) => main.Control.Brief.Changed -= BriefChanged;
         _ready = true;
+    }
+
+    // ---- morning briefing ----
+    private void BriefChanged() => Dispatcher.InvokeAsync(() => { if (_main is not null) BriefStatus.Text = _main.Control.Brief.Status; });
+
+    private void BriefAt_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_main is null || BriefAt.Text.Trim() == S.BriefAt) return;
+        try { _main.Control.Brief.SetTime(BriefAt.Text); _main.SaveSoon(); }
+        catch (Services.LlmException x) { _main.ShowToast(x.Message); BriefAt.Text = S.BriefAt; }
+    }
+
+    private void BriefNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        _main.Control.Brief.Now();
+        _main.ShowToast("Writing your briefing: it appears as a new chat in a minute.");
+    }
+
+    // ---- work mode ----
+    private async void Work_Click(object sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        bool on = WorkSwitch.IsChecked == true;
+        try { await _main.Control.Handle("workmode", new System.Text.Json.Nodes.JsonObject { ["on"] = on }); }
+        catch (Exception x) when (x is Services.LlmException or InvalidOperationException or IOException) { _main.ShowToast(x.Message); }
+        ShowTools();
+        _main.ShowToast(on ? "Work mode is on: nothing leaves this computer and its network." : "Work mode is off.");
     }
 
     // ---- e-mail assistant ----

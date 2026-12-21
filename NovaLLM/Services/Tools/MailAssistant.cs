@@ -74,6 +74,12 @@ public sealed partial class MailAssistant
             Changed?.Invoke();
             return;
         }
+        if (S.WorkMode && !_engine.Provider.IsLocal)
+        {
+            Status = "Work mode is on, and the engine is outside this computer and its network.";
+            Changed?.Invoke();
+            return;
+        }
         if (!_engine.Status.Running || S.Model.Length == 0)
         {
             Status = "Waiting for the engine and a model.";

@@ -33,7 +33,12 @@ public sealed class Control
         engine.StatusChanged += Changed;
         Mail = new MailAssistant(engine);
         Mail.Changed += Save;
+        Brief = new Briefing(engine);
+        Brief.Changed += Save;
     }
+
+    /// <summary>The morning briefing, if you switched it on.</summary>
+    public Briefing Brief { get; }
 
     /// <summary>Answers new e-mail by itself, if you switched it on.</summary>
     public MailAssistant Mail { get; }
@@ -139,6 +144,14 @@ public sealed class Control
                 s.System = Text("text");
                 Save();
                 break;
+            case "workmode":
+                s.WorkMode = On();
+                _engine.Tools.Reload();
+                if (Hub is { Enabled: true } hub) { hub.Stop(); _ = hub.Start(); } // drop the relay connections now (work mode) or open them again
+                Save();
+                break;
+            case "briefat": Brief.SetTime(Text("text")); break;
+            case "briefnow": Brief.Now(); break;
             case "mailauto": Mail.SetMode(Text("text")); break;
             case "mailevery":
                 if (p["value"] is not JsonValue mv || !mv.TryGetValue<int>(out var every) || every is < 1 or > 120) throw new LlmException("Pick between 1 and 120 minutes.");
@@ -243,6 +256,8 @@ public sealed class Control
                     ["value"] = v.Secret ? "" : tools.GetSetting(x.Id, v.Key) ?? ""
                 })])
             })]),
+            ["work"] = s.WorkMode, ["engineLocal"] = _engine.Provider.IsLocal,
+            ["brief"] = new JsonObject { ["at"] = s.BriefAt, ["status"] = Brief.Status, ["ready"] = tools.Find("list_events") is not null },
             ["mail"] = new JsonObject
             {
                 ["mode"] = s.MailAuto, ["every"] = Mail.Every, ["name"] = s.MailName, ["status"] = Mail.Status,

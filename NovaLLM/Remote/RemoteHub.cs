@@ -193,6 +193,8 @@ public class RemoteHub
         int wait = 2;
         while (!ct.IsCancellationRequested)
         {
+            // work mode: nothing goes through the internet relays, phones connect on the same network only
+            if (_api.Settings.WorkMode) { try { await Task.Delay(TimeSpan.FromSeconds(3), ct); } catch (OperationCanceledException) { return; } continue; }
             using var link = new MqttLink(broker);
             link.Received += (topic, payload) => OnMessage(link, topic, payload, ct);
             try

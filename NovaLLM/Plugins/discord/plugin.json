@@ -1,7 +1,7 @@
 {
   "name": "Discord",
   "description": "Post a message to a Discord channel through a webhook.",
-  "version": "1.0",
+  "version": "1.1",
   "settings": [
     {
       "key": "DISCORD_WEBHOOK_URL",
@@ -33,5 +33,6 @@
         "body": "{\"content\": \"{text}\"}"
       }
     }
-  ]
+  ],
+  "internet": true
 }

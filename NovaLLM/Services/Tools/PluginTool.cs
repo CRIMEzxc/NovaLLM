@@ -32,6 +32,8 @@ public class Plugin
     public string Needs { get; init; } = "";
     /// <summary>Values you fill in once in NovaLLM (addresses, keys). The plugin gets them as environment variables and as {env_NAME}.</summary>
     public List<PluginSetting> Settings { get; init; } = [];
+    /// <summary>It uses the internet ("internet": true in plugin.json): off in work mode.</summary>
+    public bool Internet { get; init; }
     /// <summary>The systems it works on ("windows", "mac", "linux"); empty: all.</summary>
     public List<string> Os { get; init; } = [];
 
@@ -49,7 +51,7 @@ public class Plugin
                 Name = (string?)o["name"] ?? Path.GetFileName(folder), Description = (string?)o["description"] ?? "", Version = (string?)o["version"] ?? "",
                 Folder = folder, Help = (string?)o["help"] ?? "", Needs = (string?)o["needs"] ?? "",
                 Os = [.. (o["os"] as JsonArray ?? []).Select(x => ((string?)x ?? "").ToLowerInvariant())],
-                Settings = PluginSetting.From(o["settings"] as JsonArray)
+                Settings = PluginSetting.From(o["settings"] as JsonArray), Internet = (bool?)o["internet"] ?? false
             };
         }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException) { return null; }
@@ -88,6 +90,7 @@ public partial class PluginTool : Tool
     public override bool Confirm => _confirm;
     public override string Source => _plugin.Name;
     public override bool OnByDefault => false;
+    public override bool Internet => _plugin.Internet;
     public string Kind => _command is not null ? "command" : "http";
 
     private PluginTool(Plugin plugin, JsonObject o)
@@ -132,7 +135,8 @@ public partial class PluginTool : Tool
                 Help = (string?)o["help"] ?? "",
                 Needs = (string?)o["needs"] ?? "",
                 Os = [.. (o["os"] as JsonArray ?? []).Select(x => ((string?)x ?? "").ToLowerInvariant())],
-                Settings = PluginSetting.From(o["settings"] as JsonArray)
+                Settings = PluginSetting.From(o["settings"] as JsonArray),
+                Internet = o["internet"] is JsonValue iv && iv.TryGetValue<bool>(out var inet) && inet
             };
             if (!plugin.ForThisComputer) throw new ToolException("This plugin is for " + string.Join(" and ", plugin.Os) + " only.");
             foreach (var t in o["tools"] as JsonArray ?? throw new ToolException("plugin.json needs a \"tools\" list."))

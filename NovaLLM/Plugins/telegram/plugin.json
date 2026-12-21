@@ -1,7 +1,7 @@
 {
   "name": "Telegram",
   "description": "Send a message to yourself (or a group) with your own Telegram bot.",
-  "version": "1.0",
+  "version": "1.1",
   "settings": [
     {
       "key": "TELEGRAM_BOT_TOKEN",
@@ -37,5 +37,6 @@
         "body": "{\"chat_id\": \"{env_TELEGRAM_CHAT_ID}\", \"text\": \"{text}\"}"
       }
     }
-  ]
+  ],
+  "internet": true
 }

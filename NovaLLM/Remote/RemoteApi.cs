@@ -9,6 +9,8 @@ namespace Nova.Remote;
 public class RemoteApi
 {
     private readonly ChatEngine _engine;
+    /// <summary>The settings (the hub reads work mode from here).</summary>
+    public Nova.Models.AppSettings Settings => _engine.State.Settings;
     private readonly Dispatcher _ui;
     private readonly List<Func<JsonObject, Task>> _watchers = [];
     private readonly Dictionary<ChatMessage, (Chat Chat, int Content, int Thinking)> _sent = [];

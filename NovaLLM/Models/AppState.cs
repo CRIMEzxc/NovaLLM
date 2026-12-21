@@ -47,6 +47,16 @@ public class AppSettings
     public List<string> ToolsOn { get; set; } = [];
     /// <summary>For these you said "always allow", so it doesn't ask again.</summary>
     public List<string> ToolsTrusted { get; set; } = [];
+    // ---- morning briefing ----
+    /// <summary>"7:30": every day at this time it writes a summary of your day into a new chat. Empty: off.</summary>
+    public string BriefAt { get; set; } = "";
+    public DateTime BriefLast { get; set; }
+
+    // ---- work mode ----
+    /// <summary>Nothing leaves this computer and its network: no relay for the phone (only the same Wi-Fi),
+    /// no plugins that use the internet, and only engines on this computer or its network.</summary>
+    public bool WorkMode { get; set; }
+
     // ---- reading aloud (Windows voices) ----
     /// <summary>The chosen voices by name (empty: the nicest one is picked).</summary>
     public string VoiceHu { get; set; } = "";

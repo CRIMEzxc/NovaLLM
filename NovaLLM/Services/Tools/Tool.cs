@@ -29,6 +29,8 @@ public abstract class Tool
     public virtual bool Confirm => false;
     /// <summary>Where it comes from: "Built in", or the plugin's name.</summary>
     public virtual string Source => "Built in";
+    /// <summary>True if it uses the internet (it is off in work mode).</summary>
+    public virtual bool Internet => false;
     /// <summary>Plugins are off by default until you turn them on.</summary>
     public virtual bool OnByDefault => true;
 

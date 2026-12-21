@@ -1,7 +1,7 @@
 {
   "name": "News",
   "description": "Fresh headlines from Google News, on any topic.",
-  "version": "1.0",
+  "version": "1.1",
   "needs": "Python 3",
   "tools": [
     {
@@ -30,5 +30,6 @@
         "timeout": 30
       }
     }
-  ]
+  ],
+  "internet": true
 }

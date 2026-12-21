@@ -27,6 +27,8 @@ public partial class MainWindow : Window
     public ChatEngine Engine { get; }
     /// <summary>Answers new e-mail by itself (Settings, E-mail assistant).</summary>
     public Services.Tools.MailAssistant Mail => _api.Control.Mail;
+    /// <summary>The settings commands shared with the phone (work mode uses it, so the relay is dropped too).</summary>
+    public Remote.Control Control => _api.Control;
     public RemoteHub Hub { get; }
     public Downloader Downloads { get; }
 
@@ -67,6 +69,7 @@ public partial class MainWindow : Window
         Engine.Remembered += fact => ShowToast("I'll remember: " + fact);
         // reading aloud: the voices and speed from the settings, and every finished answer if you asked for that
         Services.Speaker.VoiceHu = State.Settings.VoiceHu; Services.Speaker.VoiceEn = State.Settings.VoiceEn; Services.Speaker.Rate = State.Settings.VoiceRate;
+        _api.Control.Brief.Ready += chat => Dispatcher.InvokeAsync(() => ShowToast("Your morning briefing is ready: " + chat.Title));
         Engine.Answered += (chat, answer) => { if (State.Settings.AutoRead && chat == Current && Services.Speaker.Say(answer.Text) is { } problem) ShowToast(problem); };
         _api.Control.LocalAsk = (tool, step, ct) => Dispatcher.InvokeAsync(() => AskTool(tool, step, ct)).Task.Unwrap();
         _api.SettingsEdited += () => { ShowThinking(); ShowEngine(); SaveSoon(); };

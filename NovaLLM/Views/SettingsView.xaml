@@ -82,6 +82,15 @@
             <ToggleButton x:Name="AutostartSwitch" Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right" Click="Autostart_Click" />
         </Grid>
 
+        <Grid Margin="0,16,0,0">
+            <StackPanel Margin="0,0,70,0">
+                <TextBlock Text="Work mode" />
+                <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                           Text="Nothing leaves this computer and its network: your phone connects on the same Wi-Fi only, plugins that use the internet are off, and only engines on this computer or network answer. For workplaces that don't allow outside AI." />
+            </StackPanel>
+            <ToggleButton x:Name="WorkSwitch" Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="Work_Click" />
+        </Grid>
+
         <TextBlock Text="Personality" Style="{StaticResource Section}" />
         <ItemsControl ItemsSource="{x:Static m:Persona.All}" Focusable="False">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -186,6 +195,19 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+
+        <!-- Every day at a set time: a summary of the calendar and unread e-mail, in a new chat -->
+        <TextBlock Text="Morning briefing" Style="{StaticResource Section}" />
+        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                   Text="Every day at the time you set, it looks at today's calendar and your unread e-mail (Outlook), and writes what your day looks like into a new chat. It only reads, it sends nothing." />
+        <Grid Margin="0,10,0,0">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Time (e.g. 7:30, empty: off)" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBox x:Name="BriefAt" Width="80" LostFocus="BriefAt_LostFocus" />
+            </StackPanel>
+            <Button Content="Make one now" Style="{StaticResource SoftButton}" HorizontalAlignment="Right" Click="BriefNow_Click" />
+        </Grid>
+        <TextBlock x:Name="BriefStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
 
         <!-- Answers new e-mail by itself, with the Outlook plugin -->
         <TextBlock Text="E-mail assistant" Style="{StaticResource Section}" />

@@ -4,6 +4,12 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.7.0
+Work mode, and a morning briefing.
+- New: Work mode (Settings): nothing leaves your computer and its network. Your phone connects on the same Wi-Fi only (no relay), plugins that use the internet are off, and only engines on this computer or network answer. For workplaces that don't allow outside AI
+- New: Morning briefing (Settings): every day at the time you set, NovaLLM looks at today's calendar and your unread e-mail (Outlook) and writes what your day looks like into a new chat. It only reads, it sends nothing. "Make one now" too
+- Improved: Plugins say whether they use the internet
+
 ## 3.6.0
 NovaLLM can take care of your e-mail, and reads aloud better.
 - New: E-mail assistant (Settings): it looks at your new e-mail every few minutes and answers it by itself, with Outlook. The reply goes into Drafts, or, if you allow it and it is sure, it is sent, with a line saying NovaLLM wrote it. It only ever answers the e-mail itself, so an e-mail can't make it do anything else
