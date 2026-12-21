@@ -41,8 +41,8 @@ jobs:
       - name: Outlook plugin without Outlook
         shell: pwsh
         run: |
-          foreach ($m in 'list','read','events','reply','draft') {
-            $env:NOVA_ARGS = '{"count":3,"id":"x","to":"a@b.cd","subject":"s","body":"b"}'
+          foreach ($m in 'list','read','events','contact','reply','draft') {
+            $env:NOVA_ARGS = '{"count":3,"id":"x","to":"Nagy Jozsi","name":"Nagy","subject":"s","body":"b"}'
             $o = powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File NovaLLM/Plugins/outlook/outlook.ps1 $m 2>&1 | Out-String
             "$m -> exit $LASTEXITCODE : $o"
             if ($o -notmatch 'Outlook \(the classic desktop app\) is not installed') { exit 1 }

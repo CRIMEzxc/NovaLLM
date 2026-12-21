@@ -25,6 +25,8 @@ public partial class MainWindow : Window
 {
     public AppState State { get; }
     public ChatEngine Engine { get; }
+    /// <summary>Answers new e-mail by itself (Settings, E-mail assistant).</summary>
+    public Services.Tools.MailAssistant Mail => _api.Control.Mail;
     public RemoteHub Hub { get; }
     public Downloader Downloads { get; }
 
@@ -63,6 +65,9 @@ public partial class MainWindow : Window
         Engine.StatusChanged += ShowEngine;
         Engine.SaveNeeded += SaveSoon;
         Engine.Remembered += fact => ShowToast("I'll remember: " + fact);
+        // reading aloud: the voices and speed from the settings, and every finished answer if you asked for that
+        Services.Speaker.VoiceHu = State.Settings.VoiceHu; Services.Speaker.VoiceEn = State.Settings.VoiceEn; Services.Speaker.Rate = State.Settings.VoiceRate;
+        Engine.Answered += (chat, answer) => { if (State.Settings.AutoRead && chat == Current && Services.Speaker.Say(answer.Text) is { } problem) ShowToast(problem); };
         _api.Control.LocalAsk = (tool, step, ct) => Dispatcher.InvokeAsync(() => AskTool(tool, step, ct)).Task.Unwrap();
         _api.SettingsEdited += () => { ShowThinking(); ShowEngine(); SaveSoon(); };
         Hub.Changed += () => Dispatcher.InvokeAsync(ShowConnect);

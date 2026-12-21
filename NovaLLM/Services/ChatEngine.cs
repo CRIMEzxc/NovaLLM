@@ -36,6 +36,8 @@ public class ChatEngine
     public event Action<Chat, ChatMessage>? Streaming;
     public event Action? StatusChanged;
     public event Action? SaveNeeded;
+    /// <summary>An answer is finished (with text).</summary>
+    public event Action<Chat, ChatMessage>? Answered;
     /// <summary>It remembered something in long-term memory.</summary>
     public event Action<string>? Remembered;
 
@@ -269,6 +271,7 @@ public class ChatEngine
         chat.Touch();
         ListChanged?.Invoke();
         ChatChanged?.Invoke(chat);
+        if (answer.HasText && !answer.HasError) Answered?.Invoke(chat, answer);
         SaveNeeded?.Invoke();
     }
 

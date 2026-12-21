@@ -47,6 +47,27 @@ public class AppSettings
     public List<string> ToolsOn { get; set; } = [];
     /// <summary>For these you said "always allow", so it doesn't ask again.</summary>
     public List<string> ToolsTrusted { get; set; } = [];
+    // ---- reading aloud (Windows voices) ----
+    /// <summary>The chosen voices by name (empty: the nicest one is picked).</summary>
+    public string VoiceHu { get; set; } = "";
+    public string VoiceEn { get; set; } = "";
+    /// <summary>-5 (slow) … 5 (fast), 0 normal.</summary>
+    public int VoiceRate { get; set; }
+    /// <summary>Reads every finished answer aloud by itself.</summary>
+    public bool AutoRead { get; set; }
+
+    // ---- e-mail assistant (answers new e-mail by itself, with the Outlook plugin) ----
+    /// <summary>"" off, "draft" writes replies into Drafts, "send" sends the ones it is sure about.</summary>
+    public string MailAuto { get; set; } = "";
+    public int MailAutoEvery { get; set; } = 5;
+    /// <summary>Only e-mails that came after it was switched on.</summary>
+    public DateTime MailAutoSince { get; set; }
+    /// <summary>Your name, to sign the replies (empty: no name).</summary>
+    public string MailName { get; set; } = "";
+    /// <summary>The line at the end of e-mails it sends by itself (empty: the default one).</summary>
+    public string MailAutoNote { get; set; } = "";
+    public List<string> MailSeen { get; set; } = [];
+    public List<string> MailLog { get; set; } = [];
     /// <summary>Plugins you removed: they are not put back by themselves (all the others come installed).</summary>
     public List<string> PluginsRemoved { get; set; } = [];
     /// <summary>Values filled in for plugins ("gmail/GMAIL_ADDRESS"), encrypted.</summary>

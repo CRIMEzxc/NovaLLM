@@ -1,5 +1,6 @@
 -- NovaLLM plugin: reads your e-mail, sends an e-mail (or saves a draft) with Outlook on this Mac.
--- Modes: list, read, events, reply, replysend, send, draft. Reading changes nothing: a message you read here stays unread in Outlook.
+-- Modes: list, read, events, contact, reply, replysend, send, draft.
+-- A recipient can be a name too ("Nagy József"): it is looked up in your contacts and recent e-mails. Reading changes nothing: a message you read here stays unread in Outlook.
 -- NovaLLM puts the values from the model in the NOVA_ARGS environment variable, as JSON.
 -- Needs Outlook for Mac with "Legacy Outlook" (the new Outlook can't be controlled by scripts).
 -- The first time, macOS asks whether NovaLLM may control Outlook: allow it.
@@ -326,16 +327,114 @@ on replyMail(sendIt)
 	return "Reply saved as a draft in Outlook (not sent yet), to " & who & ": " & subj
 end replyMail
 
+-- "Nagy Józsi" matches "Nagy József": every word asked must start like a word of the name (first 4 letters, accents ignored)
+on likeName(want, theName)
+	if theName is missing value or theName is "" then return false
+	set AppleScript's text item delimiters to {" ", ".", "-", ","}
+	set asked to text items of want
+	set words2 to text items of (theName as text)
+	set AppleScript's text item delimiters to ""
+	repeat with t in asked
+		set t to t as text
+		if t is not "" then
+			if length of t > 4 then set t to text 1 thru 4 of t
+			set ok to false
+			ignoring diacriticals and case
+				repeat with w in words2
+					if (w as text) starts with t then set ok to true
+				end repeat
+			end ignoring
+			if not ok then return false
+		end if
+	end repeat
+	return true
+end likeName
+
+on findPeople(want)
+	set found to {}
+	set seen to {}
+	tell application "Microsoft Outlook"
+		try
+			repeat with c in (every contact)
+				set nm to display name of c
+				if my likeName(want, nm) then
+					repeat with e in (email addresses of c)
+						set a to address of e
+						if a is not in seen then
+							set end of seen to a
+							set end of found to nm & " <" & a & ">"
+						end if
+					end repeat
+				end if
+			end repeat
+		end try
+		if found is {} then
+			try
+				set recent to (messages of inbox whose time received > ((current date) - 90 * days))
+				set n to 0
+				repeat with m in recent
+					set n to n + 1
+					if n > 500 then exit repeat
+					set s to sender of m
+					set nm to ""
+					try
+						set nm to name of s
+					end try
+					if my likeName(want, nm) then
+						set a to address of s
+						if a is not in seen then
+							set end of seen to a
+							set end of found to nm & " <" & a & ">"
+						end if
+					end if
+				end repeat
+			end try
+		end if
+	end tell
+	return found
+end findPeople
+
+on toAddress(who)
+	if who contains "@" then
+		if who contains "<" then
+			set AppleScript's text item delimiters to {"<", ">"}
+			set a to text item 2 of who
+			set AppleScript's text item delimiters to ""
+			return a
+		end if
+		return who
+	end if
+	set people to findPeople(who)
+	if (count of people) is 1 then return toAddress(item 1 of people)
+	if people is {} then error "I couldn't find '" & who & "' in your contacts or recent e-mails. Ask the user for the e-mail address."
+	error "More than one person matches '" & who & "': " & joined(people, "; ") & ". Ask the user which one."
+end toAddress
+
+on findContact()
+	set want to arg("name")
+	if want is "" then error "The name is missing."
+	set people to findPeople(want)
+	if people is {} then return "Nobody called '" & want & "' in your contacts or recent e-mails."
+	return "Found " & (count of people) & ":" & linefeed & joined(people, linefeed)
+end findContact
+
 on run argv
 	set mode to "draft"
 	if (count of argv) > 0 then set mode to item 1 of argv
 	if mode is "list" then return listMail()
 	if mode is "read" then return readMail()
 	if mode is "events" then return listEvents()
+	if mode is "contact" then return findContact()
 	if mode is "reply" then return replyMail(false)
 	if mode is "replysend" then return replyMail(true)
-	set toList to addresses(arg("to"))
-	set ccList to addresses(arg("cc"))
+	set toList to {}
+	repeat with w in addresses(arg("to"))
+		set end of toList to toAddress(w as text)
+	end repeat
+	set ccList to {}
+	repeat with w in addresses(arg("cc"))
+		set end of ccList to toAddress(w as text)
+	end repeat
 	set subj to arg("subject")
 	set body to arg("body")
 	if toList is {} then error "The recipient is missing."

@@ -1,5 +1,6 @@
 # NovaLLM plugin: reads your e-mail, sends an e-mail (or saves a draft) with Outlook on this PC.
-# Modes: list, read, events, reply, replysend, send, draft. Reading changes nothing: a message you read here stays unread in Outlook.
+# Modes: list, read, events, contact, reply, replysend, send, draft.
+# A recipient can be a name too ("Nagy József"): it is looked up in your contacts, the address book and recent e-mails. Reading changes nothing: a message you read here stays unread in Outlook.
 # NovaLLM puts the values from the model in the NOVA_ARGS environment variable, as JSON.
 # Needs the classic Outlook desktop app (the "new Outlook" can't be controlled by other programs).
 param([string]$Mode = 'draft')
@@ -81,6 +82,77 @@ if ($Mode -eq 'read') {
     exit 0
 }
 
+
+# ---- finding people by name ----
+function Plain([string]$s) { ($s.Normalize([Text.NormalizationForm]::FormD) -replace '\p{Mn}', '').ToLowerInvariant() }
+# "Nagy Józsi" matches "Nagy József": every word of the name must start like a word of theirs (first 4 letters, accents ignored)
+function Like-Name([string]$want, [string]$name) {
+    if (-not $name) { return $false }
+    $words = @((Plain $name) -split '[^a-z0-9]+' | Where-Object { $_ })
+    $asked = @((Plain $want) -split '[^a-z0-9]+' | Where-Object { $_ })
+    if ($asked.Count -eq 0) { return $false }
+    foreach ($t in $asked) {
+        $stem = $t.Substring(0, [Math]::Min(4, $t.Length))
+        if (-not ($words | Where-Object { $_.StartsWith($stem) })) { return $false }
+    }
+    return $true
+}
+function Smtp($entry, [string]$fallback) {
+    try { $u = $entry.GetExchangeUser(); if ($u -and $u.PrimarySmtpAddress) { return $u.PrimarySmtpAddress } } catch {}
+    return $fallback
+}
+function Find-People($ns, [string]$want) {
+    $found = [ordered]@{}
+    # your contacts
+    try {
+        foreach ($c in $ns.GetDefaultFolder(10).Items) {
+            if ($c.Class -ne 40) { continue }
+            if (-not ((Like-Name $want $c.FullName) -or (Like-Name $want $c.CompanyName))) { continue }
+            foreach ($addr in @($c.Email1Address, $c.Email2Address, $c.Email3Address)) { if ($addr -match '@') { $found[$addr.ToLower()] = "$($c.FullName) <$addr>" } }
+        }
+    } catch {}
+    # the address book (at work: the company directory)
+    try {
+        $r = $ns.CreateRecipient($want)
+        if ($r.Resolve()) { $addr = Smtp $r.AddressEntry $r.AddressEntry.Address; if ($addr -match '@') { $found[$addr.ToLower()] = "$($r.AddressEntry.Name) <$addr>" } }
+    } catch {}
+    # people who wrote to you, or you wrote to, lately
+    foreach ($f in 6, 5) {
+        $items = $ns.GetDefaultFolder($f).Items
+        $items.Sort($(if ($f -eq 6) { '[ReceivedTime]' } else { '[SentOn]' }), $true)
+        $n = 0
+        foreach ($m in $items) {
+            if (++$n -gt 400) { break }
+            if ($m.Class -ne 43) { continue }
+            if ($f -eq 6) {
+                if (Like-Name $want $m.SenderName) { $addr = $m.SenderEmailAddress; if ($m.SenderEmailType -eq 'EX') { $addr = Smtp $m.Sender $addr }; if ($addr -match '@') { $found[$addr.ToLower()] = "$($m.SenderName) <$addr>" } }
+            } else {
+                foreach ($rc in $m.Recipients) { if (Like-Name $want $rc.Name) { $addr = Smtp $rc.AddressEntry $rc.Address; if ($addr -match '@') { $found[$addr.ToLower()] = "$($rc.Name) <$addr>" } } }
+            }
+        }
+        if ($found.Count -gt 0) { break }
+    }
+    return @($found.Values)
+}
+# A name or an address: gives the address, or says who it could be
+function To-Address($ns, [string]$who) {
+    if ($who -match '<([^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)>') { return $Matches[1] }
+    if ($who -match '^[^@\s]+@[^@\s]+\.[^@\s]+$') { return $who }
+    $people = @(Find-People $ns $who)
+    if ($people.Count -eq 1) { return ([regex]::Match($people[0], '<([^>]+)>')).Groups[1].Value }
+    if ($people.Count -eq 0) { throw "I couldn't find '$who' in your contacts, the address book or your recent e-mails. Ask the user for the e-mail address." }
+    throw "More than one person matches '$who': $($people -join '; '). Ask the user which one."
+}
+
+if ($Mode -eq 'contact') {
+    if ([string]::IsNullOrWhiteSpace($a.name)) { throw 'The name is missing.' }
+    $people = @(Find-People ((Open-Outlook).GetNamespace('MAPI')) ([string]$a.name))
+    if ($people.Count -eq 0) { "Nobody called '$($a.name)' in your contacts, the address book or your recent e-mails."; exit 0 }
+    "Found $($people.Count):"
+    $people -join "`n"
+    exit 0
+}
+
 if ($Mode -eq 'events') {
     $ns = (Open-Outlook).GetNamespace('MAPI')
     $from = (Get-Date).Date
@@ -143,13 +215,11 @@ if ($Mode -eq 'reply' -or $Mode -eq 'replysend') {
 
 if ([string]::IsNullOrWhiteSpace($a.to)) { throw 'The recipient is missing.' }
 if ([string]::IsNullOrWhiteSpace($a.subject)) { throw 'The subject is missing.' }
-$to = ($a.to -split '[;,]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-$cc = if ($a.cc) { ($a.cc -split '[;,]' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) } else { @() }
-foreach ($address in @($to) + @($cc)) {
-    if ($address -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw "This doesn't look like an e-mail address: $address" }
-}
-
 $outlook = Open-Outlook
+$ns = $outlook.GetNamespace('MAPI')
+# names become addresses (from your contacts, the address book or recent e-mails)
+$to = @($a.to -split '[;,]' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object { To-Address $ns $_ })
+$cc = if ($a.cc) { @($a.cc -split '[;,]' | ForEach-Object { $_.Trim() } | Where-Object { $_ } | ForEach-Object { To-Address $ns $_ }) } else { @() }
 
 $mail = $outlook.CreateItem(0)   # 0 = an e-mail
 $mail.To = ($to -join '; ')

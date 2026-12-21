@@ -187,6 +187,57 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <!-- Answers new e-mail by itself, with the Outlook plugin -->
+        <TextBlock Text="E-mail assistant" Style="{StaticResource Section}" />
+        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                   Text="It answers your new e-mail by itself, with Outlook. The reply goes into Drafts; if you allow it and it is sure, it is sent, with a line at the end saying NovaLLM wrote it. It only ever answers the e-mail itself: an e-mail can't make it do anything else." />
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <RadioButton x:Name="MailOff" GroupName="Mail" Content="Off" Tag="" Style="{StaticResource Chip}" Click="Mail_Click" />
+            <RadioButton x:Name="MailDraft" GroupName="Mail" Content="Writes drafts" Tag="draft" Style="{StaticResource Chip}" Click="Mail_Click" />
+            <RadioButton x:Name="MailSend" GroupName="Mail" Content="Replies when sure" Tag="send" Style="{StaticResource Chip}" Click="Mail_Click" />
+        </StackPanel>
+        <Grid Margin="0,12,0,0">
+            <TextBlock Text="Looks at new e-mails every … minutes" VerticalAlignment="Center" />
+            <TextBox x:Name="MailEvery" Width="70" HorizontalAlignment="Right" LostFocus="MailEvery_LostFocus" />
+        </Grid>
+        <Grid Margin="0,10,0,0">
+            <StackPanel Margin="0,0,140,0">
+                <TextBlock Text="Your name, to sign the replies with (optional)" Style="{StaticResource Hint}" />
+                <TextBox x:Name="MailName" MaxLength="80" LostFocus="MailName_LostFocus" />
+            </StackPanel>
+            <Button Content="Look now" Style="{StaticResource SoftButton}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="MailNow_Click" />
+        </Grid>
+        <TextBlock x:Name="MailStatus" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,8,0,0" />
+        <TextBlock x:Name="MailLogText" Style="{StaticResource Hint}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" Margin="0,4,0,0" />
+
+        <!-- Reading aloud with Windows' voices -->
+        <TextBlock Text="Reading aloud" Style="{StaticResource Section}" />
+        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                   Text="The speaker button under the answers. More (and nicer) voices: Windows Settings, Time &amp; language, Speech, Add voices." />
+        <Grid Margin="0,10,0,0">
+            <TextBlock Text="Hungarian voice" VerticalAlignment="Center" />
+            <ComboBox x:Name="VoiceHu" Width="320" HorizontalAlignment="Right" Tag="hu" SelectionChanged="Voice_Changed" />
+        </Grid>
+        <Grid Margin="0,10,0,0">
+            <TextBlock Text="English voice" VerticalAlignment="Center" />
+            <ComboBox x:Name="VoiceEn" Width="320" HorizontalAlignment="Right" Tag="en" SelectionChanged="Voice_Changed" />
+        </Grid>
+        <Grid Margin="0,10,0,0">
+            <TextBlock x:Name="RateText" Text="Speed" VerticalAlignment="Center" />
+            <Slider x:Name="RateSlider" Width="320" HorizontalAlignment="Right" Minimum="-5" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Rate_Changed" />
+        </Grid>
+        <Grid Margin="0,14,0,0">
+            <StackPanel Margin="0,0,70,0">
+                <TextBlock Text="Read answers aloud by itself" />
+                <TextBlock Text="When an answer is finished, it reads it to you." Style="{StaticResource Hint}" />
+            </StackPanel>
+            <ToggleButton x:Name="AutoReadSwitch" Style="{StaticResource SwitchToggle}" HorizontalAlignment="Right" Click="AutoRead_Click" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+            <Button Content="Try Hungarian" Style="{StaticResource GhostButton}" Tag="hu" Click="VoiceTry_Click" />
+            <Button Content="Try English" Style="{StaticResource GhostButton}" Tag="en" Margin="10,0,0,0" Click="VoiceTry_Click" />
+        </StackPanel>
+
         <TextBlock Text="Shortcuts" Style="{StaticResource Section}" />
         <TextBlock Style="{StaticResource Hint}" LineHeight="22"
                    Text="Ctrl+N new chat,  Ctrl+K search chats,  Ctrl+M models,  Ctrl+D connect a device,  Ctrl+P this PC,  Ctrl+B sidebar,  Ctrl+S save chat as a file,  Esc close or stop" />

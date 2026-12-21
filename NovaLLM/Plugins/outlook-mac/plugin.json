@@ -1,7 +1,7 @@
 {
   "name": "Outlook",
   "description": "Read and answer your e-mail, see your calendar, and send e-mail, with the Outlook app on this Mac.",
-  "version": "1.2",
+  "version": "1.3",
   "tools": [
     {
       "name": "list_emails",
@@ -39,7 +39,7 @@
           "outlook.applescript",
           "list"
         ],
-        "timeout": 60
+        "timeout": 90
       }
     },
     {
@@ -64,7 +64,7 @@
           "outlook.applescript",
           "read"
         ],
-        "timeout": 60
+        "timeout": 90
       }
     },
     {
@@ -90,7 +90,32 @@
           "outlook.applescript",
           "events"
         ],
-        "timeout": 60
+        "timeout": 90
+      }
+    },
+    {
+      "name": "find_contact",
+      "title": "Find someone's e-mail address (Outlook)",
+      "description": "Look up a person by name in the user's Outlook contacts, address book and recent e-mails, and get their e-mail address. Use it when the user names someone to write to and you are not sure who it is.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The person's name, or part of it"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "command": {
+        "run": "/usr/bin/osascript",
+        "args": [
+          "outlook.applescript",
+          "contact"
+        ],
+        "timeout": 90
       }
     },
     {
@@ -124,7 +149,7 @@
           "outlook.applescript",
           "reply"
         ],
-        "timeout": 60
+        "timeout": 90
       }
     },
     {
@@ -158,7 +183,7 @@
           "outlook.applescript",
           "replysend"
         ],
-        "timeout": 60
+        "timeout": 90
       }
     },
     {
@@ -170,7 +195,7 @@
         "properties": {
           "to": {
             "type": "string",
-            "description": "Recipient e-mail address(es), separated by commas"
+            "description": "Who gets it: e-mail addresses, or people's names (\"Nagy József\"), which are looked up in the user's contacts, address book and recent e-mails. Several: separate with commas"
           },
           "subject": {
             "type": "string",
@@ -182,7 +207,7 @@
           },
           "cc": {
             "type": "string",
-            "description": "Optional: copy to these addresses, separated by commas"
+            "description": "Copy to (optional): addresses or names, separated with commas"
           }
         },
         "required": [
@@ -197,7 +222,7 @@
           "outlook.applescript",
           "send"
         ],
-        "timeout": 60
+        "timeout": 90
       }
     },
     {
@@ -209,7 +234,7 @@
         "properties": {
           "to": {
             "type": "string",
-            "description": "Recipient e-mail address(es), separated by commas"
+            "description": "Who gets it: e-mail addresses, or people's names (\"Nagy József\"), which are looked up in the user's contacts, address book and recent e-mails. Several: separate with commas"
           },
           "subject": {
             "type": "string",
@@ -221,7 +246,7 @@
           },
           "cc": {
             "type": "string",
-            "description": "Optional: copy to these addresses, separated by commas"
+            "description": "Copy to (optional): addresses or names, separated with commas"
           }
         },
         "required": [
@@ -236,7 +261,7 @@
           "outlook.applescript",
           "draft"
         ],
-        "timeout": 60
+        "timeout": 90
       }
     }
   ],

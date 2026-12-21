@@ -31,7 +31,12 @@ public sealed class Control
         pull.Finished += (name, problem) => { _pulled = problem ?? name + " is ready to use"; Changed(); };
         engine.Tools.Changed += Changed;
         engine.StatusChanged += Changed;
+        Mail = new MailAssistant(engine);
+        Mail.Changed += Save;
     }
+
+    /// <summary>Answers new e-mail by itself, if you switched it on.</summary>
+    public MailAssistant Mail { get; }
 
     /// <summary>Set by the remote hub, so devices can be listed and removed.</summary>
     public RemoteHub? Hub { get; set; }
@@ -134,6 +139,14 @@ public sealed class Control
                 s.System = Text("text");
                 Save();
                 break;
+            case "mailauto": Mail.SetMode(Text("text")); break;
+            case "mailevery":
+                if (p["value"] is not JsonValue mv || !mv.TryGetValue<int>(out var every) || every is < 1 or > 120) throw new LlmException("Pick between 1 and 120 minutes.");
+                s.MailAutoEvery = every;
+                Save();
+                break;
+            case "mailname": s.MailName = Text("text"); Save(); break;
+            case "mailnow": Mail.Now(); break;
             case "temp":
                 if (p["value"] is not JsonValue tv || !tv.TryGetValue<double>(out var t) || t is < 0 or > 2) throw new LlmException("Pick a value between 0 and 2.");
                 s.Temperature = Math.Round(t, 2);
@@ -230,6 +243,12 @@ public sealed class Control
                     ["value"] = v.Secret ? "" : tools.GetSetting(x.Id, v.Key) ?? ""
                 })])
             })]),
+            ["mail"] = new JsonObject
+            {
+                ["mode"] = s.MailAuto, ["every"] = Mail.Every, ["name"] = s.MailName, ["status"] = Mail.Status,
+                ["ready"] = tools.Find("list_emails") is not null && tools.Find("draft_reply") is not null,
+                ["log"] = new JsonArray([.. s.MailLog.Take(12).Select(x => (JsonNode)x)])
+            },
             ["askNew"] = s.AskNewDevices,
             ["devices"] = new JsonArray([.. (Hub?.Devices ?? []).Select(d => new JsonObject { ["id"] = d.Id, ["name"] = d.Name, ["info"] = d.Info })])
         };

@@ -43,7 +43,99 @@ public partial class SettingsView : UserControl
         ToolsSwitch.IsChecked = S.UseTools;
         ShowTools();
         ShowGallery();
+        ShowMail();
+        main.Mail.Changed += MailChanged;
+        Unloaded += (_, _) => main.Mail.Changed -= MailChanged;
+        MailEvery.Text = main.Mail.Every.ToString(CultureInfo.InvariantCulture);
+        MailName.Text = S.MailName;
+        var auto = "The nicest (automatic)";
+        VoiceHu.ItemsSource = new[] { auto }.Concat(Services.Speaker.Voices("hu")).ToArray();
+        VoiceEn.ItemsSource = new[] { auto }.Concat(Services.Speaker.Voices("en")).ToArray();
+        VoiceHu.SelectedItem = S.VoiceHu.Length > 0 && ((string[])VoiceHu.ItemsSource).Contains(S.VoiceHu) ? S.VoiceHu : auto;
+        VoiceEn.SelectedItem = S.VoiceEn.Length > 0 && ((string[])VoiceEn.ItemsSource).Contains(S.VoiceEn) ? S.VoiceEn : auto;
+        RateSlider.Value = S.VoiceRate;
+        ShowRate();
+        AutoReadSwitch.IsChecked = S.AutoRead;
         _ready = true;
+    }
+
+    // ---- e-mail assistant ----
+    private void MailChanged() => Dispatcher.InvokeAsync(ShowMail);
+
+    private void ShowMail()
+    {
+        if (_main is null) return;
+        MailOff.IsChecked = S.MailAuto == MailAssistant.Off;
+        MailDraft.IsChecked = S.MailAuto == MailAssistant.Drafts;
+        MailSend.IsChecked = S.MailAuto == MailAssistant.Send;
+        bool ready = _main.Engine.Tools.Find("list_emails") is not null && _main.Engine.Tools.Find("draft_reply") is not null;
+        MailStatus.Text = ready ? _main.Mail.Status : "This needs the Outlook plugin (in the Plugin gallery above).";
+        MailLogText.Text = string.Join("\n", S.MailLog.Take(10));
+    }
+
+    private void Mail_Click(object sender, RoutedEventArgs e)
+    {
+        if (_main is null || sender is not RadioButton { Tag: string mode }) return;
+        _main.Mail.SetMode(mode);
+        _main.SaveSoon();
+        ShowMail();
+    }
+
+    private void MailEvery_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        if (int.TryParse(MailEvery.Text, out var n) && n is >= 1 and <= 120) { S.MailAutoEvery = n; _main.SaveSoon(); }
+        MailEvery.Text = _main.Mail.Every.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void MailName_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        S.MailName = MailName.Text.Trim();
+        _main.SaveSoon();
+    }
+
+    private void MailNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        if (S.MailAuto == MailAssistant.Off) { _main.ShowToast("Switch it on first: Writes drafts or Replies when sure."); return; }
+        _main.Mail.Now();
+        _main.ShowToast("It looks at your e-mail in a few seconds.");
+    }
+
+    // ---- reading aloud ----
+    private void Voice_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready || _main is null || sender is not ComboBox { Tag: string lang } box) return;
+        var name = box.SelectedIndex <= 0 ? "" : box.SelectedItem as string ?? "";
+        if (lang == "hu") { S.VoiceHu = name; Services.Speaker.VoiceHu = name; } else { S.VoiceEn = name; Services.Speaker.VoiceEn = name; }
+        _main.SaveSoon();
+    }
+
+    private void ShowRate() => RateText.Text = RateSlider.Value == 0 ? "Speed: normal" : $"Speed: {(RateSlider.Value > 0 ? "+" : "")}{RateSlider.Value:0}";
+
+    private void Rate_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (RateText is null) return;
+        ShowRate();
+        if (!_ready || _main is null) return;
+        S.VoiceRate = (int)RateSlider.Value;
+        Services.Speaker.Rate = S.VoiceRate;
+        _main.SaveSoon();
+    }
+
+    private void AutoRead_Click(object sender, RoutedEventArgs e)
+    {
+        if (_main is null) return;
+        S.AutoRead = AutoReadSwitch.IsChecked == true;
+        _main.SaveSoon();
+    }
+
+    private void VoiceTry_Click(object sender, RoutedEventArgs e)
+    {
+        if (_main is null || sender is not Button { Tag: string lang }) return;
+        var text = lang == "hu" ? "Szia! Én a NovaLLM vagyok. Így hangzik, amikor felolvasom a válaszaimat." : "Hi! I am NovaLLM. This is how I sound when I read my answers aloud.";
+        if (Services.Speaker.Say(text) is { } problem) _main.ShowToast(problem);
     }
 
     private void Theme_Loaded(object sender, RoutedEventArgs e)

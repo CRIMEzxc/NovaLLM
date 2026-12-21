@@ -15,6 +15,54 @@ public static partial class Speaker
 
     public static void Stop() { try { _voice?.Speak("", 3); } catch (Exception e) when (IsVoiceProblem(e)) { /* already went quiet */ } }
 
+    /// <summary>The chosen voice names ("" = the nicest) and speed (-5 … 5). Set from the settings.</summary>
+    public static string VoiceHu { get; set; } = "", VoiceEn { get; set; } = "";
+    public static int Rate { get; set; }
+
+    /// <summary>The voices for a language ("hu" or "en"), nicest first, by name.</summary>
+    public static List<string> Voices(string language)
+    {
+        var names = new List<string>();
+        var code = language == "hu" ? "Language=40E" : "Language=409";
+        foreach (var t in Tokens(code))
+        {
+            try { var n = (string)((dynamic)t).GetDescription(0); if (!names.Contains(n)) names.Add(n); }
+            catch (Exception e) when (IsVoiceProblem(e)) { }
+        }
+        return [.. names.OrderByDescending(Score)];
+    }
+
+    private static int Score(string name) => (name.Contains("Natural", StringComparison.OrdinalIgnoreCase) ? 50 : 0)
+        + (name.Contains("Online", StringComparison.OrdinalIgnoreCase) ? 10 : 0) - (name.Contains("Desktop", StringComparison.OrdinalIgnoreCase) ? 5 : 0);
+
+    /// <summary>The voices of both lists (the newer OneCore one first).</summary>
+    private static List<object> Tokens(string language)
+    {
+        var all = new List<object>();
+        try
+        {
+            if (Type.GetTypeFromProgID("SAPI.SpObjectTokenCategory") is { } type)
+            {
+                dynamic list = Activator.CreateInstance(type)!;
+                list.SetId(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Speech_OneCore\Voices", false);
+                dynamic found = list.EnumerateTokens(language, "");
+                for (int i = 0; i < (int)found.Count; i++) all.Add(found.Item(i));
+            }
+        }
+        catch (Exception e) when (IsVoiceProblem(e)) { }
+        try
+        {
+            if (Type.GetTypeFromProgID("SAPI.SpVoice") is { } vt)
+            {
+                dynamic v = _voice ?? Activator.CreateInstance(vt)!;
+                dynamic old = v.GetVoices(language, "");
+                for (int i = 0; i < (int)old.Count; i++) all.Add(old.Item(i));
+            }
+        }
+        catch (Exception e) when (IsVoiceProblem(e)) { }
+        return all;
+    }
+
     /// <summary>The error text on failure, null on success.</summary>
     public static string? Say(string markdown)
     {
@@ -26,7 +74,17 @@ public static partial class Speaker
                 _voice = Activator.CreateInstance(type)!;
             }
             var text = Plain(markdown);
-            if (FindVoice(IsHungarian(text) ? "Language=40E" : "Language=409") is { } voice) _voice.Voice = voice;
+            bool hu = IsHungarian(text);
+            var chosen = hu ? VoiceHu : VoiceEn;
+            object? pick = null;
+            if (chosen.Length > 0)
+                foreach (var t in Tokens(hu ? "Language=40E" : "Language=409"))
+                {
+                    try { if ((string)((dynamic)t).GetDescription(0) == chosen) { pick = t; break; } }
+                    catch (Exception e) when (IsVoiceProblem(e)) { }
+                }
+            if ((pick ?? FindVoice(hu ? "Language=40E" : "Language=409")) is { } voice) _voice.Voice = voice;
+            _voice.Rate = Math.Clamp(Rate, -5, 5);
             _voice.Speak(text, 1 | 2 | 16); // in the background, interrupting the previous one, as plain text
             return null;
         }

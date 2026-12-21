@@ -4,6 +4,14 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.6.0
+NovaLLM can take care of your e-mail, and reads aloud better.
+- New: E-mail assistant (Settings): it looks at your new e-mail every few minutes and answers it by itself, with Outlook. The reply goes into Drafts, or, if you allow it and it is sure, it is sent, with a line saying NovaLLM wrote it. It only ever answers the e-mail itself, so an e-mail can't make it do anything else
+- New: Outlook plugin: write to people by name ("send an e-mail to Nagy József"): it finds them in your contacts, the address book and your recent e-mails, and asks you if it isn't sure who you mean. New tool: find someone's e-mail address
+- New: Reading aloud on Windows: pick the Hungarian and English voice, set the speed, try them
+- New: Read answers aloud by itself, when they are finished (Windows, Mac, Linux, phone)
+- Improved: The website's real AI: Smart is now a bigger model that speaks every language well
+
 ## 3.5.0
 Every plugin comes installed, and the settings stay still while you use them.
 - New: Every plugin comes installed and switched on. The ones that need an account (Gmail, Telegram, Discord, Home Assistant) switch on as soon as you fill it in. A plugin you remove stays removed
