@@ -681,6 +681,7 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
 .aitxt{display:grid;gap:2px;min-width:0;flex:1 1 220px}.aitxt b{font-size:14.5px}.aitxt small{color:var(--dim);font-size:12.5px;line-height:1.4}
 .aibtns{display:flex;gap:8px;flex-wrap:wrap}.aibtns button{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:11px;font-size:13.5px}.aibtns small{opacity:.7;font-size:11px}
 .aiprog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgb(255 255 255/.06)}.aiprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a1),#ff5277);transition:width .3s}
+.aibtns[hidden],.aiprog[hidden]{display:none}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header id="top"><a class="brand" href="#home"><img data-icon alt="">NovaLLM</a>
@@ -1901,7 +1902,7 @@ window.__nova={tutP,setOS};
    Off until you turn it on: the model downloads once (the browser keeps it), then everything runs on your
    own graphics chip, so nothing you type leaves your device. Without WebGPU the ready-made answers stay. */
 const WEBAI={eng:null,id:null,loading:false,hist:[]};
-const AIM={fast:{q16:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',size:'about 300 MB',name:'Fast'},smart:{q16:'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-1.5B-Instruct-q4f32_1-MLC',size:'about 900 MB',name:'Smart'}};
+const AIM={fast:{q16:'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-0.5B-Instruct-q4f32_1-MLC',size:'about 300 MB, English',name:'Fast'},smart:{q16:'Qwen2.5-3B-Instruct-q4f16_1-MLC',q32:'Qwen2.5-3B-Instruct-q4f32_1-MLC',size:'about 1.7 GB, any language',name:'Smart'}};
 const aiGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},aiSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 $('#blog').insertAdjacentHTML('beforebegin',`<div class="aibar" id="aibar"><div class="aitxt"><b>Ready-made answers</b><small>Turn on a real AI that runs in your browser: free, private, no account.</small></div><div class="aibtns"><button type="button" class="soft" data-ai="fast">⚡ Fast <small>${AIM.fast.size}</small></button><button type="button" class="big" data-ai="smart">✦ Smart <small>${AIM.smart.size}</small></button></div><div class="aiprog" hidden><i></i></div></div>`);
 const aibar=$('#aibar'),aiTxt=aibar.querySelector('.aitxt'),aiBtns=aibar.querySelector('.aibtns'),aiProg=aibar.querySelector('.aiprog');
@@ -1912,8 +1913,8 @@ async function aiStart(kind){if(WEBAI.loading||WEBAI.eng)return;
  if(!ad){aiState('No graphics chip found for it','WebGPU is off or not supported on this device. The ready-made answers still work.');aiBtns.hidden=true;return}
  const m=AIM[kind]||AIM.fast,id=ad.features.has('shader-f16')?m.q16:m.q32;WEBAI.loading=true;aiBtns.hidden=true;aiProg.hidden=false;aiState(`Getting the ${m.name} AI ready…`,'The first time it downloads the model ('+m.size+'). After that it starts in seconds.');
  try{const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
-  WEBAI.eng=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>{aiProg.firstElementChild.style.width=Math.round((r.progress||0)*100)+'%';const p=Math.round((r.progress||0)*100);aiState(`Getting the ${m.name} AI ready… ${p}%`,/cache/i.test(r.text||'')?'Loading it from your browser.':'Downloading it once ('+m.size+'). Keep this page open.')}});
-  WEBAI.id=id;aiSet('nova.webai',kind);aiProg.hidden=true;aiBar(kind);say1('ai',mdx(`The ${m.name.toLowerCase()} AI is on. It runs on your own device now, so ask me anything, in any language.`))}
+  WEBAI.eng=await webllm.CreateMLCEngine(id,{initProgressCallback:r=>{aiProg.firstElementChild.style.width=Math.round((r.progress||0)*100)+'%';const p=Math.round((r.progress||0)*100);aiState(`Getting the ${m.name} AI ready… ${p}%`,/fetching param|download/i.test(r.text||'')?'Downloading it once ('+m.size+'). Keep this page open.':/compil|shader|gpu/i.test(r.text||'')?'Preparing your graphics chip. Almost there.':'Loading it from your browser.')}});
+  WEBAI.id=id;WEBAI.kind=kind;aiSet('nova.webai',kind);aiProg.hidden=true;aiBar(kind);say1('ai',mdx(`The ${m.name.toLowerCase()} AI is on. It runs on your own device now, so ask me anything, in any language.`))}
  catch(e){WEBAI.eng=null;aiProg.hidden=true;aiBtns.hidden=false;aiState('It didn’t start',esc(String(e?.message||e).slice(0,160))+'. The ready-made answers still work.')}
  finally{WEBAI.loading=false}}
 function aiBar(kind){aibar.classList.add('live');aiState(`Real AI on: ${AIM[kind].name}`,'Runs in your browser, on your graphics chip. Nothing you type is sent anywhere.');aiBtns.innerHTML=`<button type="button" class="soft" data-ai="off">Back to ready answers</button>`;aiBtns.hidden=false}
@@ -1926,6 +1927,7 @@ Answer in the language the visitor writes in. Be short, warm and concrete (a few
 const _oldAnswer=answer;
 answer=async function(q){if(!WEBAI.eng)return _oldAnswer(q);
  if(talking){stopIt=true;try{WEBAI.eng.interruptGenerate()}catch(e){}return}q=q.trim();if(!q)return;$('#askq').value='';say1('me',q);talking=true;stopIt=false;
+ if(WEBAI.kind==='fast'&&/[áéíóöőúüűäöüßñçàèìòù]/i.test(q)&&!WEBAI.hinted){WEBAI.hinted=true;toast('The fast AI is best in English. For other languages, turn on Smart.')}
  const facts=rank(q).slice(0,4).map(k=>`- ${k[0]} ${k[2]}`).join('\n');
  const msgs=[{role:'system',content:AI_SYS+(facts?'\n\nFacts about NovaLLM:\n'+facts:'')},...WEBAI.hist.slice(-6),{role:'user',content:q}];
  const d=say1('ai','');d.classList.add('live');let out='';
