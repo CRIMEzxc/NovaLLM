@@ -4,6 +4,12 @@ A new version: write its section at the top, set the same version in both .cspro
 The first line is the summary. Every change is one line that starts with `- New:`, `- Improved:` or `- Fixed:`.
 The website reads these from GitHub by itself.
 
+## 3.7.2
+Updates that just work, with their progress.
+- New: NovaLLM updates itself on Windows, Mac and Linux: when there is a new version it asks, then shows the download (version, MB downloaded, percent and a bar), installs it and starts again by itself. Your chats and settings stay. "Check for updates" is in Settings too
+- Improved: Android shows the same update window with the app's icon, MB, percent and a bar, and it can be cancelled
+- Fixed: Android updates didn't install, because every version was signed with a different temporary key. Now the app recognizes this and explains the one-time reinstall (and keeps the new version in Downloads)
+
 ## 3.7.1
 A startup animation.
 - New: The apps open with an animation: the NovaLLM star comes in with a glow, rings and sparks, and the name writes itself (Mac, Linux, Android). A click skips it; with "reduce motion" it is a short fade

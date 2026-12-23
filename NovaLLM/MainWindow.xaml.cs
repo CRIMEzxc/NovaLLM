@@ -71,6 +71,9 @@ public partial class MainWindow : Window
         Services.Speaker.VoiceHu = State.Settings.VoiceHu; Services.Speaker.VoiceEn = State.Settings.VoiceEn; Services.Speaker.Rate = State.Settings.VoiceRate;
         _api.Control.Brief.Ready += chat => Dispatcher.InvokeAsync(() => ShowToast("Your morning briefing is ready: " + chat.Title));
         Engine.Answered += (chat, answer) => { if (State.Settings.AutoRead && chat == Current && Services.Speaker.Say(answer.Text) is { } problem) ShowToast(problem); };
+        // updates: it asks when there is a new version, then shows the download, installs it and starts again
+        _api.Control.QuitApp = () => Dispatcher.Invoke(() => Application.Current.Shutdown());
+        _api.Control.Update.Changed += () => Dispatcher.InvokeAsync(() => ShowUpdate(false));
         _api.Control.LocalAsk = (tool, step, ct) => Dispatcher.InvokeAsync(() => AskTool(tool, step, ct)).Task.Unwrap();
         _api.SettingsEdited += () => { ShowThinking(); ShowEngine(); SaveSoon(); };
         Hub.Changed += () => Dispatcher.InvokeAsync(ShowConnect);
@@ -150,6 +153,20 @@ public partial class MainWindow : Window
         CloseSheet();
         if (!Engine.Status.Running && Engine.Status.Installed && Engine.Provider.CanStart) await Engine.Start();
         if (Engine.Status is { Running: true, Models.Length: 0 } && Engine.Provider.CanDownload) OpenLibrary();
+    }
+
+    private Views.UpdateWindow? _updateWindow;
+    private string _updateLater = "";
+
+    /// <summary>The update window: when a new version is found (unless you said "Later" for it), or when you asked.</summary>
+    public void ShowUpdate(bool asked)
+    {
+        var up = _api.Control.Update;
+        if (_updateWindow is not null || up.Available is null) return;
+        if (!asked && up.Phase.Length == 0 && _updateLater == up.Available) return;
+        _updateWindow = new Views.UpdateWindow(this, up);
+        _updateWindow.Closed += (_, _) => { if (_updateWindow?.Later == true) _updateLater = up.Available ?? ""; _updateWindow = null; };
+        _updateWindow.Show();
     }
 
     protected override void OnClosing(CancelEventArgs e)

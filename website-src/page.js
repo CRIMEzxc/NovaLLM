@@ -241,7 +241,7 @@ async function enter(c){cred=c;wire=await (c.kind==='phone'?Phone:Wire).connect(
 async function lost(){wire=null;$('#lost').hidden=false;while(cred&&!wire){await sleep(Math.min(1500*2**retry++,20000));if(!cred)return;try{await enter(cred)}catch(e){if(e.message==='gone'){store.drop();cred=null;gate();say('gone',true);return}}}}
 async function ask(m,p){if(!wire){toast(T('lost'));return}try{return await wire.call(m,p)}catch(e){if(e.message==='gone'){const c=wire;wire=null;c?.close();store.drop();cred=null;gate();say('gone',true)}else if(e.message!=='lost')toast(e.message)}}
 let listT;
-function event(o){if(o.e==='status'||o.e==='hello'){info=o;showInfo()}
+function event(o){if(o.e==='update'){updShow(o.u);return}if(o.e==='status'||o.e==='hello'){info=o;showInfo()}
  else if(o.e==='setup'||o.e==='ask'||o.e==='asked'){if(o.e==='setup'&&!LOCAL&&!open&&!(my?.asks||[]).length)return;clearTimeout(event.s);event.s=setTimeout(()=>setup().catch(()=>{}),90)}
  else if(o.e==='list'){clearTimeout(listT);listT=setTimeout(async()=>{const l=await ask('chats');if(l){chats=l;showChats();if(cur&&!l.some(c=>c.id===cur)){cur=null;chat=null;showChat()}}},120)}
  else if(o.e==='chat'&&o.id===cur)load();
@@ -364,7 +364,7 @@ let pDown=false;const setupBusy=()=>{const a=document.activeElement,b=box();retu
 const flushSetup=()=>{if(drawSetup.wait&&!setupBusy())drawSetup()};
 $('#panel').addEventListener('pointerdown',()=>{pDown=true},true);addEventListener('pointerup',()=>{if(pDown){pDown=false;setTimeout(flushSetup,80)}},true);addEventListener('pointercancel',()=>{pDown=false},true);
 $('#panel').addEventListener('focusout',()=>setTimeout(flushSetup,200));
-async function setup(m='get',p){const r=await ask(PF+m,p);if(r&&typeof r==='object'&&!Array.isArray(r)&&'provider'in r){my=r;drawSetup()}return r}
+async function setup(m='get',p){const r=await ask(PF+m,p);if(r&&typeof r==='object'&&!Array.isArray(r)&&'provider'in r){my=r;drawSetup();if(LOCAL&&r.update?.available&&!$('#upd'))updShow(r.update)}return r}
 const sw=(m,on,extra='')=>`<button class="sw" role="switch" aria-checked="${!!on}" data-m="${m}" data-on="${on?'':'1'}" ${extra}><i></i></button>`;
 function argsForm(t){const ps=t.params?.properties||{},req=t.params?.required||[];return Object.entries(ps).map(([k,v])=>`<label class="arg"><span>${esc(k)}${req.includes(k)?' *':''}<small>${esc(v.description||'')}</small></span><input type="${v.type==='number'||v.type==='integer'?'number':'text'}" data-arg="${esc(k)}" data-type="${esc(v.type||'string')}" autocapitalize="off" spellcheck="false"></label>`).join('')}
 function drawSetup(){if(!my)return;const asks=my.asks||[],show=open||!!my.asking||asks.length>0||(LOCAL&&!my.provider);$('#panel').hidden=!show;if(!show)return;
@@ -409,7 +409,7 @@ function drawSetup(){if(!my)return;const asks=my.asks||[],show=open||!!my.asking
  for(const i in vals){if(i.startsWith('pk:')){const[,pl,k]=i.split(':');const e=b.querySelector(`[data-plugin="${CSS.escape(pl)}"] [data-pkey="${CSS.escape(k)}"]`);if(e)e.value=vals[i];continue}if(i.startsWith('arg:')){const[,tn,an]=i.split(':');const e=b.querySelector(`[data-tool="${CSS.escape(tn)}"] [data-arg="${CSS.escape(an)}"]`);if(e)e.value=vals[i];continue}const e=document.getElementById(i);if(e&&b.contains(e)&&i!=='sys'&&i!=='temp')e.value=vals[i]}
  if(names&&$('#names'))$('#names').innerHTML=names.map(n=>'<option value="'+esc(n)+'">').join('');b.scrollTop=top;if(keep){const e=document.getElementById(keep[0]);e?.focus();try{e?.setSelectionRange(keep[1],keep[1])}catch(x){}}}
 /* The Android app: its version, and a manual check for a newer one (it also checks by itself at start). */
-const appRow=()=>NN?.checkUpdate?`<h3>${hu?'Az alkalmazás':'The app'}</h3><div class="item"><span>NovaLLM ${esc(NN.version?.()||'')}</span><button class="soft" data-upd>${hu?'Frissítés keresése':'Check for updates'}</button></div>`:'';
+const appRow=()=>LOCAL&&my?.update?`<h3>${hu?'Az alkalmazás':'The app'}</h3><div class="item"><span>NovaLLM ${esc(my.update.current)}${my.update.available?`<small>${hu?'Új verzió':'New version'}: ${esc(my.update.available)}</small>`:''}</span><button class="soft" data-updpc>${my.update.available?(hu?'Frissítés':'Update'):(hu?'Frissítés keresése':'Check for updates')}</button></div>`:NN?.checkUpdate?`<h3>${hu?'Az alkalmazás':'The app'}</h3><div class="item"><span>NovaLLM ${esc(NN.version?.()||'')}</span><button class="soft" data-upd>${hu?'Frissítés keresése':'Check for updates'}</button></div>`:'';
 function drawPhone(b){const dev=my.mode==='device',mb=n=>(n/1048576).toFixed(0)+' MB',ramGb=my.ram?Math.round(my.ram/1073741824):0;
  b.innerHTML=`<h2>${P.set}<button class="ic" data-close aria-label="Close">✕</button></h2>
  <h3>${hu?'Hol fusson az AI?':'Where the AI runs'}</h3><div class="line"><button class="soft" aria-pressed="${dev}" data-m="mode" data-id="device">${hu?'A telefonon':'On this phone'}</button><button class="soft" aria-pressed="${!dev}" data-m="mode" data-id="server">${hu?'Saját szerveren':'On my own server'}</button></div>
@@ -436,7 +436,7 @@ $('#panel').onclick=async e=>{if(e.target.id==='panel'&&(my?.provider||!LOCAL)&&
  if('psave'in d){const blk=t.closest('[data-plugin]');for(const i of blk.querySelectorAll('[data-pkey]')){if(i.dataset.secret&&!i.value)continue;await ask(PF+'pset',{name:d.psave,id:i.dataset.pkey,text:i.value});i.value=i.dataset.secret?'':i.value}await setup();toast(P.saved);return}
  if('close'in d)shut();else if(d.pick==='custom'){$('#own').hidden=false;$('#curl').focus()}else if(d.pick){const r=await setup('provider',{id:d.pick});if(r){names=await ask(PF+'catalog');open=true;drawSetup()}}else if('own'in d)setup('provider',{id:'custom',url:$('#curl').value,key:$('#ckey').value});
  else if('pull'in d)setup('pull',{name:$('#pull').value});else if('mem'in d){const v=$('#mem').value;$('#mem').value='';setup('remember',{text:v})}
- else if('upd'in d)NN?.checkUpdate();else if('pgurl'in d)setup('pdl',{text:$('#gurl').value});else if('psrv'in d){setup('server',{text:$('#surl').value,name:$('#skey').value});$('#skey').value=''}else if('leave'in d){shut();$('#leave').click()}
+ else if('upd'in d)NN?.checkUpdate();else if('updpc'in d){const u=await ask('my.updcheck').catch(()=>null);if(u?.available)updShow(u,true);else toast(hu?`A NovaLLM naprakész (${u?.current||''}).`:`NovaLLM is up to date (${u?.current||''}).`)}else if('pgurl'in d)setup('pdl',{text:$('#gurl').value});else if('psrv'in d){setup('server',{text:$('#surl').value,name:$('#skey').value});$('#skey').value=''}else if('leave'in d){shut();$('#leave').click()}
  else if('persona'in d){const x=my.personas[+d.persona];if(x){$('#sys').value=x.prompt;setup('system',{text:x.prompt})}}
  else if('run'in d){runOpen=runOpen===d.run?null:d.run;drawSetup()}
  else if('go'in d){const box2=t.closest('[data-tool]'),args={};for(const i of box2.querySelectorAll('[data-arg]')){if(i.value==='')continue;args[i.dataset.arg]=/number|integer/.test(i.dataset.type)?Number(i.value):i.value}
@@ -464,3 +464,21 @@ $('#get').hidden=LAN;if(/Windows/.test(navigator.userAgent))$('#win').classList.
  if(calm)d.classList.add('calm');document.body.appendChild(d);document.body.classList.add('introing');
  const end=()=>{if(d.classList.contains('out'))return;d.classList.add('out');document.body.classList.remove('introing');setTimeout(()=>d.remove(),700)};
  d.addEventListener('pointerdown',end);addEventListener('keydown',end,{once:true});setTimeout(end,calm?450:2350)})();
+
+/* Updating the computer app (Mac, Linux): asks once, then shows the download with its progress, then NovaLLM restarts by itself */
+let updU=null;
+function updShow(u,force){if(!LOCAL||!u)return;updU=u;let w=$('#upd');const ph=u.phase||'';
+ if(!w){if(!u.available||(!force&&!ph&&updLater(u.available)))return;w=document.createElement('div');w.id='upd';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');document.body.appendChild(w);
+  w.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+   if(k==='go'||k==='again')ask('my.updgo').then(updShow).catch(x=>toast(x.message));
+   else if(k==='stop')ask('my.updcancel').then(updShow).catch(()=>{});
+   else if(k==='later'){try{localStorage.setItem('nova.upd.later',JSON.stringify({v:updU.available,at:Date.now()}))}catch(x){}w.classList.add('out');setTimeout(()=>w.remove(),250)}}}
+ const mb=n=>(n/1048576).toFixed(2)+'MB',pct=u.total?Math.floor(u.got*100/u.total):0,v=esc(u.available||'');
+ const head=`<div class="up-head"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="upg" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="#ffae57"/><stop offset="1" stop-color="#ff5277"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="#1c152b"/><path d="M50 14C53 40 60 47 86 50C60 53 53 60 50 86C47 60 40 53 14 50C40 47 47 40 50 14Z" fill="url(#upg)"/></svg><div><b>${hu?'Verziófrissítés':'Update'}</b><small>NovaLLM ${esc(u.current)} → ${v}</small></div></div>`;
+ let body;
+ if(ph==='downloading')body=`<p>${v} ${hu?'letöltése folyamatban…':'downloading…'} ${mb(u.got)}/${u.total?mb(u.total):'?'}${u.total?` (${pct}%)`:''}</p><div class="up-bar${u.total?'':' busy'}"><i style="width:${pct}%"></i></div><div class="up-btns"><button class="soft" data-k="stop">${hu?'Mégse':'Cancel'}</button></div>`;
+ else if(ph==='installing')body=`<p>${hu?'Telepítés… A NovaLLM bezárul, és magától újraindul az új verzióval.':'Installing… NovaLLM closes and starts again with the new version.'}</p><div class="up-bar busy"><i style="width:100%"></i></div>`;
+ else if(ph==='error')body=`<p class="err">${hu?'Nem sikerült':'It didn\'t work'}: ${esc(u.error)}</p><div class="up-btns"><button class="soft" data-k="later">${hu?'Bezárás':'Close'}</button><button class="big" data-k="again">${hu?'Újra':'Try again'}</button></div>`;
+ else body=`${u.notes?`<div class="up-notes">${esc(u.notes)}</div>`:''}<p class="up-dim">${hu?'A beszélgetéseid és a beállításaid megmaradnak.':'Your chats and settings stay.'}</p><div class="up-btns"><button class="soft" data-k="later">${hu?'Később':'Later'}</button><button class="big" data-k="go">${hu?'Frissítés most':'Update now'}</button></div>`;
+ w.innerHTML=`<div class="up-card">${head}${body}</div>`}
+function updLater(v){try{const l=JSON.parse(localStorage.getItem('nova.upd.later')||'null');return l&&l.v===v&&Date.now()-l.at<86400000}catch(e){return false}}

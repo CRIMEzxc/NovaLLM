@@ -260,6 +260,12 @@
             <Button Content="Try English" Style="{StaticResource GhostButton}" Tag="en" Margin="10,0,0,0" Click="VoiceTry_Click" />
         </StackPanel>
 
+        <TextBlock Text="The app" Style="{StaticResource Section}" />
+        <Grid>
+            <TextBlock x:Name="AppVersion" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+            <Button x:Name="UpdateButton" Content="Check for updates" Style="{StaticResource GhostButton}" HorizontalAlignment="Right" Click="Update_Click" />
+        </Grid>
+
         <TextBlock Text="Shortcuts" Style="{StaticResource Section}" />
         <TextBlock Style="{StaticResource Hint}" LineHeight="22"
                    Text="Ctrl+N new chat,  Ctrl+K search chats,  Ctrl+M models,  Ctrl+D connect a device,  Ctrl+P this PC,  Ctrl+B sidebar,  Ctrl+S save chat as a file,  Esc close or stop" />

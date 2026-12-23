@@ -59,6 +59,7 @@ public partial class SettingsView : UserControl
         WorkSwitch.IsChecked = S.WorkMode;
         BriefAt.Text = S.BriefAt;
         BriefStatus.Text = main.Control.Brief.Status;
+        AppVersion.Text = "NovaLLM " + Services.AppUpdater.Current;
         main.Control.Brief.Changed += BriefChanged;
         Unloaded += (_, _) => main.Control.Brief.Changed -= BriefChanged;
         _ready = true;
@@ -382,6 +383,22 @@ public partial class SettingsView : UserControl
         ShowGallery();
         int plugins = reg.Plugins.Count(p => p.Problem is null);
         _main.ShowToast(plugins == 0 ? "No plugins found yet" : $"{plugins} plugin{(plugins == 1 ? "" : "s")} loaded, {reg.All.Count} tools in total");
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        UpdateButton.IsEnabled = false;
+        UpdateButton.Content = "Looking…";
+        try
+        {
+            if (await _main!.Control.Update.Check()) _main.ShowUpdate(true);
+            else _main.ShowToast($"NovaLLM is up to date ({Services.AppUpdater.Current})");
+        }
+        finally
+        {
+            UpdateButton.IsEnabled = true;
+            UpdateButton.Content = "Check for updates";
+        }
     }
 
     /// <summary>It takes two clicks.</summary>

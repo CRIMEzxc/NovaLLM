@@ -35,7 +35,33 @@ public sealed class Control
         Mail.Changed += Save;
         Brief = new Briefing(engine);
         Brief.Changed += Save;
+        Update.Changed += () => Push?.Invoke(new JsonObject { ["e"] = "update", ["u"] = UpdateState() });
+        Update.Quit += () => (QuitApp ?? (() => Environment.Exit(0)))();
+        _ = LookForUpdates();
     }
+
+    /// <summary>A little after starting, then every 6 hours: is there a newer NovaLLM?</summary>
+    private async Task LookForUpdates()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            if (Environment.GetEnvironmentVariable("NOVALLM_NO_UPDATE_CHECK") is null) await Update.Check();
+            await Task.Delay(TimeSpan.FromHours(6));
+        }
+    }
+
+    /// <summary>Updates NovaLLM itself (downloads the new version with progress, installs it, starts it again).</summary>
+    public AppUpdater Update { get; } = new();
+
+    /// <summary>How the app quits for an update (Windows: closes the window too). Default: the process ends.</summary>
+    public Action? QuitApp { get; set; }
+
+    public JsonObject UpdateState() => new()
+    {
+        ["current"] = AppUpdater.Current, ["available"] = Update.Available, ["notes"] = Update.Notes, ["phase"] = Update.Phase,
+        ["got"] = Update.Got, ["total"] = Update.Total, ["error"] = Update.Error
+    };
 
     /// <summary>The morning briefing, if you switched it on.</summary>
     public Briefing Brief { get; }
@@ -92,7 +118,7 @@ public sealed class Control
     // ==================== requests ====================
 
     /// <summary>Methods that only the PC's own page may call (not a phone).</summary>
-    public static bool IsLocalOnly(string method) => method is "provider";
+    public static bool IsLocalOnly(string method) => method is "provider" or "updgo" or "updcancel";
 
     public async Task<JsonNode?> Handle(string method, JsonObject p)
     {
@@ -152,6 +178,9 @@ public sealed class Control
                 break;
             case "briefat": Brief.SetTime(Text("text")); break;
             case "briefnow": Brief.Now(); break;
+            case "updcheck": await Update.Check(); return UpdateState();
+            case "updgo": _ = Update.Update(); return UpdateState();
+            case "updcancel": Update.Cancel(); return UpdateState();
             case "mailauto": Mail.SetMode(Text("text")); break;
             case "mailevery":
                 if (p["value"] is not JsonValue mv || !mv.TryGetValue<int>(out var every) || every is < 1 or > 120) throw new LlmException("Pick between 1 and 120 minutes.");
@@ -264,6 +293,7 @@ public sealed class Control
                 ["ready"] = tools.Find("list_emails") is not null && tools.Find("draft_reply") is not null,
                 ["log"] = new JsonArray([.. s.MailLog.Take(12).Select(x => (JsonNode)x)])
             },
+            ["update"] = UpdateState(),
             ["askNew"] = s.AskNewDevices,
             ["devices"] = new JsonArray([.. (Hub?.Devices ?? []).Select(d => new JsonObject { ["id"] = d.Id, ["name"] = d.Name, ["info"] = d.Info })])
         };
