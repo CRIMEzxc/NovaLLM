@@ -1930,7 +1930,8 @@ answer=async function(q){if(!WEBAI.eng)return _oldAnswer(q);
  if(WEBAI.kind==='fast'&&/[áéíóöőúüűäöüßñçàèìòù]/i.test(q)&&!WEBAI.hinted){WEBAI.hinted=true;toast('The fast AI is best in English. For other languages, turn on Smart.')}
  const ESS=['What is NovaLLM?','Is it free?','How do I connect my phone?','Is it private?','Which model should I start with?'],hit=rank(q).slice(0,3),more=KB.filter(k=>ESS.includes(k[0])&&!hit.includes(k)),facts=[...hit,...more].slice(0,7).map(k=>`- ${k[0]} ${k[2].replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')}`).join('\n');
  const sys=AI_SYS+(facts?'\n\nFacts about NovaLLM:\n'+facts:''),gem=/^gemma/i.test(WEBAI.id||''); // Gemma has no system message: the instructions go before the question
- const msgs=gem?[...WEBAI.hist.slice(-4),{role:'user',content:sys+'\n\nThe visitor asks: '+q}]:[{role:'system',content:sys},...WEBAI.hist.slice(-6),{role:'user',content:q}];
+ const lang=/[őű]|\b(és|hogy|nem|egy|mit|hogyan|miért|mennyi|ingyenes|telefon)\b/i.test(q)?'Hungarian':'the same language as the question',tail=`\n\n(Answer in ${lang}.)`; // the facts are in English: without this, small models answer in English
+ const msgs=gem?[...WEBAI.hist.slice(-4),{role:'user',content:sys+'\n\nThe visitor asks: '+q+tail}]:[{role:'system',content:sys},...WEBAI.hist.slice(-6),{role:'user',content:q+tail}];
  const d=say1('ai','');d.classList.add('live');let out='';
  try{const st=await WEBAI.eng.chat.completions.create({messages:msgs,stream:true,temperature:.5,max_tokens:500});
   for await(const c of st){if(stopIt){try{WEBAI.eng.interruptGenerate()}catch(e){}break}out+=c.choices?.[0]?.delta?.content||'';d.lastElementChild.innerHTML=mdx(out);blog.scrollTop=1e9}}
