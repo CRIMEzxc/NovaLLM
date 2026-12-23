@@ -1,7 +1,8 @@
 /* NovaLLM's own window on Linux: shows the app's page (served by NovaLLM on this computer only) in a window,
  * without a browser. Links to other websites open in the browser.
  *
- * Usage: novallm-window <local.json> [icon.png]
+ * Usage: novallm-window <local.json> [icon.png] [--wait <file>]
+ *   --wait: show a loading screen until the launcher writes "ok" (or "FAIL: why") into the file.
  *   local.json is the file NovaLLM writes when it starts ({"port":8790,"token":"..."}). The token is read from
  *   the file, so it never shows up in the list of running programs.
  * Exit codes: 0 closed (or handed over to the window already open), 2 no desktop to show a window on,
@@ -11,8 +12,15 @@
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
 #include <string.h>
+#include <glib/gstdio.h>
 
 static char *home_url;
+static const char *saved_file, *wait_file;
+static WebKitWebView *the_view;
+static int waited;
+
+/* The loading screen while NovaLLM starts (the same star as the app's startup animation) */
+static const char *SPLASH = "<!doctype html><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:radial-gradient(60% 50% at 50% 45%,#2a1640 0,#120d1e 70%);color:#a99ebc;font:14px -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;cursor:default;overflow:hidden}body{display:flex;flex-direction:column;align-items:center;justify-content:center}svg{width:96px;height:96px;filter:drop-shadow(0 0 22px rgba(255,140,90,.55));animation:p 2.4s ease-in-out infinite}#t{margin-top:30px;letter-spacing:.04em}.b{width:120px;height:2px;margin-top:16px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}.b i{display:block;width:40%;height:100%;background:linear-gradient(90deg,#ffae57,#ff5277);animation:b 1.3s ease-in-out infinite}#t.err{color:#ff7b8e;max-width:420px;text-align:center;line-height:1.5}@keyframes p{50%{transform:scale(1.06) rotate(6deg)}}@keyframes b{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}</style></head><body><svg viewBox=\"0 0 100 100\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\".1\" stop-color=\"#ffae57\"/><stop offset=\"1\" stop-color=\"#ff5277\"/></linearGradient></defs><path d=\"M50 3C54 38 62 46 97 50C62 54 54 62 50 97C46 62 38 54 3 50C38 46 46 38 50 3Z\" fill=\"url(#g)\"/></svg><div id=\"t\">Starting NovaLLM…</div><div class=\"b\"><i></i></div></body></html>";
 static const char *icon_path;
 
 static char *read_url(const char *file)
@@ -81,6 +89,32 @@ static void on_crash(WebKitWebView *v, WebKitWebProcessTerminationReason r, gpoi
     webkit_web_view_load_uri(v, home_url);
 }
 
+/* The launcher writes the wait file when NovaLLM is ready ("ok") or couldn't start ("FAIL: why") */
+static gboolean poll_ready(gpointer _)
+{
+    char *text = NULL;
+    if (g_file_get_contents(wait_file, &text, NULL, NULL)) {
+        if (g_str_has_prefix(text, "FAIL")) {
+            char *msg = g_strescape(text + (text[4] == ':' ? 5 : 4), NULL);
+            char *js = g_strdup_printf("var t=document.getElementById('t');t.className='err';t.textContent=\"NovaLLM couldn't start:\" + ' ' + \"%s\";document.querySelector('.b').remove()", g_strstrip(msg));
+            webkit_web_view_evaluate_javascript(the_view, js, -1, NULL, NULL, NULL, NULL, NULL);
+            g_free(js); g_free(msg);
+        } else {
+            g_free(home_url);
+            home_url = read_url(saved_file);
+            if (home_url) webkit_web_view_load_uri(the_view, home_url);
+        }
+        g_free(text);
+        g_remove(wait_file);
+        return G_SOURCE_REMOVE;
+    }
+    if (++waited > 4 * 90) { /* 90 seconds */
+        webkit_web_view_evaluate_javascript(the_view, "var t=document.getElementById('t');t.className='err';t.textContent='NovaLLM is taking too long to start. Its log: ~/.local/state/novallm/NovaLLM.log'", -1, NULL, NULL, NULL, NULL, NULL);
+        return G_SOURCE_REMOVE;
+    }
+    return G_SOURCE_CONTINUE;
+}
+
 static void activate(GtkApplication *app, gpointer _)
 {
     GList *open = gtk_application_get_windows(app);
@@ -91,6 +125,12 @@ static void activate(GtkApplication *app, gpointer _)
     WebKitWebsiteDataManager *store = webkit_website_data_manager_new("base-data-directory", data, "base-cache-directory", cache, NULL);
     WebKitWebContext *ctx = webkit_web_context_new_with_website_data_manager(store);
     g_free(data); g_free(cache);
+
+    /* dark from the first moment, no white flash before the page paints */
+    GtkCssProvider *css = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(css, "window, window * { background-color: #120d1e; }", -1, NULL);
+    gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(css), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+    g_object_unref(css);
 
     GtkWidget *win = gtk_application_window_new(app);
     gtk_window_set_title(GTK_WINDOW(win), "NovaLLM");
@@ -109,19 +149,28 @@ static void activate(GtkApplication *app, gpointer _)
     g_signal_connect(view, "web-process-terminated", G_CALLBACK(on_crash), NULL);
 
     gtk_container_add(GTK_CONTAINER(win), GTK_WIDGET(view));
-    webkit_web_view_load_uri(view, home_url);
+    the_view = view;
+    if (wait_file) {
+        webkit_web_view_load_html(view, SPLASH, NULL);
+        g_timeout_add(250, poll_ready, NULL);
+    } else {
+        webkit_web_view_load_uri(view, home_url);
+    }
     gtk_widget_show_all(win);
     gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
 int main(int argc, char **argv)
 {
-    if (argc < 2) { g_printerr("usage: novallm-window <local.json> [icon.png]\n"); return 3; }
+    if (argc < 2) { g_printerr("usage: novallm-window <local.json> [icon.png] [--wait <file>]\n"); return 3; }
+    /* --wait <file>: show the loading screen until the launcher says NovaLLM is ready */
+    for (int i = 1; i + 1 < argc; i++) if (strcmp(argv[i], "--wait") == 0) { wait_file = argv[i + 1]; argv[i] = NULL; argc = i; break; }
     g_set_prgname("novallm");          /* matches the menu entry (StartupWMClass=novallm) */
     g_set_application_name("NovaLLM");
     if (!gtk_init_check(&argc, &argv)) { g_printerr("novallm-window: no desktop to show a window on\n"); return 2; }
-    home_url = read_url(argv[1]);
-    if (!home_url) { g_printerr("novallm-window: could not read %s\n", argv[1]); return 3; }
+    saved_file = argv[1];
+    home_url = wait_file ? NULL : read_url(argv[1]);
+    if (!wait_file && !home_url) { g_printerr("novallm-window: could not read %s\n", argv[1]); return 3; }
     icon_path = argc > 2 ? argv[2] : NULL;
 
     /* One window: starting NovaLLM again brings the open window to the front */

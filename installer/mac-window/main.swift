@@ -54,14 +54,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     // MARK: Starting NovaLLM
 
+    /// The loading screen while NovaLLM starts: the same star as the app's startup animation, so one flows into the other
     private func showWaiting() {
-        web.loadHTMLString("""
-        <html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#120f1a;color:#cfc8e0;
-        font:15px -apple-system,system-ui;-webkit-user-select:none;cursor:default">
-        <div style="text-align:center"><div style="width:34px;height:34px;margin:0 auto 14px;border:3px solid #3a3150;
-        border-top-color:#ff8a5c;border-radius:50%;animation:s 1s linear infinite"></div>Starting NovaLLM…</div>
-        <style>@keyframes s{to{transform:rotate(360deg)}}</style></body></html>
-        """, baseURL: nil)
+        web.loadHTMLString(#"""
+        <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:radial-gradient(60% 50% at 50% 45%,#2a1640 0,#120d1e 70%);color:#a99ebc;font:14px -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;cursor:default;overflow:hidden}body{display:flex;flex-direction:column;align-items:center;justify-content:center}svg{width:96px;height:96px;filter:drop-shadow(0 0 22px rgba(255,140,90,.55));animation:p 2.4s ease-in-out infinite}#t{margin-top:30px;letter-spacing:.04em}.b{width:120px;height:2px;margin-top:16px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}.b i{display:block;width:40%;height:100%;background:linear-gradient(90deg,#ffae57,#ff5277);animation:b 1.3s ease-in-out infinite}#t.err{color:#ff7b8e;max-width:420px;text-align:center;line-height:1.5}@keyframes p{50%{transform:scale(1.06) rotate(6deg)}}@keyframes b{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}</style></head><body><svg viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="#ffae57"/><stop offset="1" stop-color="#ff5277"/></linearGradient></defs><path d="M50 3C54 38 62 46 97 50C62 54 54 62 50 97C46 62 38 54 3 50C38 46 46 38 50 3Z" fill="url(#g)"/></svg><div id="t">Starting NovaLLM…</div><div class="b"><i></i></div></body></html>
+        """#, baseURL: nil)
     }
 
     private func start() {

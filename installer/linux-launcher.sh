@@ -17,6 +17,25 @@ if ! ls /usr/lib*/libicuuc.so* /usr/lib/*/libicuuc.so* >/dev/null 2>&1; then exp
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') starting NovaLLM $(cat "$here/VERSION" 2>/dev/null) ($(uname -m), $(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-Linux}"))" >>"$log"
 from=$(wc -c <"$log")
+# Its address and key: written by NovaLLM when it starts (only you can read the file)
+saved="${XDG_CONFIG_HOME:-$HOME/.config}/NOVA/local.json"
+
+# The window opens at once with a loading screen, and shows NovaLLM when it is ready (or says what went wrong)
+win=; ready="${XDG_RUNTIME_DIR:-/tmp}/novallm-ready-$$"
+rm -f "$ready"
+if [ -z "${NOVALLM_NO_WINDOW:-}" ] && [ -x "$here/novallm-window" ]; then
+  [ -e /proc/driver/nvidia/version ] && export WEBKIT_DISABLE_DMABUF_RENDERER=1 # otherwise the window can stay blank on NVIDIA
+  "$here/novallm-window" "$saved" "$here/novallm.png" --wait "$ready" 2>>"$log" &
+  win=$!
+fi
+fail() {
+  [ -n "$win" ] && kill -0 "$win" 2>/dev/null && { printf 'FAIL: %s' "$1" >"$ready"; wait "$win"; exit 1; }
+  echo "NovaLLM could not start: $1" >&2
+  command -v notify-send >/dev/null && notify-send "NovaLLM could not start" "$1" 2>/dev/null
+  command -v zenity >/dev/null && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && zenity --error --title "NovaLLM" --text "$1" 2>/dev/null
+  exit 1
+}
+
 setsid nohup "$here/NovaLLM" --no-browser "$@" >>"$log" 2>&1 </dev/null &
 pid=$!
 started=
@@ -25,20 +44,19 @@ for i in $(seq 1 60); do
   if tail -c +$((from + 1)) "$log" | grep -q '^NovaLLM: \(ready\|opened\)'; then started=1; break; fi
   if ! kill -0 "$pid" 2>/dev/null; then
     tail -c +$((from + 1)) "$log" | grep -q '^NovaLLM: \(ready\|opened\)' && { started=1; break; }
-    fail "It stopped right after starting. $(tail -c +$((from + 1)) "$log" | grep -v '^\s*at ' | tail -n 3 | tr '\n' ' ' | cut -c1-300) (log: $log)"
+    fail "It stopped right after starting. $(tail -c +$((from + 1)) "$log" | grep -v '^\s*at \|libEGL\|DRI3' | tail -n 3 | tr '\n' ' ' | cut -c1-300) (log: $log)"
   fi
 done
 [ -n "$started" ] || fail "It didn't start in 30 seconds. (log: $log)"
 tail -c +$((from + 1)) "$log" | grep '^NovaLLM: \(ready\|opened\)' | head -n 1
 
-# Its address and key: written by NovaLLM when it starts (only you can read the file)
-saved="${XDG_CONFIG_HOME:-$HOME/.config}/NOVA/local.json"
 [ -n "${NOVALLM_NO_WINDOW:-}" ] && exit 0
 
-# NovaLLM's own window
-[ -e /proc/driver/nvidia/version ] && export WEBKIT_DISABLE_DMABUF_RENDERER=1 # otherwise the window can stay blank on NVIDIA
-"$here/novallm-window" "$saved" "$here/novallm.png" 2>>"$log"
-rc=$?
+# Ready: the window shows NovaLLM now
+printf ok >"$ready"
+rc=127
+[ -n "$win" ] && { wait "$win"; rc=$?; }
+rm -f "$ready"
 case $rc in 2|3|126|127) ;; *) exit 0 ;; esac # closed normally (anything else: it couldn't start)
 echo "NovaLLM: the window didn't open (exit code $rc), trying another way" >>"$log"
 

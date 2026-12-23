@@ -467,7 +467,31 @@ html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,
  #panel{padding:0;place-items:end center}#panel>div{border-radius:24px 24px 0 0;max-height:92%;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}#hello{padding-top:28vh}.cb pre code{font-size:12.5px}table{font-size:14px}}
 @media(max-width:420px){#bar{gap:4px;padding:8px}.pill{padding:0 10px;font-size:13px}#box{border-radius:24px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.foot .ic.on{color:var(--a1,#ff8a5c);animation:sayp 1.2s ease-in-out infinite}@keyframes sayp{50%{opacity:.45}}#panel select[data-voice]{max-width:58%}</style>
+.foot .ic.on{color:var(--a1,#ff8a5c);animation:sayp 1.2s ease-in-out infinite}@keyframes sayp{50%{opacity:.45}}#panel select[data-voice]{max-width:58%}
+/* ---- startup animation (the apps: Mac, Linux, Android; once per launch) ---- */
+#intro{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(60% 50% at 50% 45%,#2a1640 0,var(--back) 70%);overflow:hidden;transition:opacity .6s ease,transform .6s ease;cursor:default;-webkit-user-select:none;user-select:none}
+#intro.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.in-mark{position:relative;width:96px;height:96px;display:grid;place-items:center}
+.in-mark>*{position:absolute}
+.in-star{width:96px;height:96px;animation:inStar 1.1s cubic-bezier(.2,.9,.25,1.15) both,inFloat 2.4s 1.1s ease-in-out infinite}
+@keyframes inStar{0%{transform:scale(.25) rotate(-140deg);opacity:0;filter:blur(10px)}55%{opacity:1;filter:blur(0) drop-shadow(0 0 46px rgb(255 140 90/.95))}100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 22px rgb(255 140 90/.55))}}
+@keyframes inFloat{50%{transform:scale(1.05) rotate(6deg)}}
+.in-glow{width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgb(255 120 90/.32),rgb(142 92 255/.12) 40%,transparent 62%);animation:inGlow 1.8s ease-out both}
+@keyframes inGlow{0%{transform:scale(.15);opacity:0}45%{opacity:1}100%{transform:scale(1);opacity:.6}}
+.in-ring{width:110px;height:110px;border-radius:50%;border:2px solid rgb(255 174 87/.75);animation:inRing 1.2s .4s ease-out both}
+.in-ring.r2{border-color:rgb(255 82 119/.6);animation-delay:.55s}
+@keyframes inRing{0%{transform:scale(.6);opacity:0}20%{opacity:1}100%{transform:scale(4.2);opacity:0}}
+.in-dot{width:5px;height:5px;border-radius:50%;background:#ffd6a8;box-shadow:0 0 10px #ff9a6a;animation:inDot 1.1s calc(.4s + var(--d)) cubic-bezier(.1,.7,.2,1) both}
+@keyframes inDot{0%{transform:translate(0,0) scale(1.2);opacity:0}12%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+.in-word{margin-top:26px;font:600 32px/1 var(--title);letter-spacing:.02em;display:flex}
+.in-word span{display:inline-block;background:linear-gradient(135deg,#fff 30%,#ffc898);-webkit-background-clip:text;background-clip:text;color:transparent;animation:inChar .65s calc(.6s + var(--i)*.055s) cubic-bezier(.2,.9,.2,1) both}
+@keyframes inChar{0%{opacity:0;transform:translateY(16px) scale(.9);filter:blur(8px)}100%{opacity:1;transform:none;filter:none}}
+.in-by{margin-top:12px;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--dim);animation:inChar .7s 1.05s both}
+.in-bar{margin-top:26px;width:120px;height:2px;border-radius:2px;background:rgb(255 255 255/.08);overflow:hidden;animation:inChar .5s 1.1s both}
+.in-bar i{display:block;height:100%;width:0;background:var(--grad);animation:inBar 1.1s 1.15s ease-in-out forwards}
+@keyframes inBar{to{width:100%}}
+#intro.calm *{animation:none!important}
+</style>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -1025,6 +1049,16 @@ function showPics(){$('#pics').replaceChildren(...pics.map(p=>{const b=document.
 
 /* ==================== startup ==================== */
 $('#get').hidden=LAN;if(/Windows/.test(navigator.userAgent))$('#win').classList.add('mine');else if(/Macintosh/.test(navigator.userAgent)&&!navigator.maxTouchPoints)$('#mac').classList.add('mine');gate();goBtn();if(LOCAL){const t=new URLSearchParams(location.hash.slice(1)).get('t');if(t){store.put({kind:'lan',token:t,pc:'Mac'},true);history.replaceState(null,'',location.pathname)}$('#code').hidden=$('.keep').hidden=$('#how').hidden=$('#forget').hidden=true;$('#gate h1').textContent='NovaLLM';if(store.get())$('#again').click();else say(P.app)}else{const c=new URLSearchParams(location.hash.slice(1)).get('code');if(c){history.replaceState(null,'',location.pathname);inp.value=c;if(showCode().length===8)pair()}else if(store.get())$('#again').click();else if(matchMedia('(hover:hover)').matches)inp.focus()}
+/* ==================== startup animation ====================
+   In the apps (Mac, Linux, Android), once per launch: the star comes in with a glow, rings and sparks, the name
+   writes itself, then it fades into the app. A click skips it; with "reduce motion" it is only a short fade. */
+(()=>{if(!(LOCAL||window.NOVA_APP))return;try{if(sessionStorage.getItem('nova.intro'))return;sessionStorage.setItem('nova.intro','1')}catch(e){}
+ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,n=16,d=document.createElement('div');d.id='intro';
+ d.innerHTML=`<div class="in-mark"><div class="in-glow"></div><div class="in-ring"></div><div class="in-ring r2"></div>${'<i class="in-dot"></i>'.repeat(n)}<svg class="in-star" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ing" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="#ffae57"/><stop offset="1" stop-color="#ff5277"/></linearGradient></defs><path d="M50 3C54 38 62 46 97 50C62 54 54 62 50 97C46 62 38 54 3 50C38 46 46 38 50 3Z" fill="url(#ing)"/></svg></div><div class="in-word" aria-label="NovaLLM">${[...'NovaLLM'].map((c,i)=>`<span style="--i:${i}">${c}</span>`).join('')}</div><div class="in-by">by NOVALabs</div><div class="in-bar"><i></i></div>`;
+ d.querySelectorAll('.in-dot').forEach((x,i)=>{const a=i/n*Math.PI*2+Math.random()*.3,r=110+Math.random()*110;x.style.setProperty('--x',(Math.cos(a)*r).toFixed(1)+'px');x.style.setProperty('--y',(Math.sin(a)*r).toFixed(1)+'px');x.style.setProperty('--d',(Math.random()*.25).toFixed(2)+'s')});
+ if(calm)d.classList.add('calm');document.body.appendChild(d);document.body.classList.add('introing');
+ const end=()=>{if(d.classList.contains('out'))return;d.classList.add('out');document.body.classList.remove('introing');setTimeout(()=>d.remove(),700)};
+ d.addEventListener('pointerdown',end);addEventListener('keydown',end,{once:true});setTimeout(end,calm?450:2350)})();
 
 /* ==================== landing page: animations, videos, blog, download ==================== */
 /* The addresses of the two installers. Can be your own hosting (downloads/...), GitHub Releases, or a Google Drive share link:
